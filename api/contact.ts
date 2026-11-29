@@ -225,13 +225,9 @@ export default async function handler(req: any, res: any) {
     .map((e) => e.trim())
     .filter(Boolean);
 
-  if (!resendKey) {
-    console.error('[contact] Missing RESEND_API_KEY');
-    return res.status(500).json({
-      ok: false,
-      error: 'Configuración del servidor incompleta. Probá por WhatsApp.',
-    });
-  }
+  // Sin RESEND_API_KEY igual se acepta la consulta si llega a MR System
+  // (más abajo): el lead no se pierde aunque falte el mail.
+  if (!resendKey) console.error('[contact] Missing RESEND_API_KEY: sin mail, solo MR System y Telegram');
 
   // --- Rate limit por IP ---
   const clientIp = getClientIp(req);
@@ -287,10 +283,17 @@ export default async function handler(req: any, res: any) {
   // el subdominio `send.` solo para el envelope de bounces, sin
   // chocar con el SPF de Workspace en el apex.
   // Reply-To apunta al consultante para responder con un click.
-  const resend = new Resend(resendKey);
+  const resend = resendKey ? new Resend(resendKey) : null;
   const subject = `Nueva consulta web: ${data.nombre.slice(0, 60)}`;
+  const errorAlCliente = () => res.status(500).json({
+    ok: false,
+    error: 'No se pudo enviar el mail. Probá por WhatsApp.',
+  });
 
-  try {
+  // Si no hay mail y tampoco llegó a MR System, la consulta se perdería: error.
+  if (!resend && !mr.ok) return errorAlCliente();
+
+  if (resend) try {
     const { error } = await resend.emails.send({
       from: 'Formulario web <web@marcorossi.com.ar>',
       to: inbox,
@@ -314,17 +317,12 @@ export default async function handler(req: any, res: any) {
 
     if (error) {
       console.error('[contact] Resend error:', error);
-      return res.status(500).json({
-        ok: false,
-        error: 'No se pudo enviar el mail. Probá por WhatsApp.',
-      });
+      // Ya quedó en MR System: no se le pide al cliente que reintente
+      if (!mr.ok) return errorAlCliente();
     }
   } catch (e: any) {
     console.error('[contact] Resend exception:', e?.message || e);
-    return res.status(500).json({
-      ok: false,
-      error: 'No se pudo enviar el mail. Probá por WhatsApp.',
-    });
+    if (!mr.ok) return errorAlCliente();
   }
 
   // --- Notificación a Telegram (best-effort, no bloquea) ---
@@ -355,7 +353,7 @@ export default async function handler(req: any, res: any) {
   // --- Auto-reply al consultante (best-effort) ---
   // Si esto falla, NO le devolvemos error al usuario: el lead ya está en el
   // inbox del estudio, que es lo crítico. Solo loggeamos la falla.
-  try {
+  if (resend) try {
     const { error: autoReplyError } = await resend.emails.send({
       from: 'Estudio Marco Rossi <estudio@marcorossi.com.ar>',
       to: [data.email],

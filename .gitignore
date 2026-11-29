@@ -20,6 +20,7 @@ node_modules/
 # Build outputs
 dist/
 dist-ssr/
+dist-server/
 build/
 .next/
 out/

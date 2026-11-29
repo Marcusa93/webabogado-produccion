@@ -9,7 +9,7 @@ Sitio web profesional del Dr. Marco Rossi, abogado especialista en derecho digit
 - **Tailwind CSS** para estilos
 - **Framer Motion** para animaciones
 - **Three.js** para efectos 3D
-- **Vercel Functions** (`api/`) para formulario de contacto, webhooks de Cal.com y recordatorios
+- **Funciones en `api/`** (formulario de contacto, webhook de Cal.com, recordatorios) servidas por un servidor Node propio (`server/`) en la VPS
 
 ## 📦 Instalación
 
@@ -24,17 +24,29 @@ npm run dev
 npm run build
 ```
 
-Para probar las funciones de `api/` en local hace falta la CLI de Vercel (`vercel link` una vez, después `vercel dev`). `npm run dev` levanta solo el frontend.
+`npm run dev` levanta solo el frontend. Para probar las funciones de `api/` en local: `npm run build:server && PORT=3160 npm run start:server` (lee las claves del entorno).
+
+## 🖥️ Producción (VPS)
+
+Desde el 29/11/2026 el sitio corre en la VPS (antes Vercel, que deshabilitó los deploys):
+
+- **Caddy** sirve el estático (`/var/www/marcorossi-web/static`) y manda `/api/*` al servicio `marcorossi-web` (`127.0.0.1:3160`). Config: [deploy/marcorossi.caddy](deploy/marcorossi.caddy) → `/etc/caddy/marcorossi.caddy`.
+- **Servicio**: [deploy/marcorossi-web.service](deploy/marcorossi-web.service) → `/etc/systemd/system/`. Claves en `/etc/marcorossi-web/app.env`.
+- **Publicar**: `npm run deploy:vps` (build + rsync + reinicio). Necesita `.env.production.local` con las `VITE_*` y acceso SSH (`mr-vps`). Un push a `main` ya **no** publica solo.
+- **Recordatorios por Telegram**: los dispara un timer de la VPS (`marcorossi-recordatorios.timer`), minuto 5 de cada hora.
 
 ## 🔗 URLs
 
 - **Desarrollo**: http://localhost:8080
-- **Producción**: https://marcorossi.com.ar
+- **Producción**: https://www.marcorossi.com.ar (VPS)
 
 ## 📁 Estructura
 
 ```
-api/                 # Vercel Functions (contacto, Cal.com, cron de recordatorios)
+api/                 # Funciones (contacto, Cal.com, cron de recordatorios)
+server/              # Servidor Node que las sirve en la VPS
+deploy/              # Caddy y systemd de la VPS
+scripts/deploy-vps.sh # Publicación
 src/
 ├── assets/          # Logos y recursos estáticos
 ├── components/      # Componentes reutilizables

@@ -1,0 +1,36 @@
+# API del sitio marcorossi.com.ar (las funciones de api/) en la VPS.
+# Copia en /etc/systemd/system/marcorossi-web.service.
+# Las claves van en /etc/marcorossi-web/app.env (root:marcorossi-web, 640).
+
+[Unit]
+Description=Sitio marcorossi.com.ar — API (formulario, webhook de Cal.com, recordatorios)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=marcorossi-web
+Group=marcorossi-web
+WorkingDirectory=/var/www/marcorossi-web/server
+EnvironmentFile=/etc/marcorossi-web/app.env
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+Environment=PORT=3160
+ExecStart=/opt/node22/bin/node /var/www/marcorossi-web/server/server.mjs
+Restart=always
+RestartSec=5
+
+Nice=10
+CPUWeight=50
+IOWeight=50
+MemoryMax=256M
+MemoryHigh=192M
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadOnlyPaths=/var/www/marcorossi-web
+
+[Install]
+WantedBy=multi-user.target

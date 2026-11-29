@@ -1,0 +1,113 @@
+// Servidor de las funciones de api/ para la VPS (reemplaza a Vercel Functions).
+//
+// Caddy sirve el sitio estático (dist/) y manda /api/* acá. Este archivo
+// adapta Node puro a la forma que esperan los handlers escritos para Vercel:
+//   req.body (JSON / form ya parseado), req.query,
+//   res.status(n).json(obj) / .send(x) / .end().
+// cal-webhook exporta config.api.bodyParser = false: a ese no se le lee el
+// body, lo lee él mismo del stream (necesita el texto crudo para la firma).
+//
+// Se compila a un solo archivo con `npm run build:server` y corre como
+// servicio systemd (deploy/marcorossi-web.service).
+
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import calSlots from '../api/cal-slots';
+import calWebhook, { config as calWebhookConfig } from '../api/cal-webhook';
+import contact from '../api/contact';
+import cronTelegramReminders from '../api/cron-telegram-reminders';
+
+type Handler = (req: any, res: any) => unknown;
+interface Ruta { handler: Handler; bodyCrudo?: boolean }
+
+const RUTAS: Record<string, Ruta> = {
+  '/api/cal-slots': { handler: calSlots },
+  '/api/cal-webhook': { handler: calWebhook, bodyCrudo: calWebhookConfig?.api?.bodyParser === false },
+  '/api/contact': { handler: contact },
+  '/api/cron-telegram-reminders': { handler: cronTelegramReminders },
+};
+
+const PUERTO = Number(process.env.PORT) || 3160;
+const HOST = process.env.HOST || '127.0.0.1';
+const MAX_BODY = 1024 * 1024; // 1 MB, como el límite chico de un formulario o webhook
+
+function leerBody(req: IncomingMessage): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const partes: Buffer[] = [];
+    let total = 0;
+    req.on('data', (c: Buffer) => {
+      total += c.length;
+      if (total > MAX_BODY) { reject(new Error('Body demasiado grande')); req.destroy(); return; }
+      partes.push(c);
+    });
+    req.on('end', () => resolve(Buffer.concat(partes).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+
+function parsearBody(texto: string, tipo: string | undefined): unknown {
+  if (!texto) return undefined;
+  if (tipo?.includes('application/json')) return JSON.parse(texto);
+  if (tipo?.includes('application/x-www-form-urlencoded')) return Object.fromEntries(new URLSearchParams(texto));
+  return texto;
+}
+
+/** Agrega a la respuesta los métodos estilo Vercel/Express que usan los handlers. */
+function adaptarRespuesta(res: ServerResponse) {
+  const r = res as ServerResponse & Record<string, any>;
+  r.status = (codigo: number) => { res.statusCode = codigo; return r; };
+  r.json = (obj: unknown) => {
+    if (!res.getHeader('Content-Type')) res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.end(JSON.stringify(obj));
+    return r;
+  };
+  r.send = (cuerpo: unknown) => {
+    if (typeof cuerpo === 'object' && cuerpo !== null && !Buffer.isBuffer(cuerpo)) return r.json(cuerpo);
+    res.end(cuerpo as string | Buffer | undefined);
+    return r;
+  };
+  return r;
+}
+
+function responderJson(res: ServerResponse, codigo: number, obj: unknown) {
+  if (res.headersSent) { res.end(); return; }
+  res.statusCode = codigo;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.end(JSON.stringify(obj));
+}
+
+const servidor = createServer(async (req, res) => {
+  const url = new URL(req.url || '/', 'http://localhost');
+  const ruta = url.pathname.replace(/\/+$/, '') || '/';
+
+  if (ruta === '/api/health') return responderJson(res, 200, { ok: true });
+
+  const destino = RUTAS[ruta];
+  if (!destino) return responderJson(res, 404, { ok: false, error: 'Not Found' });
+
+  const r = req as IncomingMessage & Record<string, any>;
+  r.query = Object.fromEntries(url.searchParams);
+
+  if (!destino.bodyCrudo && req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS') {
+    try {
+      r.body = parsearBody(await leerBody(req), req.headers['content-type']);
+    } catch (e) {
+      const grande = e instanceof Error && e.message.includes('grande');
+      return responderJson(res, grande ? 413 : 400, { ok: false, error: grande ? 'Payload Too Large' : 'Invalid body' });
+    }
+  }
+
+  const inicio = Date.now();
+  res.on('finish', () => console.log(`${req.method} ${ruta} ${res.statusCode} ${Date.now() - inicio}ms`));
+  try {
+    await destino.handler(r, adaptarRespuesta(res));
+  } catch (e) {
+    console.error(`[server] ${ruta}:`, e);
+    responderJson(res, 500, { ok: false, error: 'Internal Server Error' });
+  }
+});
+
+servidor.listen(PUERTO, HOST, () => console.log(`[server] api del sitio en http://${HOST}:${PUERTO}`));
+
+for (const senal of ['SIGTERM', 'SIGINT'] as const) {
+  process.on(senal, () => servidor.close(() => process.exit(0)));
+}

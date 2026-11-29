@@ -1,0 +1,12 @@
+# Minuto 5 de cada hora, como estaba en cron-job.org (las ventanas de aviso
+# están alineadas a la hora: ver reminderWindows en api/cron-telegram-reminders.ts).
+
+[Unit]
+Description=Recordatorios de turnos por Telegram, cada hora al minuto 5
+
+[Timer]
+OnCalendar=*-*-* *:05:00
+Persistent=false
+
+[Install]
+WantedBy=timers.target

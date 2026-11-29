@@ -1,0 +1,13 @@
+# Dispara los recordatorios de turnos por Telegram (/api/cron-telegram-reminders).
+# Reemplaza a cron-job.org: corre en la misma VPS y le pega al servicio local.
+# Copia en /etc/systemd/system/; lo activa marcorossi-recordatorios.timer.
+
+[Unit]
+Description=Sitio marcorossi.com.ar — recordatorios de turnos por Telegram
+After=marcorossi-web.service
+Requires=marcorossi-web.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/marcorossi-web/app.env
+ExecStart=/bin/sh -c 'curl -fsS --max-time 60 -H "Authorization: Bearer $CRON_SECRET" http://127.0.0.1:3160/api/cron-telegram-reminders'
