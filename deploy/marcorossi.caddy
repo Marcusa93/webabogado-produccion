@@ -10,10 +10,11 @@
 # validar y recargar:
 #     caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy
 #
-# Los bloques de marcorossi.com.ar y www van recién cuando los dos nombres
-# resuelven a este servidor (dig +short www.marcorossi.com.ar): Caddy pide los
-# certificados apenas levanta el bloque, y suficientes fallos seguidos hacen que
-# Let's Encrypt bloquee el dominio. Hasta entonces se prueba por sslip.io.
+# Los bloques de marcorossi.com.ar y www necesitan que los dos nombres resuelvan
+# a este servidor (dig +short www.marcorossi.com.ar) con la nube gris en
+# Cloudflare: Caddy pide los certificados apenas levanta el bloque, y suficientes
+# fallos seguidos hacen que Let's Encrypt bloquee el dominio. El de sslip.io
+# queda para probar sin tocar el dominio.
 # ---------------------------------------------------------------------------
 
 (marcorossi_web) {
@@ -53,12 +54,12 @@ marcorossi.2-25-185-242.sslip.io {
 	import marcorossi_web
 }
 
-# MARCOROSSI-DOMINIO (se descomenta cuando el DNS apunta acá)
-# www.marcorossi.com.ar {
-# 	import marcorossi_web
-# 	header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
-# }
-#
-# marcorossi.com.ar {
-# 	redir https://www.marcorossi.com.ar{uri} permanent
-# }
+# Dominio real (DNS en Cloudflare, "DNS only", A → 2.25.185.242 desde el 29/11/2026)
+www.marcorossi.com.ar {
+	import marcorossi_web
+	header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+}
+
+marcorossi.com.ar {
+	redir https://www.marcorossi.com.ar{uri} permanent
+}
