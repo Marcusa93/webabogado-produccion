@@ -352,7 +352,7 @@ export default function Verificar() {
             <p className="font-black text-lg font-montserrat">¿Tenés una prueba digital para preservar?</p>
             <p className="text-sm text-background/75 leading-relaxed">
               Generá tu propio informe gratis en{' '}
-              <Link to="/herramientas" className="underline font-bold">
+              <Link to="/herramientas#sellar" className="underline font-bold">
                 Herramientas
               </Link>
               , o consultanos para preservarla con acta notarial o pericia.

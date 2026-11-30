@@ -3,12 +3,9 @@ import {
   AlertTriangle,
   Camera,
   Copy,
-  File as IconoArchivo,
   FileDown,
   Loader2,
-  MessageCircle,
   ShieldCheck,
-  Type,
   Upload,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -19,21 +16,15 @@ import { esImagen, leerDatosFoto, type DatosFoto } from '@/lib/datosFoto';
 import { BotonesTsr, SelloOpcion, mensajeDeResultado } from './SelloOpcion';
 import DeclaracionCampos from './DeclaracionCampos';
 import GuiaOriginal from './GuiaOriginal';
+import { MODOS, type Modo } from '@/lib/modosSellar';
 import DatosFotoPanel from './DatosFotoPanel';
 import InformeChat from './InformeChat';
 
-// Hasheador de /herramientas: la persona elige qué quiere certificar (foto,
+// «Sellá tu prueba» (/herramientas): la persona elige qué quiere sellar (foto,
 // archivo, texto o chat de WhatsApp) y sale un informe PDF de integridad. Todo
 // se calcula en el navegador; si pide sellar y registrar, solo sale la huella.
 
-export type Modo = 'foto' | 'archivo' | 'texto' | 'chat';
-
-const MODOS: { id: Modo; icono: typeof Camera; titulo: string; detalle: string }[] = [
-  { id: 'foto', icono: Camera, titulo: 'Foto o captura', detalle: 'Con fecha, celular y ubicación' },
-  { id: 'archivo', icono: IconoArchivo, titulo: 'Archivo', detalle: 'PDF, audio, video, documento' },
-  { id: 'texto', icono: Type, titulo: 'Texto', detalle: 'Un mensaje o publicación' },
-  { id: 'chat', icono: MessageCircle, titulo: 'Chat de WhatsApp', detalle: 'El chat exportado completo' },
-];
+export type { Modo } from '@/lib/modosSellar';
 
 // Tope práctico: mantener la pantalla fluida en celulares y no quedarse sin memoria.
 const MAX_FILE_BYTES = 100 * 1024 * 1024;
@@ -218,10 +209,10 @@ export default function Hasher({ modoInicial = 'foto' }: { modoInicial?: Modo })
 
   return (
     <div className="w-full space-y-8">
-      {/* ¿Qué querés certificar? */}
+      {/* ¿Qué querés sellar? */}
       <div className="space-y-3">
-        <p className={ROTULO}>¿Qué querés certificar?</p>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3" role="radiogroup" aria-label="Qué querés certificar">
+        <p className={ROTULO}>¿Qué querés sellar?</p>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3" role="radiogroup" aria-label="Qué querés sellar">
           {MODOS.map(({ id, icono: Icono, titulo, detalle }) => {
             const activo = modo === id;
             return (
@@ -249,7 +240,7 @@ export default function Hasher({ modoInicial = 'foto' }: { modoInicial?: Modo })
       {modo === 'texto' && (
         <div className="space-y-4">
           <div className="space-y-2">
-            <label className={ROTULO}>El texto a certificar</label>
+            <label className={ROTULO}>El texto a sellar</label>
             <textarea
               value={text}
               onChange={(e) => {

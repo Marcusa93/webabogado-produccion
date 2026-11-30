@@ -15,7 +15,7 @@ export const pagesMeta = {
     path: '/verificar',
     title: 'Verificar un informe de integridad — Estudio Dr. Marco Rossi',
     description:
-      'Comprobá un informe de integridad del hasheador del estudio: huella registrada, sellos de tiempo verificados y comparación del archivo sin subirlo.',
+      'Comprobá un informe de «Sellá tu prueba»: huella registrada, sellos de tiempo verificados y comparación del archivo sin subirlo.',
     noindex: true,
   },
   agendar: {
@@ -28,7 +28,7 @@ export const pagesMeta = {
     path: '/herramientas',
     title: 'Herramientas para clientes — Estudio Dr. Marco Rossi',
     description:
-      'Herramientas gratuitas para preservar prueba digital: informe PDF de integridad (hash) de archivos y de chats de WhatsApp con sello de tiempo, más guías de evidencia, contratos de influencers y phishing.',
+      'Sellá tu prueba gratis: fotos, capturas, chats de WhatsApp y archivos con huella digital (hash SHA-256), dos sellos de tiempo e informe PDF verificable con QR. Más guías de evidencia, contratos y estafas.',
   },
   sobreMi: {
     path: '/sobre-mi',

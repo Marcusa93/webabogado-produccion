@@ -1,7 +1,17 @@
-import React, { useState, useRef } from 'react';
-import { ShieldAlert, Fingerprint, Search, CheckCircle2, AlertTriangle, ArrowRight, Hash, MessageCircle } from 'lucide-react';
-import StaggeredTitle from './StaggeredTitle';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+    AlertTriangle,
+    ArrowRight,
+    CheckCircle2,
+    Fingerprint,
+    QrCode,
+    Search,
+    ShieldAlert,
+    Stamp,
+} from 'lucide-react';
 import Hasher from './Hasher';
+import { MODOS, type Modo } from '@/lib/modosSellar';
 import {
     Dialog,
     DialogContent,
@@ -10,40 +20,41 @@ import {
     DialogDescription,
 } from "@/components/ui/dialog";
 
-const tools = [
-    {
-        id: 'hasher',
-        icon: Hash,
-        title: "Hasheador Online",
-        subtitle: "Fotos, archivos y textos",
-        color: "from-emerald-500 to-teal-600",
-        isHasher: true
-    },
-    {
-        id: 'chat',
-        icon: MessageCircle,
-        title: "Chat de WhatsApp",
-        subtitle: "Informe de Integridad",
-        color: "from-green-500 to-emerald-600",
-        isChat: true
-    },
+// /herramientas: una sola herramienta, «Sellá tu prueba» (foto, archivo, texto o
+// chat de WhatsApp, con informe PDF, sellos de tiempo y registro), y guías
+// rápidas. Se puede abrir directo con #sellar, #sellar-chat, #sellar-archivo,
+// #sellar-texto o #sellar-foto (para links de redes, QR y la guía en PDF).
+
+type Guia = {
+    id: string;
+    icon: typeof Stamp;
+    title: string;
+    subtitle: string;
+    color: string;
+    content: { text: string; icon: typeof Stamp }[];
+    /** Botón para seguir con «Sellá tu prueba» desde la guía. */
+    sellar?: string;
+};
+
+const guias: Guia[] = [
     {
         id: 'evidence',
         icon: ShieldAlert,
-        title: "Preservación SOS",
-        subtitle: "Evidencia Digital",
+        title: "Preservá la evidencia",
+        subtitle: "SOS: las primeras horas",
         color: "from-blue-500 to-indigo-600",
         content: [
             { text: "No borres nada: No elimines mensajes ni bloquees al usuario inmediatamente.", icon: CheckCircle2 },
             { text: "Captura Técnica: Anotá fecha, hora y URL completa del perfil (no solo screenshot).", icon: CheckCircle2 },
             { text: "Cadena de Custodia: Usá escribanos digitales para certificar chats y evitar impugnaciones.", icon: CheckCircle2 }
-        ]
+        ],
+        sellar: "Mientras tanto, sellá las capturas y el chat: queda constancia de la hora, certificada por terceros.",
     },
     {
         id: 'influencer',
         icon: Fingerprint,
-        title: "Check Influencer",
-        subtitle: "Contratos de Imagen",
+        title: "Revisá tu contrato",
+        subtitle: "Para influencers y creadores",
         color: "from-purple-500 to-pink-600",
         content: [
             { text: "Cesión de Imagen: Verificá tiempo y países donde pueden usar tu rostro.", icon: CheckCircle2 },
@@ -54,8 +65,8 @@ const tools = [
     {
         id: 'phishing',
         icon: Search,
-        title: "Scam Detector",
-        subtitle: "Detección de Phishing",
+        title: "Detectá una estafa",
+        subtitle: "Phishing por mail, SMS o WhatsApp",
         color: "from-amber-500 to-orange-600",
         content: [
             { text: "Remitente: Verificá si el mail termina en @banco.com.ar o en dominios genéricos.", icon: AlertTriangle },
@@ -65,7 +76,72 @@ const tools = [
     },
 ];
 
-const ToolCard = ({ tool, onClick }: { tool: any, onClick: () => void }) => {
+const HASH_SELLAR = /^#sellar(?:-(foto|chat|archivo|texto))?$/;
+
+/** Tarjeta principal: la herramienta, con un botón por cada cosa que se puede sellar. */
+const SellarCard = ({ onAbrir }: { onAbrir: (modo: Modo) => void }) => (
+    <div className="relative overflow-hidden rounded-[1.5rem] md:rounded-[2rem] bg-[#0a1929] text-white border border-white/10 shadow-xl p-6 md:p-10">
+        <div className="absolute -top-24 -right-16 w-80 h-80 bg-emerald-500/15 rounded-full blur-[90px] pointer-events-none" />
+        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-[1.1fr_1fr] gap-8 lg:gap-12 items-center">
+            <div>
+                <div className="flex items-center gap-3 mb-6">
+                    <div className="w-12 h-12 md:w-14 md:h-14 rounded-xl md:rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg">
+                        <Stamp size={26} />
+                    </div>
+                    <span className="px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[10px] font-bold uppercase tracking-widest text-white/80">
+                        Gratis · sin registrarte
+                    </span>
+                </div>
+                <h3 className="text-3xl md:text-5xl font-black font-montserrat tracking-tight leading-none mb-3">
+                    Sellá tu prueba
+                </h3>
+                <p className="text-xs md:text-sm font-bold uppercase tracking-widest text-emerald-300/90 mb-5">
+                    Fotos, capturas, chats y archivos
+                </p>
+                <p className="text-white/70 text-sm md:text-base leading-relaxed max-w-xl mb-7">
+                    Calcula la huella digital, la sella con la hora exacta de dos certificadoras internacionales
+                    (Sectigo y DigiCert) y te da un informe PDF con código QR que cualquiera puede verificar. Tu
+                    archivo no se sube a internet.
+                </p>
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+                    <button
+                        type="button"
+                        onClick={() => onAbrir('foto')}
+                        className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0a1929] font-black text-xs uppercase tracking-widest transition-colors"
+                    >
+                        Empezar <ArrowRight size={16} />
+                    </button>
+                    <Link
+                        to="/verificar"
+                        className="inline-flex items-center gap-2 text-white/70 hover:text-white text-xs font-bold uppercase tracking-widest transition-colors"
+                    >
+                        <QrCode size={16} /> Verificar un informe
+                    </Link>
+                </div>
+            </div>
+
+            <div>
+                <p className="text-[10px] font-black uppercase tracking-widest text-white/45 mb-3">¿Qué querés sellar?</p>
+                <div className="grid grid-cols-2 gap-3">
+                    {MODOS.map((m) => (
+                        <button
+                            key={m.id}
+                            type="button"
+                            onClick={() => onAbrir(m.id)}
+                            className="group text-left p-4 rounded-2xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 hover:border-emerald-400/50 transition-colors"
+                        >
+                            <m.icono size={20} className="text-emerald-300 mb-3" aria-hidden="true" />
+                            <span className="block font-black text-sm md:text-base leading-tight">{m.titulo}</span>
+                            <span className="block text-[11px] md:text-xs text-white/50 mt-1 leading-snug">{m.detalle}</span>
+                        </button>
+                    ))}
+                </div>
+            </div>
+        </div>
+    </div>
+);
+
+const GuiaCard = ({ guia, onClick }: { guia: Guia, onClick: () => void }) => {
     const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
     const cardRef = useRef<HTMLButtonElement>(null);
 
@@ -94,18 +170,18 @@ const ToolCard = ({ tool, onClick }: { tool: any, onClick: () => void }) => {
             />
 
             {/* Tool Accent Static Glow */}
-            <div className={`absolute top-0 right-0 w-32 h-32 bg-gradient-to-br ${tool.color} opacity-0 group-hover:opacity-10 blur-[40px] transition-opacity duration-500`} />
+            <div className={`absolute top-0 right-0 w-32 h-32 bg-gradient-to-br ${guia.color} opacity-0 group-hover:opacity-10 blur-[40px] transition-opacity duration-500`} />
 
             <div className="relative z-10">
-                <div className={`w-12 h-12 md:w-14 md:h-14 rounded-xl md:rounded-2xl bg-gradient-to-br ${tool.color} flex items-center justify-center text-white mb-6 md:mb-8 shadow-lg group-hover:scale-110 transition-transform duration-500`}>
-                    <tool.icon size={tool.id === 'phishing' ? 24 : 28} className="md:w-7 md:h-7" />
+                <div className={`w-12 h-12 md:w-14 md:h-14 rounded-xl md:rounded-2xl bg-gradient-to-br ${guia.color} flex items-center justify-center text-white mb-6 md:mb-8 shadow-lg group-hover:scale-110 transition-transform duration-500`}>
+                    <guia.icon size={guia.id === 'phishing' ? 24 : 28} className="md:w-7 md:h-7" />
                 </div>
 
-                <h3 className="text-lg md:text-xl font-black text-foreground mb-1 font-montserrat uppercase tracking-tight">{tool.title}</h3>
-                <p className="text-foreground/40 dark:text-white/40 text-xs md:text-sm font-bold uppercase tracking-widest mb-6 md:mb-8">{tool.subtitle}</p>
+                <h3 className="text-lg md:text-xl font-black text-foreground mb-1 font-montserrat uppercase tracking-tight">{guia.title}</h3>
+                <p className="text-foreground/40 dark:text-white/40 text-xs md:text-sm font-bold uppercase tracking-widest mb-6 md:mb-8">{guia.subtitle}</p>
 
                 <div className="flex items-center gap-2 text-accent font-black text-[10px] uppercase tracking-[0.2em] group-hover:gap-4 transition-all">
-                    {tool.isHasher || tool.isChat ? 'Abrir Herramienta' : 'Ver Instrucciones'} <ArrowRight size={14} />
+                    Ver guía <ArrowRight size={14} />
                 </div>
             </div>
         </button>
@@ -113,81 +189,91 @@ const ToolCard = ({ tool, onClick }: { tool: any, onClick: () => void }) => {
 };
 
 export default function Toolkit() {
-    const [activeToolId, setActiveToolId] = useState<string | null>(null);
+    // 'sellar' es la herramienta; el resto, el id de una guía.
+    const [abierto, setAbierto] = useState<string | null>(null);
+    const [modo, setModo] = useState<Modo>('foto');
 
-    const activeTool = tools.find(t => t.id === activeToolId);
+    const abrirSellar = useCallback((m: Modo) => {
+        setModo(m);
+        setAbierto('sellar');
+    }, []);
+
+    // Links directos: /herramientas#sellar, #sellar-chat, etc.
+    useEffect(() => {
+        const leerHash = () => {
+            const m = window.location.hash.match(HASH_SELLAR);
+            if (m) abrirSellar((m[1] as Modo | undefined) ?? 'foto');
+        };
+        leerHash();
+        window.addEventListener('hashchange', leerHash);
+        return () => window.removeEventListener('hashchange', leerHash);
+    }, [abrirSellar]);
+
+    const cerrar = () => {
+        setAbierto(null);
+        // Que el link directo no vuelva a abrir la herramienta al recargar.
+        if (HASH_SELLAR.test(window.location.hash)) {
+            history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
+    };
+
+    const guia = guias.find(g => g.id === abierto);
 
     return (
-        <section id="toolkit" className="py-16 md:py-24 bg-background transition-colors duration-500 relative overflow-hidden">
+        <section id="toolkit" className="pt-8 md:pt-12 pb-16 md:pb-24 bg-background transition-colors duration-500 relative overflow-hidden">
             {/* Dynamic Background */}
             <div className="absolute inset-0 tech-grid opacity-10 dark:opacity-20 pointer-events-none" />
             <div className="absolute -top-24 -right-24 w-96 h-96 bg-accent/10 rounded-full blur-[120px] pointer-events-none" />
             <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-blue-600/5 rounded-full blur-[120px] pointer-events-none" />
 
             <div className="section-container relative z-10">
-                <div className="max-w-4xl mb-12 md:mb-16">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/5 dark:bg-accent/10 border border-accent/10 dark:border-accent/20 mb-6">
-                        <span className="text-[10px] font-bold tracking-widest text-accent uppercase font-montserrat">Recursos Útiles</span>
-                    </div>
-                    <StaggeredTitle
-                        text="Kit de herramientas útiles para nuestros clientes."
-                        highlightWords={['herramientas', 'útiles']}
-                        className="text-3xl md:text-5xl lg:text-6xl font-black text-foreground mb-6 font-montserrat justify-start leading-tight"
-                    />
-                    <p className="text-foreground/60 dark:text-white/50 text-base md:text-xl max-w-2xl font-medium leading-relaxed">
-                        Herramientas tácticas de uso inmediato para proteger tu identidad y patrimonio en entornos digitales.
-                    </p>
-                </div>
+                <SellarCard onAbrir={abrirSellar} />
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 md:gap-6">
-                    {tools.map((tool) => (
-                        <ToolCard
-                            key={tool.id}
-                            tool={tool}
-                            onClick={() => setActiveToolId(tool.id)}
-                        />
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground/45 mt-12 md:mt-16 mb-5">Guías rápidas</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+                    {guias.map((g) => (
+                        <GuiaCard key={g.id} guia={g} onClick={() => setAbierto(g.id)} />
                     ))}
                 </div>
 
-                {/* Dialog for Tool Content */}
-                <Dialog open={!!activeToolId} onOpenChange={(open) => !open && setActiveToolId(null)}>
+                <Dialog open={!!abierto} onOpenChange={(open) => !open && cerrar()}>
                     <DialogContent className="max-w-5xl w-[95vw] md:w-full max-h-[90vh] overflow-y-auto overflow-x-hidden rounded-[1.5rem] md:rounded-[2rem] border-foreground/10 bg-card/95 backdrop-blur-2xl shadow-2xl p-0">
                         <div className="relative">
                             {/* Background Decoration */}
-                            <div className={`absolute -right-20 -bottom-20 w-80 h-80 bg-gradient-to-br ${activeTool?.color} opacity-10 blur-[80px] pointer-events-none`} />
+                            <div className={`absolute -right-20 -bottom-20 w-80 h-80 bg-gradient-to-br ${guia?.color ?? 'from-emerald-500 to-teal-600'} opacity-10 blur-[80px] pointer-events-none`} />
 
                             <div className="p-6 md:p-12 relative z-10">
-                                {activeTool?.isHasher || activeTool?.isChat ? (
+                                {abierto === 'sellar' ? (
                                     <div className="space-y-12">
                                         <div className="space-y-4">
-                                            <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/10 border border-accent/20`}>
-                                                <span className="text-[10px] font-bold text-accent uppercase tracking-widest">Prueba digital · Marco Rossi</span>
+                                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/10 border border-accent/20">
+                                                <span className="text-[10px] font-bold text-accent uppercase tracking-widest">Gratis · Prueba digital</span>
                                             </div>
                                             <DialogHeader className="text-left space-y-2">
                                                 <DialogTitle className="text-3xl md:text-5xl font-black text-foreground font-montserrat leading-tight translate-z-0">
-                                                    Informe de integridad
+                                                    Sellá tu prueba
                                                 </DialogTitle>
                                                 <DialogDescription className="text-foreground/40 text-xl font-medium italic">
-                                                    Elegí qué querés certificar. Todo se calcula en tu dispositivo.
+                                                    Todo se calcula en tu dispositivo y sale un informe de integridad en PDF.
                                                 </DialogDescription>
                                             </DialogHeader>
                                         </div>
-                                        <Hasher modoInicial={activeTool?.isChat ? 'chat' : 'foto'} />
+                                        <Hasher modoInicial={modo} />
                                     </div>
                                 ) : (
                                     <div className="flex flex-col md:flex-row gap-8 md:gap-12 text-left">
                                         <div className="flex-1">
                                             <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full bg-foreground/5 dark:bg-white/5 border border-foreground/10 dark:border-white/10 mb-6 md:mb-8`}>
-                                                <span className="text-[10px] font-bold text-foreground/40 dark:text-white/40 uppercase tracking-widest">Protocolo Activo</span>
+                                                <span className="text-[10px] font-bold text-foreground/40 dark:text-white/40 uppercase tracking-widest">Guía rápida</span>
                                             </div>
                                             <DialogHeader className="text-left space-y-2 mb-8">
                                                 <DialogTitle className="text-3xl md:text-4xl font-black text-foreground font-montserrat leading-tight">
-                                                    {activeTool?.title} <br />
-                                                    <span className="text-foreground/30 dark:text-white/30">{activeTool?.subtitle}</span>
+                                                    {guia?.title} <br />
+                                                    <span className="text-foreground/30 dark:text-white/30">{guia?.subtitle}</span>
                                                 </DialogTitle>
                                             </DialogHeader>
                                             <ul className="space-y-4 md:space-y-6">
-                                                {activeTool?.content?.map((item: any, idx: number) => (
+                                                {guia?.content.map((item, idx) => (
                                                     <li key={idx} className="flex items-start gap-3 md:gap-4 group">
                                                         <div className={`mt-1 p-1 rounded bg-accent/10 text-accent transition-transform group-hover:scale-110 shrink-0`}>
                                                             <item.icon size={16} className="md:w-[18px] md:h-[18px]" />
@@ -197,11 +283,24 @@ export default function Toolkit() {
                                                 ))}
                                             </ul>
 
+                                            {guia?.sellar && (
+                                                <div className="mt-8 p-5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex flex-col sm:flex-row sm:items-center gap-4">
+                                                    <p className="flex-1 text-sm md:text-base text-foreground/75 leading-relaxed">{guia.sellar}</p>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => abrirSellar('foto')}
+                                                        className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs uppercase tracking-widest transition-colors shrink-0"
+                                                    >
+                                                        <Stamp size={16} /> Sellá tu prueba
+                                                    </button>
+                                                </div>
+                                            )}
+
                                             {/* Mobile CTA (visible only on small screens) */}
                                             <div className="mt-6 pt-6 border-t border-foreground/5 md:hidden">
                                                 <a
                                                     href="#contacto"
-                                                    onClick={() => setActiveToolId(null)}
+                                                    onClick={cerrar}
                                                     className="flex items-center justify-center gap-3 w-full py-4 bg-accent text-white font-black rounded-xl text-xs uppercase tracking-widest shadow-glow"
                                                 >
                                                     <ShieldAlert size={18} />
@@ -219,7 +318,7 @@ export default function Toolkit() {
                                             <p className="text-sm text-foreground/40 dark:text-white/40 mb-8">Si ya ocurrió el incidente, la rapidez es vital para asegurar la prueba.</p>
                                             <a
                                                 href="#contacto"
-                                                onClick={() => setActiveToolId(null)}
+                                                onClick={cerrar}
                                                 className="w-full py-4 bg-accent text-white font-black rounded-xl text-xs uppercase tracking-widest hover:shadow-glow transition-all"
                                             >
                                                 Hablar con Marco
@@ -235,4 +334,3 @@ export default function Toolkit() {
         </section>
     );
 }
-
