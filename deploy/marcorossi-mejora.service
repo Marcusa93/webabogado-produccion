@@ -1,0 +1,40 @@
+# Agente semanal de mejora de la web (deploy/mejora/analizar.sh).
+# Claude analiza los números del vigía, el código y el HTML publicado, y manda
+# por Telegram las 3 mejoras de mayor impacto. Solo lectura: no cambia la web.
+#
+# Token de Claude: el de la suscripción, el mismo del bot de MR System
+# (CLAUDE_CODE_OAUTH_TOKEN en su .env). El script solo le pasa ese valor a claude.
+# Telegram: el bot del sitio (app.env, cargado después para que gane su token).
+
+[Unit]
+Description=Agente semanal de mejora de marcorossi.com.ar
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=marcorossi-mejora
+Group=marcorossi-mejora
+EnvironmentFile=/home/botmrabogado/telegram-claude-bot/.env
+EnvironmentFile=/etc/marcorossi-web/app.env
+StateDirectory=marcorossi-mejora
+ExecStart=/opt/marcorossi-mejora/analizar.sh
+TimeoutStartSec=1500
+Nice=10
+MemoryHigh=600M
+MemoryMax=900M
+
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native

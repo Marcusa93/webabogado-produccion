@@ -51,6 +51,14 @@ Código en [vigia/](vigia/). Corre en la VPS y escribe al chat del estudio con e
 - **Instalación** (una vez, ya hecha): usuario de sistema `marcorossi-vigia`, unidades `deploy/marcorossi-vigia-*` en `/etc/systemd/system/` y el drop-in `deploy/marcorossi-vigia.conf` en `marcorossi-vigia-{chequeo,resumen,bot}.service.d/vigia.conf`.
 - **Ojo con Caddy**: `caddy validate` corrido como root crea el log de accesos como root y después Caddy no puede escribirlo. Si pasa, borrar el archivo vacío (o `chown caddy:caddy`) antes del `systemctl reload caddy`.
 
+## 💡 Agente semanal de mejora
+
+Los lunes a las 10:00 (`marcorossi-mejora.timer`, después del resumen del vigía) [deploy/mejora/analizar.sh](deploy/mejora/analizar.sh) junta los números del vigía, el código del repo y el HTML publicado de cada página, y le pide a Claude (solo lectura: `Read`, `Grep`, `Glob`) las 3 mejoras de mayor impacto con el texto exacto a cambiar. Las manda por Telegram con el bot del sitio. No cambia la web sola: la propuesta elegida se implementa con Claude y se publica con `npm run deploy:vps`.
+
+- Prompt: [deploy/mejora/prompt.md](deploy/mejora/prompt.md) → `/opt/marcorossi-mejora/`. Usuario `marcorossi-mejora`, estado en `/var/lib/marcorossi-mejora/` (última propuesta en `ultima-propuesta.txt`).
+- Token de Claude: el de la suscripción (`CLAUDE_CODE_OAUTH_TOKEN` del bot de MR System); el script solo le pasa ese valor a `claude`.
+- Correrlo a mano: `systemctl start marcorossi-mejora`.
+
 ## 🔗 URLs
 
 - **Desarrollo**: http://localhost:8080

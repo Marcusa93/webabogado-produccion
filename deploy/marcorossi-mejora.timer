@@ -1,0 +1,9 @@
+[Unit]
+Description=Agente semanal de mejora — lunes 10:00 (hora de Tucumán), después del resumen del vigía
+
+[Timer]
+OnCalendar=Mon *-*-* 10:00:00 America/Argentina/Tucuman
+Persistent=true
+
+[Install]
+WantedBy=timers.target
