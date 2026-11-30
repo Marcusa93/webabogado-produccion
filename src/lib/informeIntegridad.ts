@@ -11,6 +11,7 @@ import { OFICINA, WHATSAPP_NUMBER } from '@/data/estudio';
 import { ALGORITMOS, type Algoritmo } from '@/lib/huellas';
 import { nombreTsr, urlDeVerificacion, type Registro, type Sello } from '@/lib/registro';
 import { hayDeclaracion, type Declaracion } from '@/lib/declaracion';
+import { textoUbicacion, urlMapa, type DatosFoto } from '@/lib/datosFoto';
 import type { ChatLeido } from '@/lib/chatWhatsapp';
 
 interface Comunes {
@@ -33,6 +34,10 @@ export interface DatosInforme extends Comunes {
   /** El texto analizado (solo tipo texto). */
   texto?: string;
   huellas: Record<Algoritmo, string>;
+  /** Datos internos (EXIF), si el archivo es una imagen. */
+  foto?: DatosFoto | null;
+  /** Mostrar la ubicación GPS de la foto en el informe. */
+  incluirUbicacion?: boolean;
 }
 
 export interface DatosInformeChat extends Comunes {
@@ -293,6 +298,43 @@ class Hoja {
     }
   }
 
+  /** Datos internos de la foto (EXIF), con sus avisos. */
+  datosFoto(f: DatosFoto, incluirUbicacion: boolean | undefined) {
+    this.seccion('Datos internos de la foto', 24);
+    if (!f.tieneDatos) {
+      this.parrafo(f.avisos[0] ?? 'La imagen no trae datos de cámara.', { tamano: 9.5 });
+    } else {
+      if (f.captura) this.fila('Se sacó (según la cámara)', `${f.captura}${f.zona ? ` (UTC${f.zona})` : ' (sin zona horaria)'}`);
+      if (f.horaGps) this.fila('Hora satelital (GPS)', f.horaGps);
+      if (f.dispositivo) this.fila('Celular o cámara', f.dispositivo);
+      if (f.software) this.fila('Software', f.software);
+      if (f.modificada && f.modificada !== f.captura) this.fila('Guardada de nuevo', f.modificada);
+      if (f.ancho && f.alto) this.fila('Tamaño de imagen', `${f.ancho} × ${f.alto} píxeles`);
+      if (f.gps) {
+        if (incluirUbicacion) {
+          this.fila('Ubicación (GPS)', `${textoUbicacion(f.gps)} (latitud, longitud)`);
+          this.doc.setFont('helvetica', 'normal').setFontSize(8.5).setTextColor(...ACENTO);
+          this.lugar(5);
+          this.doc.textWithLink('Ver en el mapa (OpenStreetMap)', MARGEN + 46, this.y + 2.5, { url: urlMapa(f.gps) });
+          this.y += 5;
+        } else {
+          this.fila('Ubicación (GPS)', 'La foto tiene ubicación; quien generó el informe eligió no incluirla.');
+        }
+      }
+      const avisos = f.avisos.filter((a) => !a.startsWith('Tiene la ubicación'));
+      if (avisos.length) {
+        this.y += 1;
+        for (const a of avisos) this.parrafo(`• ${a}`, { tamano: 9, despues: 0.8 });
+      }
+    }
+    this.parrafo(
+      'Los datos internos los escribe el celular o la cámara y se pueden editar con programas comunes antes de generar ' +
+        'el informe: suman como indicio, no prueban por sí solos. Como la huella del archivo los incluye, desde el ' +
+        'sello ya no pueden cambiarse sin que se note.',
+      { tamano: 8.5, color: GRIS },
+    );
+  }
+
   declaracion(d: Declaracion | null | undefined) {
     if (!hayDeclaracion(d)) return;
     this.seccion('Declaración de quien genera el informe', 24);
@@ -488,7 +530,7 @@ export async function generarInforme(d: DatosInforme): Promise<jsPDF> {
   });
 
   h.titulo(
-    esArchivo ? 'Informe de integridad de archivo' : 'Informe de integridad de texto',
+    !esArchivo ? 'Informe de integridad de texto' : d.foto ? 'Informe de integridad de foto' : 'Informe de integridad de archivo',
     'Huella digital (hash) calculada en el dispositivo de quien generó este informe. ' +
       (esArchivo ? 'El archivo no se subió a internet.' : 'El texto no se envió a internet.'),
   );
@@ -517,6 +559,7 @@ export async function generarInforme(d: DatosInforme): Promise<jsPDF> {
     }
   }
 
+  if (esArchivo && d.foto) h.datosFoto(d.foto, d.incluirUbicacion);
   h.declaracion(d.declaracion);
   h.fecha(d.fecha, sellos, d.registroPedido, `la huella SHA-256 ${esArchivo ? 'del archivo' : 'del texto'}`);
 

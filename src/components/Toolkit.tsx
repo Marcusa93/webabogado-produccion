@@ -2,7 +2,6 @@ import React, { useState, useRef } from 'react';
 import { ShieldAlert, Fingerprint, Search, CheckCircle2, AlertTriangle, ArrowRight, Hash, MessageCircle } from 'lucide-react';
 import StaggeredTitle from './StaggeredTitle';
 import Hasher from './Hasher';
-import InformeChat from './InformeChat';
 import {
     Dialog,
     DialogContent,
@@ -16,7 +15,7 @@ const tools = [
         id: 'hasher',
         icon: Hash,
         title: "Hasheador Online",
-        subtitle: "Integridad de Datos",
+        subtitle: "Fotos, archivos y textos",
         color: "from-emerald-500 to-teal-600",
         isHasher: true
     },
@@ -162,20 +161,18 @@ export default function Toolkit() {
                                     <div className="space-y-12">
                                         <div className="space-y-4">
                                             <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/10 border border-accent/20`}>
-                                                <span className="text-[10px] font-bold text-accent uppercase tracking-widest">{activeTool?.isChat ? 'Prueba digital · Marco Rossi' : 'Utilidad Criptográfica de Marco Rossi'}</span>
+                                                <span className="text-[10px] font-bold text-accent uppercase tracking-widest">Prueba digital · Marco Rossi</span>
                                             </div>
                                             <DialogHeader className="text-left space-y-2">
                                                 <DialogTitle className="text-3xl md:text-5xl font-black text-foreground font-montserrat leading-tight translate-z-0">
-                                                    {activeTool?.isChat ? 'Informe de chat de WhatsApp' : 'Hasheador Online'}
+                                                    Informe de integridad
                                                 </DialogTitle>
                                                 <DialogDescription className="text-foreground/40 text-xl font-medium italic">
-                                                    {activeTool?.isChat
-                                                        ? 'Tu chat no sale de tu dispositivo'
-                                                        : 'Privacidad 100% Client-Side'}
+                                                    Elegí qué querés certificar. Todo se calcula en tu dispositivo.
                                                 </DialogDescription>
                                             </DialogHeader>
                                         </div>
-                                        {activeTool?.isChat ? <InformeChat /> : <Hasher />}
+                                        <Hasher modoInicial={activeTool?.isChat ? 'chat' : 'foto'} />
                                     </div>
                                 ) : (
                                     <div className="flex flex-col md:flex-row gap-8 md:gap-12 text-left">
