@@ -5,20 +5,58 @@
 //   /run/marcorossi-captura.sock), calcula la huella SHA-256 del paquete .zip,
 //   pide los dos sellos de tiempo (Sectigo y DigiCert) y registra el informe en
 //   MR System con tipo «web».
-//   → { ok, numero, registrado, sellos, sha256, datos, zip (base64) }
+//   → { ok, numero, registrado, sellos, sha256, datos, bytes, descarga }
 //   → { ok: false, error } con un mensaje para mostrar tal cual.
+// GET ?t=<código>  → el paquete .zip (binario), para bajarlo.
 //
-// El estudio no guarda la captura: el paquete viaja una sola vez al navegador de
-// quien la pidió. El registro guarda lo mismo que en los demás informes: número,
-// huella, tipo, fecha y sellos.
+// El estudio no guarda la captura: el .zip queda en el /tmp privado del servicio
+// solo ESPERA_DESCARGA_MS para que quien la pidió lo baje (con un código al azar
+// que solo recibe esa persona) y después se borra. El registro guarda lo mismo
+// que en los demás informes: número, huella, tipo, fecha y sellos.
 
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
+import { createReadStream } from 'node:fs';
+import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { request } from 'node:http';
 import { sellar } from '../server/sellos';
 import { ipDe, limitador, registrarInforme } from '../server/registroInformes';
 
 const SOCKET = process.env.CAPTURA_SOCKET || '/run/marcorossi-captura.sock';
 const ESPERA_MS = 100_000;
+const ESPERA_DESCARGA_MS = 30 * 60_000;
+const CARPETA = join(tmpdir(), 'capturas');
+const CODIGO = /^[A-Za-z0-9_-]{24}$/;
+
+/** Borra los paquetes que ya pasaron su tiempo de descarga. */
+async function limpiar() {
+  const archivos = await readdir(CARPETA).catch(() => [] as string[]);
+  const limite = Date.now() - ESPERA_DESCARGA_MS;
+  await Promise.all(
+    archivos.map(async (a) => {
+      const ruta = join(CARPETA, a);
+      const info = await stat(ruta).catch(() => null);
+      if (info && info.mtimeMs < limite) await rm(ruta, { force: true }).catch(() => {});
+    }),
+  );
+}
+setInterval(() => void limpiar(), 5 * 60_000).unref();
+
+async function bajar(req: any, res: any) {
+  const codigo = String(req.query?.t ?? '');
+  if (!CODIGO.test(codigo)) return res.status(400).json({ ok: false, error: 'Código inválido' });
+  const ruta = join(CARPETA, `${codigo}.zip`);
+  const info = await stat(ruta).catch(() => null);
+  if (!info || info.mtimeMs < Date.now() - ESPERA_DESCARGA_MS) {
+    return res.status(404).json({ ok: false, error: 'El paquete ya no está disponible. Volvé a capturar la página.' });
+  }
+  res.statusCode = 200;
+  res.setHeader('Content-Type', 'application/zip');
+  res.setHeader('Content-Length', String(info.size));
+  res.setHeader('Content-Disposition', 'attachment; filename="captura.zip"');
+  createReadStream(ruta).on('error', () => res.destroy()).pipe(res);
+}
 
 // Cada captura abre un navegador en la VPS: 6 por hora por IP y 60 en total.
 const superaLimite = limitador(6, 60);
@@ -68,6 +106,7 @@ function pedirCaptura(url: string): Promise<{ status: number; cuerpo: any }> {
 
 export default async function handler(req: any, res: any) {
   res.setHeader('Cache-Control', 'no-store');
+  if (req.method === 'GET') return bajar(req, res);
   if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'Method Not Allowed' });
 
   const url = normalizar(String(req.body?.url ?? ''));
@@ -90,10 +129,24 @@ export default async function handler(req: any, res: any) {
   const { sellos, fallas } = await sellar(sha256);
   const { numero, registrado } = await registrarInforme(sha256, 'web', sellos);
 
+  const codigo = randomBytes(18).toString('base64url');
+  await mkdir(CARPETA, { recursive: true, mode: 0o700 });
+  await writeFile(join(CARPETA, `${codigo}.zip`), zip, { mode: 0o600 });
+  void limpiar();
+
   console.log(
     `[captura] ${new URL(url).hostname} ${zip.length} bytes ${sellos.map((s) => s.servicio).join('+') || 'sin sellos'}` +
       ` ${registrado ? 'registrado' : 'SIN REGISTRO'} ${Date.now() - inicio}ms` +
       (fallas.length ? ` (fallas: ${fallas.join('; ')})` : ''),
   );
-  return res.status(200).json({ ok: true, numero, registrado, sellos, sha256, datos: r.cuerpo.datos, zip: r.cuerpo.zip });
+  return res.status(200).json({
+    ok: true,
+    numero,
+    registrado,
+    sellos,
+    sha256,
+    datos: r.cuerpo.datos,
+    bytes: zip.length,
+    descarga: `/api/captura?t=${codigo}`,
+  });
 }

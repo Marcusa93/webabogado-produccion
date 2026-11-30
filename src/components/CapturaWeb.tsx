@@ -36,7 +36,7 @@ const QUE_HACEMOS = [
   'Nuestro servidor abre la página como cualquier visitante, sin iniciar sesión.',
   'Guarda la página completa como imagen, su código y todas las conexiones que hace.',
   'Sella el paquete con la hora de Sectigo y DigiCert y lo registra con un número y un QR.',
-  'Te llevás el paquete .zip (la prueba) y el informe PDF. El estudio no guarda una copia.',
+  'Te llevás el paquete .zip (la prueba) y el informe PDF. El estudio no guarda una copia: se borra a los 30 minutos.',
 ];
 
 const hora = (iso: string) =>
@@ -57,6 +57,7 @@ export default function CapturaWeb() {
   const [url, setUrl] = useState('');
   const [capturando, setCapturando] = useState(false);
   const [paso, setPaso] = useState(0);
+  const [descarga, setDescarga] = useState<{ parte: number; total: number } | null>(null);
   const [error, setError] = useState('');
   const [captura, setCaptura] = useState<CapturaSellada | null>(null);
   const [zipBajado, setZipBajado] = useState(false);
@@ -82,8 +83,9 @@ export default function CapturaWeb() {
     setCaptura(null);
     setZipBajado(false);
     setCapturando(true);
+    setDescarga(null);
     try {
-      const c = await capturarPagina(url.trim());
+      const c = await capturarPagina(url.trim(), (parte, total) => setDescarga({ parte, total }));
       setCaptura(c);
       const aviso = mensajeDeResultado(c.registro, true);
       toast[aviso.tipo](aviso.texto);
@@ -201,7 +203,11 @@ export default function CapturaWeb() {
         <div className="p-6 rounded-[1.5rem] bg-foreground/5 border border-foreground/10 flex items-center gap-4 animate-in fade-in duration-300">
           <Loader2 size={22} className="text-accent animate-spin shrink-0" />
           <div>
-            <p className="font-bold text-foreground text-sm">{PASOS_ESPERA[paso]}</p>
+            <p className="font-bold text-foreground text-sm">
+              {descarga
+                ? `Bajando el paquete sellado${descarga.total ? ` (${(descarga.total / 1024 / 1024).toLocaleString('es-AR', { maximumFractionDigits: 1 })} MB)` : ''}… ${Math.round(descarga.parte * 100)}%`
+                : PASOS_ESPERA[paso]}
+            </p>
             <p className="text-xs text-foreground/50">Puede tardar hasta un minuto. No cierres esta ventana.</p>
           </div>
         </div>
@@ -299,7 +305,7 @@ export default function CapturaWeb() {
               <ShieldCheck size={18} className="shrink-0 text-emerald-600 dark:text-emerald-400" />
               <span>
                 <b className="text-foreground">Bajá el paquete .zip y guardalo:</b> es la prueba. El estudio no se queda con
-                una copia, y el informe PDF lo describe y trae su huella.
+                una copia (del servidor se borra a los 30 minutos), y el informe PDF lo describe y trae su huella.
               </span>
             </p>
             <div className="flex flex-col sm:flex-row sm:items-center gap-3">
@@ -338,7 +344,8 @@ export default function CapturaWeb() {
           <p className="text-xs text-foreground/55 leading-relaxed">
             Deja constancia de lo que nuestro servidor recibió al abrir esa dirección, a esa hora. El contenido puede variar
             según quién lo mire o si inicia sesión, y no acredita quién lo publicó. Para un juicio, conviene sumarle un acta
-            notarial de constatación o una pericia informática. Solo nos llega el link: no guardamos la captura.
+            notarial de constatación o una pericia informática. Solo nos llega el link, y la captura se borra del servidor a los
+            30 minutos.
           </p>
         </div>
       </div>

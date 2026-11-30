@@ -51,14 +51,31 @@ interface RespuestaCaptura {
   sellos?: unknown;
   sha256?: string;
   datos?: DatosCaptura;
-  zip?: unknown;
+  bytes?: unknown;
+  descarga?: unknown;
 }
 
-function desdeBase64(b64: string): Uint8Array<ArrayBuffer> {
-  const binario = atob(b64);
-  const bytes = new Uint8Array(new ArrayBuffer(binario.length));
-  for (let i = 0; i < binario.length; i++) bytes[i] = binario.charCodeAt(i);
-  return bytes;
+/** Baja el paquete binario, avisando el avance (0 a 1). */
+async function bajarPaquete(ruta: string, total: number, avance?: (parte: number) => void): Promise<Uint8Array<ArrayBuffer>> {
+  const resp = await fetch(ruta);
+  if (!resp.ok || !resp.body) throw new Error('No se pudo bajar el paquete. Volvé a capturar la página.');
+  const lector = resp.body.getReader();
+  const partes: Uint8Array[] = [];
+  let recibidos = 0;
+  for (;;) {
+    const { done, value } = await lector.read();
+    if (done) break;
+    partes.push(value);
+    recibidos += value.length;
+    if (total) avance?.(Math.min(1, recibidos / total));
+  }
+  const zip = new Uint8Array(new ArrayBuffer(recibidos));
+  let i = 0;
+  for (const p of partes) {
+    zip.set(p, i);
+    i += p.length;
+  }
+  return zip;
 }
 
 export function nombreDeCaptura(url: string, fin: string): string {
@@ -72,7 +89,10 @@ export function nombreDeCaptura(url: string, fin: string): string {
   return `Captura-web-${host.replace(/[^a-z0-9]+/gi, '-').slice(0, 40)}-${fecha}`;
 }
 
-export async function capturarPagina(url: string): Promise<CapturaSellada> {
+export async function capturarPagina(
+  url: string,
+  enDescarga?: (parte: number, total: number) => void,
+): Promise<CapturaSellada> {
   const ctrl = new AbortController();
   const reloj = window.setTimeout(() => ctrl.abort(), 150_000);
   let status = 0;
@@ -91,11 +111,13 @@ export async function capturarPagina(url: string): Promise<CapturaSellada> {
   } finally {
     window.clearTimeout(reloj);
   }
-  if (status !== 200 || !r?.ok || typeof r.zip !== 'string') {
+  if (status !== 200 || !r?.ok || typeof r.descarga !== 'string' || !r.descarga.startsWith('/api/captura?t=')) {
     throw new Error(typeof r?.error === 'string' ? r.error : 'No se pudo capturar la página. Probá de nuevo en un rato.');
   }
 
-  const zip = desdeBase64(r.zip);
+  const total = Number(r.bytes) || 0;
+  enDescarga?.(0, total);
+  const zip = await bajarPaquete(r.descarga, total, (parte) => enDescarga?.(parte, total));
   const sha256 = String(r.sha256 ?? '');
   const huellas = await todasLasHuellas(zip);
   const comprobada = (await huella('SHA-256', zip)) === sha256;

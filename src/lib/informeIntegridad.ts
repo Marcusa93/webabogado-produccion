@@ -875,8 +875,8 @@ export async function generarInformeWeb(d: DatosInformeWeb): Promise<jsPDF> {
       'y sin iniciar sesión, ' +
       (sellos.length ? 'y de que el paquete existía a la hora de los sellos de tiempo. ' : 'en el momento indicado. ') +
       'El contenido de una página puede variar según quién la mire, desde dónde, con qué dispositivo o si inicia sesión. ' +
-      'No acredita quién publicó el contenido ni que sea verdadero. El estudio no guarda una copia de la captura: la ' +
-      'prueba es el paquete .zip. No reemplaza un acta notarial de constatación ni una pericia informática, que son las ' +
+      'No acredita quién publicó el contenido ni que sea verdadero. El estudio no guarda una copia de la captura (se ' +
+      'borra del servidor a los 30 minutos): la prueba es el paquete .zip. No reemplaza un acta notarial de constatación ni una pericia informática, que son las ' +
       'que dan más fuerza a una prueba digital en un juicio. Fue generado con una herramienta gratuita y no constituye ' +
       'asesoramiento legal.',
     { tamano: 9.5 },
