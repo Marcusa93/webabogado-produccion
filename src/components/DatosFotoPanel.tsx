@@ -1,5 +1,5 @@
 import { AlertTriangle, Camera, Info, Loader2, MapPin } from 'lucide-react';
-import { textoUbicacion, urlMapa, type DatosFoto } from '@/lib/datosFoto';
+import { AVISO_COPIA, etiquetaFecha, textoUbicacion, urlMapa, type DatosFoto } from '@/lib/datosFoto';
 
 // Lo que la foto dice de sí misma (EXIF), con los avisos y la opción de sumar
 // la ubicación al informe. Se muestra cuando el archivo es una imagen.
@@ -25,7 +25,7 @@ export default function DatosFotoPanel({
   if (!datos) return null;
 
   const filas: [string, string][] = [];
-  if (datos.captura) filas.push(['Se sacó (según la cámara)', `${datos.captura}${datos.zona ? ` (UTC${datos.zona})` : ''}`]);
+  if (datos.captura) filas.push([etiquetaFecha(datos), `${datos.captura}${datos.zona ? ` (UTC${datos.zona})` : ''}`]);
   if (datos.horaGps) filas.push(['Hora satelital (GPS)', datos.horaGps]);
   if (datos.dispositivo) filas.push(['Celular o cámara', datos.dispositivo]);
   if (datos.software) filas.push(['Software', datos.software]);
@@ -78,13 +78,13 @@ export default function DatosFotoPanel({
       {datos.avisos.length > 0 && (
         <ul className="space-y-2">
           {datos.avisos.map((a) => (
-            <li key={a} className="flex items-start gap-2 text-xs text-foreground/70 leading-relaxed">
-              {/^Según la cámara/.test(a) ? (
+            <li key={a.texto} className="flex items-start gap-2 text-xs text-foreground/70 leading-relaxed">
+              {a.nivel === 'info' ? (
                 <Info size={14} className="shrink-0 mt-0.5 text-accent" aria-hidden="true" />
               ) : (
                 <AlertTriangle size={14} className="shrink-0 mt-0.5 text-amber-500" aria-hidden="true" />
               )}{' '}
-              {a}
+              {a.texto}
             </li>
           ))}
         </ul>
@@ -92,8 +92,10 @@ export default function DatosFotoPanel({
 
       <p className="flex items-start gap-2 text-[11px] text-foreground/50 leading-relaxed">
         <Info size={13} className="shrink-0 mt-0.5" aria-hidden="true" />
-        Estos datos los escribe el celular y se pueden editar antes de cargar la foto: suman como indicio, no prueban
-        solos. Como la huella los incluye, desde el sello ya no se pueden cambiar sin que se note.
+        <span>
+          Estos datos los escribe el celular y se pueden editar antes de cargar la foto: suman como indicio, no prueban
+          solos. Como la huella los incluye, desde el sello ya no se pueden cambiar sin que se note. {AVISO_COPIA}
+        </span>
       </p>
     </div>
   );

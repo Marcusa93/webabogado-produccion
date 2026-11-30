@@ -11,7 +11,7 @@ import { OFICINA, WHATSAPP_NUMBER } from '@/data/estudio';
 import { ALGORITMOS, type Algoritmo } from '@/lib/huellas';
 import { nombreTsr, urlDeVerificacion, type Registro, type Sello } from '@/lib/registro';
 import { hayDeclaracion, type Declaracion } from '@/lib/declaracion';
-import { textoUbicacion, urlMapa, type DatosFoto } from '@/lib/datosFoto';
+import { AVISO_COPIA, etiquetaFecha, textoUbicacion, urlMapa, type DatosFoto } from '@/lib/datosFoto';
 import type { ChatLeido } from '@/lib/chatWhatsapp';
 
 interface Comunes {
@@ -301,10 +301,8 @@ class Hoja {
   /** Datos internos de la foto (EXIF), con sus avisos. */
   datosFoto(f: DatosFoto, incluirUbicacion: boolean | undefined) {
     this.seccion('Datos internos de la foto', 24);
-    if (!f.tieneDatos) {
-      this.parrafo(f.avisos[0] ?? 'La imagen no trae datos de cámara.', { tamano: 9.5 });
-    } else {
-      if (f.captura) this.fila('Se sacó (según la cámara)', `${f.captura}${f.zona ? ` (UTC${f.zona})` : ' (sin zona horaria)'}`);
+    if (f.tieneDatos) {
+      if (f.captura) this.fila(etiquetaFecha(f), `${f.captura}${f.zona ? ` (UTC${f.zona})` : ' (sin zona horaria)'}`);
       if (f.horaGps) this.fila('Hora satelital (GPS)', f.horaGps);
       if (f.dispositivo) this.fila('Celular o cámara', f.dispositivo);
       if (f.software) this.fila('Software', f.software);
@@ -321,16 +319,16 @@ class Hoja {
           this.fila('Ubicación (GPS)', 'La foto tiene ubicación; quien generó el informe eligió no incluirla.');
         }
       }
-      const avisos = f.avisos.filter((a) => !a.startsWith('Tiene la ubicación'));
-      if (avisos.length) {
-        this.y += 1;
-        for (const a of avisos) this.parrafo(`• ${a}`, { tamano: 9, despues: 0.8 });
-      }
+      this.y += 1;
     }
+    const avisos = f.avisos.filter((a) => !a.texto.startsWith('Tiene la ubicación'));
+    if (!f.tieneDatos && !avisos.length) this.parrafo('La imagen no trae datos de cámara.', { tamano: 9.5 });
+    for (const a of avisos) this.parrafo(`• ${a.texto}`, { tamano: 9, despues: 0.8 });
+    this.y += 1.5;
     this.parrafo(
       'Los datos internos los escribe el celular o la cámara y se pueden editar con programas comunes antes de generar ' +
         'el informe: suman como indicio, no prueban por sí solos. Como la huella del archivo los incluye, desde el ' +
-        'sello ya no pueden cambiarse sin que se note.',
+        `sello ya no pueden cambiarse sin que se note. ${AVISO_COPIA}`,
       { tamano: 8.5, color: GRIS },
     );
   }
@@ -592,6 +590,10 @@ export async function generarInforme(d: DatosInforme): Promise<jsPDF> {
     `Este informe deja constancia de la huella digital del ${esArchivo ? 'archivo' : 'texto'} ` +
       (sellos.length ? 'y de que esa huella existía a la hora de los sellos de tiempo. ' : 'en el momento indicado. ') +
       'No acredita quién lo creó, cuándo se creó ni que su contenido sea verdadero. ' +
+      (esArchivo
+        ? 'Corresponde a este archivo exacto: una copia reenviada por WhatsApp, redes o un mail comprimido es otro ' +
+          'archivo, con otra huella. '
+        : '') +
       'No reemplaza un acta notarial ni una pericia informática, que son las que dan más fuerza a una prueba digital ' +
       'en un juicio. Fue generado con una herramienta gratuita y no constituye asesoramiento legal.',
     { tamano: 9.5 },

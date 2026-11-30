@@ -18,6 +18,7 @@ import { DECLARACION_VACIA } from '@/lib/declaracion';
 import { esImagen, leerDatosFoto, type DatosFoto } from '@/lib/datosFoto';
 import { BotonesTsr, SelloOpcion, mensajeDeResultado } from './SelloOpcion';
 import DeclaracionCampos from './DeclaracionCampos';
+import GuiaOriginal from './GuiaOriginal';
 import DatosFotoPanel from './DatosFotoPanel';
 import InformeChat from './InformeChat';
 
@@ -343,6 +344,8 @@ export default function Hasher({ modoInicial = 'foto' }: { modoInicial?: Modo })
               onIncluirUbicacion={setIncluirUbicacion}
             />
           )}
+
+          {esFoto && <GuiaOriginal />}
 
           {file && (
             <div className="flex flex-wrap items-end gap-4">

@@ -27,10 +27,15 @@ export const DECLARACION_VACIA: Declaracion = {
 };
 
 export const FORMAS_DE_OBTENCION = [
-  'Captura de pantalla de mi celular',
-  'Exportación de un chat de WhatsApp',
   'Foto o video tomado con mi celular',
-  'Archivo recibido por mail o mensaje',
+  'Captura de pantalla de mi celular',
+  'Captura de pantalla de otra foto o imagen',
+  'Exportación de un chat de WhatsApp',
+  'Recibida por WhatsApp como foto (copia comprimida)',
+  'Recibida por WhatsApp como documento',
+  'Recibida por AirDrop',
+  'Recibida por mail',
+  'Recibida por Telegram, Drive u otro medio',
   'Descarga de una página o red social',
   'Otra',
 ];
