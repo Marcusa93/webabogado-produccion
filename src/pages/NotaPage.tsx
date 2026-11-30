@@ -7,7 +7,7 @@ import BookingButton from '@/components/BookingButton';
 import { areas, areaPath } from '@/data/areas';
 import { MarkdownSimple } from '@/lib/markdownSimple';
 import { fechaLarga, useDatosIniciales, type Nota } from '@/lib/datosIniciales';
-import { whatsappUrl } from '@/lib/whatsapp';
+import { useWhatsappHref } from '@/lib/whatsapp';
 import { trackWhatsAppClick } from '@/lib/analytics';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import NotFound from './NotFound';
@@ -52,6 +52,8 @@ export default function NotaPage() {
         }
       : null,
   );
+
+  const whatsappHref = useWhatsappHref(nota ? `Hola, leí la nota «${nota.titulo}» y quiero consultar mi caso.` : undefined);
 
   if (estado.tipo === 'no-existe') return <NotFound />;
 
@@ -129,7 +131,7 @@ export default function NotaPage() {
                   <div className="flex flex-col sm:flex-row gap-3">
                     <BookingButton source={`nota-${nota.slug}`} area={nota.area ?? undefined} label="Consulta gratis · 20 min" variant="primary" />
                     <a
-                      href={whatsappUrl(`Hola, leí la nota "${nota.titulo}" y quiero consultar mi caso.`)}
+                      href={whatsappHref}
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => trackWhatsAppClick(`nota-${nota.slug}`)}

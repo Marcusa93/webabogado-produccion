@@ -2,8 +2,6 @@ import { Suspense } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Routes, Route } from "react-router-dom";
-import MouseGlow from "./components/MouseGlow";
-import ScrollProgress from "./components/ScrollProgress";
 import Analytics from "./components/Analytics";
 import CookieBanner from "./components/CookieBanner";
 import { pageRoutes, type Pages } from "./pageRoutes";
@@ -31,8 +29,6 @@ const App = ({ pages }: { pages: Pages }) => {
     <>
       <Toaster />
       <Sonner />
-      <MouseGlow />
-      <ScrollProgress />
       <Analytics />
       <Suspense fallback={<PageLoader />}>
         <Routes>

@@ -4,7 +4,7 @@ import { guiasPublicadas } from '@/data/guias';
 import { Link } from 'react-router-dom';
 import logo from '@/assets/logo-white.svg';
 import { trackSocialClick, trackWhatsAppClick, trackEmailClick } from '@/lib/analytics';
-import { whatsappUrl } from '@/lib/whatsapp';
+import { useWhatsappHref } from '@/lib/whatsapp';
 import { areas, areaPath } from '@/data/areas';
 import { openConsentPreferences } from '@/lib/consent';
 
@@ -12,11 +12,13 @@ const socialLinks = [
   { icon: Linkedin, href: 'https://ar.linkedin.com/in/marcorossi9', label: 'LinkedIn' },
   { icon: Instagram, href: 'https://www.instagram.com/marquitorossi/', label: 'Instagram' },
   { icon: Mail, href: 'mailto:estudio@marcorossi.com.ar', label: 'Email' },
-  { icon: MessageCircle, href: whatsappUrl(), label: 'WhatsApp' },
+  { icon: MessageCircle, href: '', label: 'WhatsApp' },
 ];
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
+  // El de WhatsApp lleva el mensaje de la página donde está la persona.
+  const whatsappHref = useWhatsappHref();
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -47,7 +49,7 @@ export default function Footer() {
               {socialLinks.map((social) => (
                 <a
                   key={social.label}
-                  href={social.href}
+                  href={social.label === 'WhatsApp' ? whatsappHref : social.href}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => handleSocialClick(social.label)}

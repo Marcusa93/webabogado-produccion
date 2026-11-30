@@ -1,10 +1,9 @@
 import React, { useState, useRef } from 'react';
-import { Copy, Check, FileText, Upload, ShieldCheck, Loader2, AlertTriangle } from 'lucide-react';
-// @ts-ignore
-import Hashes from 'jshashes';
+import { Copy, FileText, FileDown, Upload, ShieldCheck, Loader2, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
+import { bytesDeTexto, huella, todasLasHuellas, type Algoritmo } from '@/lib/huellas';
 
-type Algorithm = 'MD5' | 'SHA-1' | 'SHA-256' | 'SHA-512';
+type Algorithm = Algoritmo;
 
 export default function Hasher() {
     const [text, setText] = useState('');
@@ -15,12 +14,7 @@ export default function Hasher() {
     const [fileAlgo, setFileAlgo] = useState<Algorithm>('SHA-256');
     const [fileHash, setFileHash] = useState('');
     const [isCalculating, setIsCalculating] = useState(false);
-
-    const bufToHex = (buffer: ArrayBuffer) => {
-        return Array.from(new Uint8Array(buffer))
-            .map(b => b.toString(16).padStart(2, '0'))
-            .join('');
-    };
+    const [generando, setGenerando] = useState<'text' | 'file' | null>(null);
 
     const hashText = async () => {
         if (!text.trim()) {
@@ -29,16 +23,7 @@ export default function Hasher() {
         }
 
         try {
-            if (textAlgo === 'SHA-256' || textAlgo === 'SHA-512') {
-                const encoder = new TextEncoder();
-                const data = encoder.encode(text);
-                const hashBuffer = await crypto.subtle.digest(textAlgo, data);
-                setTextHash(bufToHex(hashBuffer));
-            } else if (textAlgo === 'MD5') {
-                setTextHash(new Hashes.MD5().hex(text));
-            } else if (textAlgo === 'SHA-1') {
-                setTextHash(new Hashes.SHA1().hex(text));
-            }
+            setTextHash(await huella(textAlgo, bytesDeTexto(text)));
             toast.success("Hash de texto generado.");
         } catch (err) {
             console.error(err);
@@ -78,20 +63,8 @@ export default function Hasher() {
         setFileHash('');
 
         try {
-            const arrayBuffer = await file.arrayBuffer();
-
-            if (fileAlgo === 'SHA-256' || fileAlgo === 'SHA-512' || fileAlgo === 'SHA-1') {
-                // Web Crypto supports SHA-1 as well
-                const hashBuffer = await crypto.subtle.digest(fileAlgo, arrayBuffer);
-                setFileHash(bufToHex(hashBuffer));
-            } else if (fileAlgo === 'MD5') {
-                // jshashes for MD5 on binary might need different handling, 
-                // but jshashes hex() usually takes string. 
-                // For MD5 binary, we'd need another approach if jshashes doesn't support words.
-                // However, requirement says "MD5 y SHA-1 usá jshashes".
-                const binaryString = new Uint8Array(arrayBuffer).reduce((acc, byte) => acc + String.fromCharCode(byte), "");
-                setFileHash(new Hashes.MD5().hex(binaryString));
-            }
+            const datos = new Uint8Array(await file.arrayBuffer());
+            setFileHash(await huella(fileAlgo, datos));
             toast.success("Hash de archivo generado.");
         } catch (err) {
             console.error(err);
@@ -107,52 +80,36 @@ export default function Hasher() {
         toast.success("Copiado al portapapeles");
     };
 
-    const downloadReport = (type: 'text' | 'file') => {
-        const val = type === 'text' ? textHash : fileHash;
-        const algo = type === 'text' ? textAlgo : fileAlgo;
-        const name = type === 'text' ? 'Texto_Ingresado' : file?.name;
-
-        if (!val) return;
-
-        const date = new Date().toLocaleString('es-AR');
-        const content = `
-ESTUDIO JURÍDICO DR. MARCO ROSSI - REPORTE DE INTEGRIDAD DIGITAL
-==============================================================
-Fecha y Hora: ${date}
-Origen: Kit de Herramientas Digitales (Local Browser-Side)
-
-DETALLES DEL OBJETO:
--------------------
-Tipo: ${type === 'text' ? 'Contenido de Texto' : 'Archivo Digital'}
-Identificador: ${name}
-Algoritmo Utilizado: ${algo}
-
-VALOR HASH (HUELLA DIGITAL):
----------------------------
-${val}
-
-NOTA TÉCNICO-LEGAL:
-------------------
-El valor hash (digest) funciona como el ADN digital del objeto. Cualquier
-modificación mínima, incluso un solo bit, cambiará este valor por completo.
-
-Este reporte certifica que, al momento de la generación, el objeto identificado
-posee la huella digital arriba mencionada. Para una preservación con validez
-forense internacional, se recomienda la intervención de un perito o la 
-certificación ante escribano público.
-
---------------------------------------------------------------
-estudio@marcorossi.com.ar | Tucumán, Argentina
-        `.trim();
-
-        const blob = new Blob([content], { type: 'text/plain' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `Reporte_Integridad_${name?.replace(/[^a-z0-9]/gi, '_')}.txt`;
-        link.click();
-        URL.revokeObjectURL(url);
-        toast.success("Reporte descargado correctamente.");
+    // Informe en PDF con la marca del estudio. Recalcula las cuatro huellas
+    // (SHA-256, SHA-512, SHA-1 y MD5) y arma el PDF en el navegador; jsPDF se
+    // descarga recién acá, no en la carga de la página.
+    const downloadReport = async (type: 'text' | 'file') => {
+        if (generando) return;
+        if (type === 'file' && !file) return;
+        setGenerando(type);
+        try {
+            const datos = type === 'text' ? bytesDeTexto(text) : new Uint8Array(await file!.arrayBuffer());
+            const [huellas, { descargarInforme }] = await Promise.all([
+                todasLasHuellas(datos),
+                import('@/lib/informeIntegridad'),
+            ]);
+            await descargarInforme({
+                tipo: type === 'text' ? 'texto' : 'archivo',
+                nombre: type === 'file' ? file!.name : undefined,
+                bytes: datos.byteLength,
+                mime: type === 'file' ? file!.type : 'text/plain; charset=utf-8',
+                modificado: type === 'file' ? file!.lastModified : undefined,
+                texto: type === 'text' ? text : undefined,
+                huellas,
+                fecha: new Date(),
+            });
+            toast.success("Informe PDF descargado.");
+        } catch (err) {
+            console.error(err);
+            toast.error("No pudimos generar el informe. Probá de nuevo.");
+        } finally {
+            setGenerando(null);
+        }
     };
 
     return (
@@ -170,7 +127,7 @@ estudio@marcorossi.com.ar | Tucumán, Argentina
                             <label className="text-xs font-bold text-foreground/40 uppercase tracking-widest pl-1">Introduce el texto</label>
                             <textarea
                                 value={text}
-                                onChange={(e) => setText(e.target.value)}
+                                onChange={(e) => { setText(e.target.value); setTextHash(''); }}
                                 placeholder="Pegá o escribí tu texto aquí..."
                                 className="w-full h-32 bg-foreground/5 border border-foreground/10 rounded-2xl p-4 text-foreground focus:ring-2 focus:ring-accent outline-none transition-all resize-none font-mono text-sm"
                             />
@@ -211,9 +168,10 @@ estudio@marcorossi.com.ar | Tucumán, Argentina
                                         </button>
                                         <button
                                             onClick={() => downloadReport('text')}
-                                            className="text-foreground/40 hover:text-accent transition-colors flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest"
+                                            disabled={generando !== null}
+                                            className="text-accent hover:text-foreground transition-colors flex items-center gap-1 text-[10px] font-black uppercase tracking-widest disabled:opacity-60"
                                         >
-                                            <Upload size={12} className="rotate-180" /> Reporte
+                                            {generando === 'text' ? <Loader2 size={12} className="animate-spin" /> : <FileDown size={12} />} Informe PDF
                                         </button>
                                     </div>
                                 </div>
@@ -256,7 +214,7 @@ estudio@marcorossi.com.ar | Tucumán, Argentina
                                 <input
                                     type="file"
                                     className="hidden"
-                                    onChange={(e) => setFile(e.target.files?.[0] || null)}
+                                    onChange={(e) => { setFile(e.target.files?.[0] || null); setFileHash(''); }}
                                 />
                             </label>
                         </div>
@@ -272,6 +230,7 @@ estudio@marcorossi.com.ar | Tucumán, Argentina
                                     <option value="SHA-256">SHA-256 (Máxima Seguridad)</option>
                                     <option value="SHA-512">SHA-512</option>
                                     <option value="SHA-1">SHA-1</option>
+                                    <option value="MD5">MD5</option>
                                 </select>
                             </div>
                             <button
@@ -301,9 +260,10 @@ estudio@marcorossi.com.ar | Tucumán, Argentina
                                         </button>
                                         <button
                                             onClick={() => downloadReport('file')}
-                                            className="text-foreground/40 hover:text-accent transition-colors flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest"
+                                            disabled={generando !== null}
+                                            className="text-accent hover:text-foreground transition-colors flex items-center gap-1 text-[10px] font-black uppercase tracking-widest disabled:opacity-60"
                                         >
-                                            <Upload size={12} className="rotate-180" /> Reporte
+                                            {generando === 'file' ? <Loader2 size={12} className="animate-spin" /> : <FileDown size={12} />} Informe PDF
                                         </button>
                                     </div>
                                 </div>
@@ -325,7 +285,7 @@ estudio@marcorossi.com.ar | Tucumán, Argentina
                     <div className="space-y-1">
                         <p className="text-sm font-bold text-foreground">Privacidad Garantizada</p>
                         <p className="text-xs text-foreground/50 leading-relaxed">
-                            Procesamiento **100% local**. Tus datos no viajan por internet. Ideal para documentos confidenciales.
+                            Procesamiento <strong>100% local</strong>. Tus datos no viajan por internet. Ideal para documentos confidenciales.
                         </p>
                     </div>
                 </div>

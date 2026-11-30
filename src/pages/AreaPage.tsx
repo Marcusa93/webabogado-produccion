@@ -7,7 +7,7 @@ import BookingButton from '@/components/BookingButton';
 import { areaIcons } from '@/components/areaIcons';
 import { areas, areaPath, workSteps } from '@/data/areas';
 import { guiaPath, guiasDeArea } from '@/data/guias';
-import { whatsappUrl } from '@/lib/whatsapp';
+import { useWhatsappHref } from '@/lib/whatsapp';
 import { trackWhatsAppClick } from '@/lib/analytics';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import NotFound from './NotFound';
@@ -20,6 +20,11 @@ export default function AreaPage() {
     area ? { title: area.metaTitle, description: area.metaDescription, path: areaPath(area.slug) } : null,
   );
 
+  // Antes del return temprano: los hooks van siempre en el mismo orden.
+  const whatsappHref = useWhatsappHref(
+    area ? `Hola, vengo de la página de ${area.title} de la web y quiero hacer una consulta.` : undefined,
+  );
+
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [slug]);
@@ -27,7 +32,6 @@ export default function AreaPage() {
   if (!area) return <NotFound />;
 
   const Icon = areaIcons[area.slug];
-  const whatsappHref = whatsappUrl(`Hola, quiero hacer una consulta sobre ${area.title}.`);
 
   return (
     <div className="min-h-screen flex flex-col bg-background">

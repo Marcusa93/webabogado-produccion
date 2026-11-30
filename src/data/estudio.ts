@@ -16,6 +16,9 @@ export const OFICINA = {
   mapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(DIRECCION_MAPS)}`,
 } as const;
 
+/** WhatsApp del estudio, con código de país y sin signos (formato de wa.me). */
+export const WHATSAPP_NUMBER = '5493813007791';
+
 export const DIRECCION_SCHEMA = {
   '@type': 'PostalAddress',
   streetAddress: `${OFICINA.calle}, ${OFICINA.unidad}`,

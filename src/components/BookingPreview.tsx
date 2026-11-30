@@ -1,23 +1,15 @@
-import { useEffect, useState } from 'react';
 import { Calendar, Clock, ArrowRight } from 'lucide-react';
 import BookingButton from './BookingButton';
+import { useTurnosLibres } from '@/lib/turnos';
 
 // Componente que muestra los próximos 3 slots disponibles inline,
-// fetched desde /api/cal-slots (que cachea 5 min). Cada slot abre el
+// de /api/cal-slots (vía useTurnosLibres, compartido con la portada). Cada slot abre el
 // modal de Cal.com pre-seleccionado en ese horario, saltando el paso
 // de elegir fecha/hora en el calendario.
 //
 // Failure mode: si el endpoint devuelve vacío (sin slots, error de
 // Cal.com, etc.), el componente se esconde (return null) — el visitante
 // siempre tiene el CTA principal "Reservar" que abre el calendario completo.
-
-type Slot = { time: string };
-
-type SlotsResponse = {
-  ok: boolean;
-  slots?: Slot[];
-  error?: string;
-};
 
 const TIMEZONE = 'America/Argentina/Buenos_Aires';
 
@@ -41,31 +33,8 @@ function formatSlotShort(iso: string): { day: string; time: string; full: string
 }
 
 export default function BookingPreview({ source = 'preview' }: { source?: string } = {}) {
-  const [slots, setSlots] = useState<Slot[] | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let alive = true;
-    fetch('/api/cal-slots')
-      .then((r) => r.json() as Promise<SlotsResponse>)
-      .then((data) => {
-        if (!alive) return;
-        if (data.ok && Array.isArray(data.slots) && data.slots.length > 0) {
-          setSlots(data.slots);
-        } else {
-          setSlots([]);
-        }
-      })
-      .catch(() => {
-        if (alive) setSlots([]);
-      })
-      .finally(() => {
-        if (alive) setLoading(false);
-      });
-    return () => {
-      alive = false;
-    };
-  }, []);
+  const slots = useTurnosLibres();
+  const loading = slots === null;
 
   // Skeleton mientras carga
   if (loading) {

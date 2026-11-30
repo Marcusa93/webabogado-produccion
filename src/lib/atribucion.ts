@@ -20,7 +20,7 @@ export interface Atribucion {
 const CLAVE = 'mr_atribucion';
 
 const CANALES: [RegExp, string][] = [
-  [/(^|\.)google\./, 'Google'],
+  [/(^|\.)google\.|^google$/, 'Google'],
   [/instagram\.com$|^ig$|^instagram$/, 'Instagram'],
   [/facebook\.com$|fb\.me$|^fb$|^facebook$/, 'Facebook'],
   [/linkedin\.com$|lnkd\.in$|^linkedin$/, 'LinkedIn'],

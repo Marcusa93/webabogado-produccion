@@ -9,7 +9,7 @@ import { useInView } from '@/hooks/useInView';
 import { useToast } from '@/hooks/use-toast';
 import { trackContactFormSubmit, trackWhatsAppClick, trackConsultationRequest } from '@/lib/analytics';
 import { contactSchema, type ContactInput } from '@/lib/contactSchema';
-import { whatsappUrl } from '@/lib/whatsapp';
+import { conCanal, whatsappUrl } from '@/lib/whatsapp';
 import BookingButton from './BookingButton';
 import BookingPreview from './BookingPreview';
 import StaggeredTitle from './StaggeredTitle';
@@ -123,7 +123,7 @@ export default function Contacto() {
   const handleWhatsApp = () => {
     trackWhatsAppClick('contact_section');
     trackConsultationRequest();
-    window.open(whatsappUrl('Hola, me gustaría agendar una consulta inicial.'), '_blank');
+    window.open(whatsappUrl(conCanal('Hola, vengo de la web del estudio y me gustaría agendar una consulta inicial.')), '_blank');
   };
 
   const isSubmitting = submitState === 'submitting';

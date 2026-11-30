@@ -7,13 +7,9 @@ import QuienesSomos from '@/components/QuienesSomos';
 import Contacto from '@/components/Contacto';
 import Footer from '@/components/Footer';
 
-import CustomCursor from '@/components/CustomCursor';
-
 export default function Index() {
   return (
     <div className="min-h-screen">
-      <CustomCursor />
-
       <Navigation />
       <main>
         <Hero />

@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Menu, X, Sun, Moon } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import Magnetic from './Magnetic';
 import BookingButton from './BookingButton';
 import logoWhite from '@/assets/logo-white.svg';
 import logoNavy from '@/assets/logo-navy.svg';
@@ -195,14 +194,12 @@ export default function Navigation() {
                 {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
               </button>
 
-              <Magnetic strength={0.2}>
-                <BookingButton
-                  source="nav"
-                  label="Reservar 20 min gratis"
-                  variant={isScrolled ? 'navCompact' : 'navHero'}
-                  icon={false}
-                />
-              </Magnetic>
+              <BookingButton
+                source="nav"
+                label="Reservar 20 min gratis"
+                variant={isScrolled ? 'navCompact' : 'navHero'}
+                icon={false}
+              />
             </div>
 
             {/* Mobile Menu Button - Integrated in Header */}

@@ -16,6 +16,15 @@ const CALCOM_INITIAL_EVENT =
 
 const isConfigured = Boolean(CALCOM_USERNAME);
 
+const ZONA_CAL = 'America/Argentina/Buenos_Aires';
+
+function parametrosDeTurno(slotIso: string): Record<string, string> {
+  const fecha = new Date(slotIso);
+  if (Number.isNaN(fecha.getTime())) return {};
+  const dia = fecha.toLocaleDateString('en-CA', { timeZone: ZONA_CAL });
+  return { month: dia.slice(0, 7), date: dia, slot: fecha.toISOString() };
+}
+
 type Variant = 'primary' | 'secondary' | 'navCompact' | 'navHero' | 'mobile';
 
 type BookingButtonProps = {
@@ -72,15 +81,16 @@ export default function BookingButton({
 }: BookingButtonProps) {
   const [open, setOpen] = useState(false);
   const slug = eventSlug || CALCOM_INITIAL_EVENT;
-  // Si tenemos slotIso, hacemos deep-link incluyéndolo en la calLink.
-  // Cal.com hosted reconoce el path /YYYY-MM-DDTHH:mm:ss.sssZ y abre la
-  // pantalla de confirmación con ese slot pre-seleccionado.
-  const calLink = slotIso
-    ? `${CALCOM_USERNAME}/${slug}/${encodeURIComponent(slotIso)}`
-    : `${CALCOM_USERNAME}/${slug}`;
+  // Con slotIso, el horario va como parámetros del calendario (month, date y
+  // slot, como los usa la página de reservas de Cal.com) y se abre directo el
+  // formulario de ese turno. Ponerlo en la ruta (/usuario/evento/<slot>) dejaba
+  // el calendario cargando para siempre.
+  const calLink = `${CALCOM_USERNAME}/${slug}`;
+  const slotConfig = slotIso ? parametrosDeTurno(slotIso) : {};
   // Namespace único por fuente y por slot para que cada modal tenga su propia
   // instancia (evita que slots distintos compartan estado).
-  const calNamespace = `${source}-${slug}${slotIso ? `-${slotIso.slice(0, 16)}` : ''}`;
+  // Solo letras, números y guiones: con los ":" de la hora el embed no terminaba de cargar.
+  const calNamespace = `${source}-${slug}${slotIso ? `-${slotIso.slice(0, 16)}` : ''}`.replace(/[^a-zA-Z0-9-]/g, '-');
   const completedRef = useRef(false);
 
   useEffect(() => {
@@ -197,6 +207,7 @@ export default function BookingButton({
                 // Llegan al webhook en payload.metadata (ver api/cal-webhook.ts).
                 'metadata[origen]': source,
                 ...(area ? { 'metadata[area]': area } : {}),
+                ...slotConfig,
                 ...metadataCal(),
               }}
             />

@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { MessageCircle, MapPin, Scale, Award, Newspaper } from 'lucide-react';
-import Magnetic from './Magnetic';
 import BookingButton from './BookingButton';
-import { whatsappUrl } from '@/lib/whatsapp';
+import TurnoLibre from './TurnoLibre';
+import { useWhatsappHref } from '@/lib/whatsapp';
 import { areas } from '@/data/areas';
 import { trackWhatsAppClick } from '@/lib/analytics';
 import { OFICINA } from '@/data/estudio';
@@ -26,6 +26,7 @@ export default function Hero() {
   // Sticky CTA bar aparece después de scrollear el primer viewport — combina
   // Reservar (CTA primario) + WhatsApp (acción rápida secundaria).
   const [showStickyCta, setShowStickyCta] = useState(false);
+  const whatsappHref = useWhatsappHref();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -59,7 +60,7 @@ export default function Hero() {
           className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-3 sm:px-6 sm:py-3.5 bg-foreground text-background font-black rounded-2xl text-sm sm:text-base shadow-2xl hover:bg-accent hover:text-white transition-all duration-300 ring-1 ring-black/5 dark:ring-white/10"
         />
         <a
-          href={whatsappUrl()}
+          href={whatsappHref}
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => trackWhatsAppClick('sticky')}
@@ -104,31 +105,29 @@ export default function Hero() {
             </p>
 
             {/* CTA Buttons */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-3 sm:gap-4 w-full sm:w-auto">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-center lg:justify-start gap-3 sm:gap-4 w-full sm:w-auto [&>*]:shrink-0 [&>*]:whitespace-nowrap">
               {/* Primary Button — opens Cal.com booking modal */}
-              <Magnetic>
-                <BookingButton
-                  source="hero"
-                  label="Consulta gratis · 20 min"
-                  variant="primary"
-                />
-              </Magnetic>
+              <BookingButton
+                source="hero"
+                label="Consulta gratis · 20 min"
+                variant="primary"
+              />
 
-              <Magnetic>
-                <a
-                  href={whatsappUrl()}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => trackWhatsAppClick('hero')}
-                  className="btn-interactive w-full sm:w-auto min-h-[52px] inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-4 text-white font-bold rounded-xl shadow-lg transition-all duration-300 text-base bg-[var(--whatsapp-btn)] hover:bg-[var(--whatsapp-btn-hover)]"
-                >
-                  <MessageCircle size={20} className="fill-white" />
-                  Escribinos por WhatsApp
-                </a>
-              </Magnetic>
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => trackWhatsAppClick('hero')}
+                className="btn-interactive w-full sm:w-auto min-h-[52px] inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-4 text-white font-bold rounded-xl shadow-lg transition-all duration-300 text-base bg-[var(--whatsapp-btn)] hover:bg-[var(--whatsapp-btn-hover)]"
+              >
+                <MessageCircle size={20} className="fill-white" />
+                Escribinos por WhatsApp
+              </a>
             </div>
 
-            <p className="mt-5 text-xs md:text-sm text-foreground/60 font-medium leading-relaxed text-center lg:text-left max-w-md mx-auto lg:mx-0">
+            <TurnoLibre />
+
+            <p className="mt-3 text-xs md:text-sm text-foreground/60 font-medium leading-relaxed text-center lg:text-left max-w-md mx-auto lg:mx-0">
               Sin compromiso · Por videollamada o en la oficina
             </p>
 

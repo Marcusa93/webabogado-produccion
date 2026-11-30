@@ -4,11 +4,12 @@ import { useInView } from '@/hooks/useInView';
 import StaggeredTitle from './StaggeredTitle';
 import { areaIcons } from './areaIcons';
 import { areas, areaPath, workSteps } from '@/data/areas';
-import { whatsappUrl } from '@/lib/whatsapp';
+import { useWhatsappHref } from '@/lib/whatsapp';
 import { trackWhatsAppClick } from '@/lib/analytics';
 
 export default function QueHago() {
   const { ref, isInView } = useInView({ threshold: 0.1 });
+  const whatsappSinArea = useWhatsappHref('Hola, vengo de la web del estudio y no sé en qué área entra mi caso. Les cuento:');
 
   return (
     <section
@@ -60,7 +61,7 @@ export default function QueHago() {
           })}
 
           <a
-            href={whatsappUrl()}
+            href={whatsappSinArea}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => trackWhatsAppClick('areas')}

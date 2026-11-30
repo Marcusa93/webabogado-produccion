@@ -6,7 +6,7 @@ import Footer from '@/components/Footer';
 import BookingButton from '@/components/BookingButton';
 import { areas, areaPath } from '@/data/areas';
 import { guiaPath, guiasPublicadas } from '@/data/guias';
-import { whatsappUrl } from '@/lib/whatsapp';
+import { useWhatsappHref } from '@/lib/whatsapp';
 import { trackWhatsAppClick } from '@/lib/analytics';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import NotFound from './NotFound';
@@ -22,13 +22,13 @@ export default function GuiaPage() {
 
   usePageMeta(guia ? { title: guia.metaTitle, description: guia.metaDescription, path: guiaPath(guia.slug) } : null);
 
+  const whatsappHref = useWhatsappHref(guia ? `Hola, leí la guía «${guia.titulo}» y quiero consultar mi caso.` : undefined);
+
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [slug]);
 
   if (!guia) return <NotFound />;
-
-  const whatsappHref = whatsappUrl(`Hola, leí la guía "${guia.titulo}" y quiero consultar mi caso.`);
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
