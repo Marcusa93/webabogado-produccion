@@ -27,6 +27,12 @@ export const pagesMeta = {
     description:
       'Doctor Honoris Causa por la Federación Iberoamericana de Abogados. Director de DYNTEC (UNT). Trayectoria, libros publicados, entrevistas, conferencias y presencia en medios.',
   },
+  guias: {
+    path: '/guias',
+    title: 'Guías prácticas — Estudio Dr. Marco Rossi',
+    description:
+      'Qué hacer, qué guardar y qué te corresponde ante un despido, un accidente de trabajo y otros problemas legales comunes en Tucumán. Guías claras del Estudio Marco Rossi.',
+  },
   privacidad: {
     path: '/privacidad',
     title: 'Política de Privacidad — Estudio Dr. Marco Rossi',

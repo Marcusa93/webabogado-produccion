@@ -24,6 +24,8 @@ const loaders: Record<LazyPageKey, () => Promise<{ default: ComponentType }>> = 
   sobreMi: () => import("./pages/SobreMi"),
   privacidad: () => import("./pages/Privacidad"),
   area: () => import("./pages/AreaPage"),
+  guias: () => import("./pages/Guias"),
+  guia: () => import("./pages/GuiaPage"),
   notFound: () => import("./pages/NotFound"),
 };
 

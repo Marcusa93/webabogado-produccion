@@ -1,0 +1,136 @@
+import { useEffect } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { ChevronDown, MessageCircle } from 'lucide-react';
+import Navigation from '@/components/Navigation';
+import Footer from '@/components/Footer';
+import BookingButton from '@/components/BookingButton';
+import { areas, areaPath } from '@/data/areas';
+import { guiaPath, guiasPublicadas } from '@/data/guias';
+import { whatsappUrl } from '@/lib/whatsapp';
+import { trackWhatsAppClick } from '@/lib/analytics';
+import { usePageMeta } from '@/hooks/usePageMeta';
+import NotFound from './NotFound';
+
+const fechaLarga = (iso: string) =>
+  new Date(`${iso}T12:00:00Z`).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/** /guias/:slug — una guía práctica. Solo existen las publicadas (src/data/guias.ts). */
+export default function GuiaPage() {
+  const { slug } = useParams();
+  const guia = guiasPublicadas().find((g) => g.slug === slug);
+  const area = guia ? areas.find((a) => a.slug === guia.area) : undefined;
+
+  usePageMeta(guia ? { title: guia.metaTitle, description: guia.metaDescription, path: guiaPath(guia.slug) } : null);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [slug]);
+
+  if (!guia) return <NotFound />;
+
+  const whatsappHref = whatsappUrl(`Hola, leí la guía "${guia.titulo}" y quiero consultar mi caso.`);
+
+  return (
+    <div className="min-h-screen flex flex-col bg-background">
+      <Navigation />
+
+      <main className="flex-1 pt-28 md:pt-36 pb-16">
+        <article className="section-container">
+          <nav aria-label="Ruta de navegación" className="text-xs font-bold text-foreground/60 mb-6">
+            <Link to="/" className="hover:text-accent transition-colors">
+              Inicio
+            </Link>
+            <span className="mx-2">/</span>
+            <Link to="/guias" className="hover:text-accent transition-colors">
+              Guías
+            </Link>
+            <span className="mx-2">/</span>
+            <span className="text-foreground/80">{guia.titulo}</span>
+          </nav>
+
+          <header className="max-w-3xl mb-10 md:mb-14">
+            <h1 className="text-3xl md:text-5xl font-black text-foreground font-montserrat leading-tight mb-5">{guia.titulo}</h1>
+            <p className="text-base md:text-xl text-foreground/70 leading-relaxed font-medium mb-4">{guia.resumen}</p>
+            <p className="text-xs font-bold uppercase tracking-widest text-foreground/60">
+              Actualizada el {fechaLarga(guia.actualizada)}
+              {area && (
+                <>
+                  {' · '}
+                  <Link to={areaPath(area.slug)} className="underline underline-offset-4 hover:text-accent">
+                    {area.title}
+                  </Link>
+                </>
+              )}
+            </p>
+          </header>
+
+          <div className="max-w-3xl flex flex-col gap-10">
+            {guia.secciones.map((s, i) => (
+              <section key={s.titulo} className="flex flex-col gap-3">
+                <h2 className="text-xl md:text-2xl font-black text-foreground font-montserrat">
+                  <span className="text-accent mr-2 tabular-nums">{i + 1}.</span>
+                  {s.titulo}
+                </h2>
+                {s.parrafos.map((p) => (
+                  <p key={p} className="text-foreground/80 leading-relaxed text-base md:text-lg">
+                    {p}
+                  </p>
+                ))}
+                {s.lista && (
+                  <ul className="list-disc pl-6 space-y-1.5 text-foreground/80 leading-relaxed text-base md:text-lg">
+                    {s.lista.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            ))}
+
+            <section className="p-6 md:p-8 rounded-[2rem] bg-card border-2 border-accent/30 flex flex-col gap-4">
+              <h2 className="text-xl md:text-2xl font-black text-foreground font-montserrat">¿Te pasó algo parecido?</h2>
+              <p className="text-foreground/70 leading-relaxed">
+                Cada caso es distinto: esta guía es información general y no reemplaza una consulta. En la primera
+                consulta, gratis y de 20 minutos, vemos tu situación y te decimos cómo seguir.
+              </p>
+              <div className="flex flex-col sm:flex-row gap-3">
+                <BookingButton source={`guia-${guia.slug}`} area={guia.area} label="Consulta gratis · 20 min" variant="primary" />
+                <a
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => trackWhatsAppClick(`guia-${guia.slug}`)}
+                  className="btn-interactive w-full sm:w-auto min-h-[52px] inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-4 text-white font-bold rounded-xl shadow-lg transition-all duration-300 text-base bg-[var(--whatsapp-btn)] hover:bg-[var(--whatsapp-btn-hover)]"
+                >
+                  <MessageCircle size={20} className="fill-white" />
+                  Escribinos por WhatsApp
+                </a>
+              </div>
+            </section>
+
+            {guia.faqs.length > 0 && (
+              <section>
+                <h2 className="text-2xl md:text-3xl font-black font-montserrat text-foreground mb-6">Preguntas frecuentes</h2>
+                <div className="space-y-3">
+                  {guia.faqs.map((faq) => (
+                    <details
+                      key={faq.q}
+                      className="group rounded-2xl bg-card border border-foreground/10 p-5 md:p-6 [&_summary::-webkit-details-marker]:hidden"
+                    >
+                      <summary className="flex items-center justify-between gap-4 cursor-pointer list-none font-bold text-foreground text-base md:text-lg">
+                        {faq.q}
+                        <ChevronDown size={20} className="shrink-0 text-foreground/40 transition-transform group-open:rotate-180" />
+                      </summary>
+                      <p className="mt-4 text-foreground/70 leading-relaxed">{faq.a}</p>
+                    </details>
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
+        </article>
+      </main>
+
+      <Footer />
+    </div>
+  );
+}

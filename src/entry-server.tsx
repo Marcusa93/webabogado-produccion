@@ -8,6 +8,8 @@ import Herramientas from "./pages/Herramientas";
 import SobreMi from "./pages/SobreMi";
 import Privacidad from "./pages/Privacidad";
 import AreaPage from "./pages/AreaPage";
+import Guias from "./pages/Guias";
+import GuiaPage from "./pages/GuiaPage";
 import NotFound from "./pages/NotFound";
 
 // Entrada del pre-render: vite-plugins/seoPrerender.ts la compila para Node al
@@ -23,6 +25,8 @@ const pages: Pages = {
   sobreMi: SobreMi,
   privacidad: Privacidad,
   area: AreaPage,
+  guias: Guias,
+  guia: GuiaPage,
   notFound: NotFound,
 };
 

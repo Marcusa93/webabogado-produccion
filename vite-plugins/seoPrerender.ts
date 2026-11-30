@@ -5,6 +5,7 @@ import { build, type Plugin, type ResolvedConfig } from 'vite';
 import react from '@vitejs/plugin-react-swc';
 import { areas, areaPath } from '../src/data/areas';
 import { pagesMeta, SITE_URL } from '../src/data/seo';
+import { guiaPath, guiasPublicadas } from '../src/data/guias';
 import { DIRECCION_SCHEMA, HORARIOS_SCHEMA } from '../src/data/estudio';
 
 // La SPA sirve el mismo index.html en todas las rutas, así que Google y las redes
@@ -79,7 +80,61 @@ function areaRoutes(): Route[] {
   });
 }
 
-export const prerenderRoutes = (): Route[] => [...Object.values(pagesMeta), ...areaRoutes()];
+// Guías publicadas (src/data/guias.ts): Article + FAQPage + BreadcrumbList.
+function guiaRoutes(): Route[] {
+  return guiasPublicadas().map((g) => {
+    const url = `${SITE_URL}${guiaPath(g.slug)}`;
+    return {
+      path: guiaPath(g.slug),
+      title: g.metaTitle,
+      description: g.metaDescription,
+      jsonLd: [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'Article',
+          headline: g.titulo,
+          description: g.metaDescription,
+          url,
+          mainEntityOfPage: url,
+          inLanguage: 'es-AR',
+          dateModified: g.actualizada,
+          datePublished: g.actualizada,
+          author: { '@type': 'Person', name: 'Marco Rossi', url: `${SITE_URL}/sobre-mi` },
+          publisher: PROVIDER,
+        },
+        ...(g.faqs.length
+          ? [
+              {
+                '@context': 'https://schema.org',
+                '@type': 'FAQPage',
+                mainEntity: g.faqs.map((faq) => ({
+                  '@type': 'Question',
+                  name: faq.q,
+                  acceptedAnswer: { '@type': 'Answer', text: faq.a },
+                })),
+              },
+            ]
+          : []),
+        {
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE_URL}/` },
+            { '@type': 'ListItem', position: 2, name: 'Guías', item: `${SITE_URL}/guias` },
+            { '@type': 'ListItem', position: 3, name: g.titulo, item: url },
+          ],
+        },
+      ],
+    };
+  });
+}
+
+// /guias existe solo si hay al menos una guía publicada.
+export const prerenderRoutes = (): Route[] => [
+  ...Object.values(pagesMeta).filter((p) => p.path !== '/guias' || guiasPublicadas().length > 0),
+  ...areaRoutes(),
+  ...guiaRoutes(),
+];
 
 function replaceTag(html: string, pattern: RegExp, replacement: string): string {
   if (!pattern.test(html)) {

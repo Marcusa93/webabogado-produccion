@@ -6,6 +6,7 @@ import Footer from '@/components/Footer';
 import BookingButton from '@/components/BookingButton';
 import { areaIcons } from '@/components/areaIcons';
 import { areas, areaPath, workSteps } from '@/data/areas';
+import { guiaPath, guiasDeArea } from '@/data/guias';
 import { whatsappUrl } from '@/lib/whatsapp';
 import { trackWhatsAppClick } from '@/lib/analytics';
 import { usePageMeta } from '@/hooks/usePageMeta';
@@ -125,6 +126,25 @@ export default function AreaPage() {
               ))}
             </div>
           </section>
+
+          {guiasDeArea(area.slug).length > 0 && (
+            <section className="max-w-3xl mb-16 md:mb-20">
+              <h2 className="text-xl font-black font-montserrat text-foreground mb-5">Guías prácticas</h2>
+              <ul className="flex flex-col gap-3">
+                {guiasDeArea(area.slug).map((g) => (
+                  <li key={g.slug}>
+                    <Link
+                      to={guiaPath(g.slug)}
+                      className="block p-5 rounded-2xl bg-card border border-foreground/10 hover:border-accent/40 transition-colors"
+                    >
+                      <span className="block font-bold text-foreground">{g.titulo}</span>
+                      <span className="block text-sm text-foreground/70 mt-1">{g.resumen}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           <section className="mb-16 md:mb-20">
             <h2 className="text-xl font-black font-montserrat text-foreground mb-5">Otras áreas de práctica</h2>
