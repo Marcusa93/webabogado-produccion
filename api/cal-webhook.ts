@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Resend } from 'resend';
-// Node ESM en Vercel exige extensión `.js` explícita en imports relativos.
+// Imports relativos con extensión `.js` explícita (Node ESM).
 import { sendTelegramMessage, tgEscape } from '../src/lib/telegram.js';
 import {
   buildWelcomeEmail,
@@ -15,7 +15,7 @@ import {
 import { enviarAMrSystem } from '../src/lib/mrSystem.js';
 
 // =====================================================
-// Vercel Function: /api/cal-webhook
+// /api/cal-webhook
 // Recibe webhooks de Cal.com (BOOKING_CREATED / RESCHEDULED / CANCELLED),
 // los reenvía como push notifications a Telegram y carga la reserva como
 // consulta en MR System (ver src/lib/mrSystem.ts).
@@ -26,7 +26,7 @@ import { enviarAMrSystem } from '../src/lib/mrSystem.js';
 //   3) Subscriber: marcalo "BOOKING_CREATED", "BOOKING_RESCHEDULED",
 //      "BOOKING_CANCELLED" (los 3 que importan a un estudio chico).
 //   4) Secret: generá uno aleatorio (openssl rand -hex 32) y guardalo
-//      en Vercel como CAL_WEBHOOK_SECRET. Pegalo también en el campo
+//      en /etc/marcorossi-web/app.env (VPS) como CAL_WEBHOOK_SECRET. Pegalo también en el campo
 //      Secret de Cal.com — debe coincidir.
 //
 // ENV vars:
@@ -36,8 +36,8 @@ import { enviarAMrSystem } from '../src/lib/mrSystem.js';
 //   MR_SYSTEM_INGEST_URL / MR_SYSTEM_INGEST_SECRET — opcionales; sin ellos
 //                            no se carga la reserva en MR System.
 //
-// Vercel necesita el body crudo para verificar la firma HMAC, así que
-// desactivamos el bodyParser default y leemos los chunks a mano.
+// La firma HMAC se verifica sobre el body crudo, así que el servidor
+// (server/index.ts) no lo parsea y lo leemos a mano del stream.
 // =====================================================
 
 export const config = {

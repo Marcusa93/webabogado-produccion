@@ -19,8 +19,8 @@ const partner = {
   bio: 'Especialista en Derecho Laboral con enfoque en litigación estratégica contra ART. Conduce la gestión de expedientes y la defensa de empresas y particulares en el fuero laboral.',
   link: 'https://ar.linkedin.com/in/facundo-castillo-947b1b222',
   personalBrand: {
-    logoLight: '/team/castillo/logo-navy.png',
-    logoDark: '/team/castillo/logo-blanco.png',
+    logoLight: '/team/castillo/logo-navy.webp',
+    logoDark: '/team/castillo/logo-blanco.webp',
     alt: 'Facundo Castillo Abogado — marca personal',
   },
 };
@@ -295,17 +295,21 @@ export default function QuienesSomos() {
               <div className="mt-auto flex items-center justify-between gap-4 pt-6 border-t border-foreground/5">
                 <ProfileLink href={partner.link} />
                 <div className="flex items-center gap-3" title="Marca personal del abogado">
-                  <span className="hidden sm:inline text-[9px] font-black uppercase tracking-[0.2em] text-foreground/30">
+                  <span className="hidden sm:inline text-[10px] font-black uppercase tracking-[0.2em] text-foreground/60">
                     Marca personal
                   </span>
                   <img
                     src={partner.personalBrand.logoLight}
                     alt={partner.personalBrand.alt}
+                    loading="lazy"
+                    decoding="async"
                     className="h-8 md:h-9 w-auto opacity-70 group-hover:opacity-100 transition-opacity dark:hidden"
                   />
                   <img
                     src={partner.personalBrand.logoDark}
                     alt={partner.personalBrand.alt}
+                    loading="lazy"
+                    decoding="async"
                     className="h-8 md:h-9 w-auto opacity-70 group-hover:opacity-100 transition-opacity hidden dark:block"
                   />
                 </div>

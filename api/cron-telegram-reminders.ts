@@ -1,8 +1,9 @@
 // =====================================================
 // /api/cron-telegram-reminders
-// Lo llama cron-job.org una vez por hora (minuto 5) y manda pings a Telegram
-// para reservas próximas: uno 24-25h antes y otro 1-2h antes. El workflow
-// .github/workflows/telegram-reminders.yml queda solo para disparo manual.
+// Lo llama el timer de la VPS (deploy/marcorossi-recordatorios.timer) una vez
+// por hora, al minuto 5, y manda pings a Telegram para reservas próximas: uno
+// 24-25h antes y otro 1-2h antes. Disparo manual en la VPS:
+//   systemctl start marcorossi-recordatorios.service
 //
 // Sin estado: las ventanas se calculan desde la hora en punto en la que
 // corre (ver reminderWindows), no desde el minuto exacto. Cada reserva cae
@@ -14,9 +15,9 @@
 //   CALCOM_EVENT_TYPE_ID     — id numérico del event type
 //   TELEGRAM_BOT_TOKEN       — bot que manda al chat
 //   TELEGRAM_CHAT_ID         — chat destino
-//   CRON_SECRET              — obligatorio. El workflow de GitHub
-//                              Actions lo manda como "Authorization:
-//                              Bearer <SECRET>"; sin él rechazamos todo.
+//   CRON_SECRET              — obligatorio. El timer lo manda como
+//                              "Authorization: Bearer <SECRET>"; sin él
+//                              rechazamos todo.
 // =====================================================
 
 import { sendTelegramMessage, tgEscape } from '../src/lib/telegram.js';
@@ -119,8 +120,7 @@ async function handleInternal(req: any, res: any) {
   // /v2/bookings solo acepta: upcoming, recurring, past, cancelled, unconfirmed.
   url.searchParams.set('status', 'upcoming');
 
-  // Timeout corto: Vercel Hobby mata funciones a los 10s, así que cortamos
-  // a 6s para que nos quede margen para responder con error claro.
+  // Timeout corto (6s) para responder con un error claro si Cal.com no contesta.
   let bookings: any[];
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 6000);

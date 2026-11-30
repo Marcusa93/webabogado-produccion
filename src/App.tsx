@@ -1,8 +1,6 @@
 import { lazy, Suspense } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import MouseGlow from "./components/MouseGlow";
 import ScrollProgress from "./components/ScrollProgress";
@@ -24,8 +22,6 @@ const Privacidad = lazy(() => import("./pages/Privacidad"));
 const AreaPage = lazy(() => import("./pages/AreaPage"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
-const queryClient = new QueryClient();
-
 // Fallback minimalista para navegaciones a rutas lazy mientras se descarga
 // el chunk. Reusa colores de marca y queda invisible si el chunk ya estaba
 // en cache (transición instantánea).
@@ -42,30 +38,29 @@ const PageLoader = () => (
 
 const App = () => {
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <MouseGlow />
-        <ScrollProgress />
-        <Analytics />
-        <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-          <Suspense fallback={<PageLoader />}>
-            <Routes>
-              <Route path="/" element={<Index />} />
-              <Route path="/agendar" element={<Agendar />} />
-              <Route path="/herramientas" element={<Herramientas />} />
-              <Route path="/sobre-mi" element={<SobreMi />} />
-              <Route path="/privacidad" element={<Privacidad />} />
-              <Route path="/areas/:slug" element={<AreaPage />} />
-              {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </Suspense>
-          <CookieBanner />
-        </BrowserRouter>
-      </TooltipProvider>
-    </QueryClientProvider>
+    <>
+      <Toaster />
+      <Sonner />
+      <MouseGlow />
+      <ScrollProgress />
+      <Analytics />
+      <BrowserRouter>
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
+            <Route path="/" element={<Index />} />
+            <Route path="/agendar" element={<Agendar />} />
+            <Route path="/herramientas" element={<Herramientas />} />
+            <Route path="/sobre-mi" element={<SobreMi />} />
+            <Route path="/privacidad" element={<Privacidad />} />
+            <Route path="/areas/:slug" element={<AreaPage />} />
+            {/* Rutas nuevas: agregarlas arriba del catch-all, y también en
+                vite-plugins/seoPrerender.ts y en el @html de deploy/marcorossi.caddy */}
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
+        <CookieBanner />
+      </BrowserRouter>
+    </>
   );
 };
 

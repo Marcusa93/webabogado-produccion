@@ -28,12 +28,15 @@ npm run build
 
 ## 🖥️ Producción (VPS)
 
-Desde el 29/11/2026 el sitio corre en la VPS (antes Vercel, que deshabilitó los deploys):
+El sitio corre en la VPS del estudio (Hostinger):
 
 - **Caddy** sirve el estático (`/var/www/marcorossi-web/static`) y manda `/api/*` al servicio `marcorossi-web` (`127.0.0.1:3160`). Config: [deploy/marcorossi.caddy](deploy/marcorossi.caddy) → `/etc/caddy/marcorossi.caddy`.
 - **Servicio**: [deploy/marcorossi-web.service](deploy/marcorossi-web.service) → `/etc/systemd/system/`. Claves en `/etc/marcorossi-web/app.env`.
 - **Publicar**: `npm run deploy:vps` (build + rsync + reinicio). Necesita `.env.production.local` con las `VITE_*` y acceso SSH (`mr-vps`). Un push a `main` ya **no** publica solo.
 - **Recordatorios por Telegram**: los dispara un timer de la VPS (`marcorossi-recordatorios.timer`), minuto 5 de cada hora.
+- **Seguridad (CSP)**: Caddy manda una Content-Security-Policy que solo deja cargar scripts, iframes y conexiones de los servicios que usa el sitio (GA4, Clarity, Cal.com, EmbedSocial, YouTube sin cookies). Si se suma otro servicio externo, agregarlo en `(marcorossi_csp)` de [deploy/marcorossi.caddy](deploy/marcorossi.caddy) o el navegador lo bloquea.
+- **Rutas nuevas**: agregarlas en `src/App.tsx`, en `vite-plugins/seoPrerender.ts` (para que tengan su `index.html`) y en el `@html` de Caddy. Lo que no tiene `index.html` responde 404 con `404.html`.
+- **Datos de la oficina** (dirección, horarios): [src/data/estudio.ts](src/data/estudio.ts); el JSON-LD de la home en `index.html` se actualiza a mano.
 
 ## 🔗 URLs
 

@@ -5,8 +5,8 @@
 //   1) Crear proyecto en clarity.microsoft.com (login con cuenta Microsoft).
 //   2) Pegar la URL del sitio (https://www.marcorossi.com.ar).
 //   3) Copiar el "Project ID" (string corto tipo "abc123xyz").
-//   4) Cargar VITE_CLARITY_PROJECT_ID en Vercel (Production + Preview).
-//   5) Redeploy para que el env var entre al bundle.
+//   4) Cargar VITE_CLARITY_PROJECT_ID en .env.production.local.
+//   5) Publicar (npm run deploy:vps) para que entre al bundle.
 //
 // El script de Clarity es liviano (~10KB), async, no bloquea render.
 

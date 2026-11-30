@@ -1,4 +1,4 @@
-# Minuto 5 de cada hora, como estaba en cron-job.org (las ventanas de aviso
+# Minuto 5 de cada hora (las ventanas de aviso
 # están alineadas a la hora: ver reminderWindows en api/cron-telegram-reminders.ts).
 
 [Unit]

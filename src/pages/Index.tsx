@@ -11,7 +11,7 @@ import CustomCursor from '@/components/CustomCursor';
 
 export default function Index() {
   return (
-    <div className="min-h-screen noise-overlay">
+    <div className="min-h-screen">
       <CustomCursor />
 
       <Navigation />

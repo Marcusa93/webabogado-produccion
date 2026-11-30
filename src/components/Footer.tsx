@@ -1,4 +1,5 @@
-import { Linkedin, Instagram, Mail, MessageCircle, ArrowUp } from 'lucide-react';
+import { Linkedin, Instagram, Mail, MessageCircle, ArrowUp, MapPin } from 'lucide-react';
+import { OFICINA } from '@/data/estudio';
 import { Link } from 'react-router-dom';
 import logo from '@/assets/logo-white.svg';
 import { trackSocialClick, trackWhatsAppClick, trackEmailClick } from '@/lib/analytics';
@@ -59,7 +60,7 @@ export default function Footer() {
           </div>
 
           <div className="lg:col-span-4 flex flex-col items-center md:items-start">
-            <h4 className="text-xs font-black text-white/40 uppercase tracking-[0.2em] mb-8">Áreas de práctica</h4>
+            <h2 className="text-xs font-black text-white/60 uppercase tracking-[0.2em] mb-8">Áreas de práctica</h2>
             <ul className="flex flex-col items-center md:items-start gap-3">
               {areas.map((area) => (
                 <li key={area.slug}>
@@ -76,13 +77,26 @@ export default function Footer() {
 
           {/* Contact Info */}
           <div className="lg:col-span-4 flex flex-col items-center md:items-start text-center md:text-left">
-            <h4 className="text-xs font-black text-white/40 uppercase tracking-[0.2em] mb-8">Oficinas</h4>
-            <p className="text-white/80 text-xl font-bold mb-2">
-              Tucumán, Argentina
-            </p>
-            <p className="text-white/50 text-sm mb-8">
-              Atención global remota
-            </p>
+            <h2 className="text-xs font-black text-white/60 uppercase tracking-[0.2em] mb-8">Oficina</h2>
+            <address className="not-italic mb-8">
+              <p className="text-white/85 text-lg font-bold leading-snug">
+                {OFICINA.calle}, {OFICINA.unidad}
+              </p>
+              <p className="text-white/70 text-sm mb-3">
+                {OFICINA.ciudad}, {OFICINA.provincia}
+              </p>
+              <p className="text-white/70 text-sm">{OFICINA.horario}</p>
+              <p className="text-white/70 text-sm mb-3">{OFICINA.condicion} · también atendemos online</p>
+              <a
+                href={OFICINA.mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-sm font-bold text-white/85 hover:text-white underline decoration-white/30 hover:decoration-white underline-offset-4 transition-colors"
+              >
+                <MapPin size={14} aria-hidden="true" />
+                Cómo llegar
+              </a>
+            </address>
 
             <a href="mailto:estudio@marcorossi.com.ar" className="text-accent hover:text-white transition-colors font-bold text-lg underline decoration-accent/30 hover:decoration-white/50 underline-offset-4">
               estudio@marcorossi.com.ar
@@ -93,28 +107,28 @@ export default function Footer() {
         {/* Divider Line */}
         <div className="border-t border-white/10 pt-8 flex flex-col md:flex-row justify-between items-center gap-6">
           <div className="flex flex-col md:flex-row items-center gap-3 md:gap-6 text-center md:text-left">
-            <p className="text-white/30 text-[10px] font-bold uppercase tracking-widest">
+            <p className="text-white/60 text-[11px] font-bold uppercase tracking-widest">
               © {currentYear} Marco Rossi. Todos los derechos reservados.
             </p>
             <Link
               to="/privacidad"
-              className="text-white/40 hover:text-white text-[10px] font-bold uppercase tracking-widest transition-colors underline-offset-4 hover:underline"
+              className="text-white/70 hover:text-white text-[11px] font-bold uppercase tracking-widest transition-colors underline-offset-4 hover:underline"
             >
               Política de privacidad
             </Link>
             <button
               type="button"
               onClick={openConsentPreferences}
-              className="text-white/40 hover:text-white text-[10px] font-bold uppercase tracking-widest transition-colors underline-offset-4 hover:underline"
+              className="text-white/70 hover:text-white text-[11px] font-bold uppercase tracking-widest transition-colors underline-offset-4 hover:underline"
             >
               Preferencias de cookies
             </button>
           </div>
           <button
             onClick={scrollToTop}
-            className="group flex items-center gap-2 text-white/30 hover:text-white transition-colors"
+            className="group flex items-center gap-2 text-white/60 hover:text-white transition-colors"
           >
-            <span className="text-[10px] font-bold uppercase tracking-widest">Volver arriba</span>
+            <span className="text-[11px] font-bold uppercase tracking-widest">Volver arriba</span>
             <div className="w-8 h-8 rounded-full border border-white/10 flex items-center justify-center group-hover:border-white/50 transition-colors">
               <ArrowUp size={14} />
             </div>

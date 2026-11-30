@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -59,6 +57,9 @@
     /* Social Media & Tag Colors (added from design branch) */
     --whatsapp-green: #25D366;
     --whatsapp-green-hover: #20BA5A;
+    /* Botones con texto blanco: verde más oscuro para llegar a contraste 4.5:1 */
+    --whatsapp-btn: #0E7A3E;
+    --whatsapp-btn-hover: #0B6633;
     --tags-red: #FF4444;
     --spotify-green: #1DB954;
     --instagram-pink: #E1306C;
@@ -124,7 +125,7 @@
 
   body {
     @apply bg-background text-foreground;
-    font-family: 'Montserrat', sans-serif;
+    font-family: 'Montserrat Variable', 'Montserrat', system-ui, sans-serif;
     font-feature-settings: "rlig" 1, "calt" 1;
   }
 
@@ -449,69 +450,4 @@
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
   }
 
-  /* Cinematic Noise Overlay */
-  .noise-overlay::before {
-    content: "";
-    position: fixed;
-    top: -100%;
-    left: -100%;
-    width: 300%;
-    height: 300%;
-    background-image: url("https://res.cloudinary.com/dqc92v98g/image/upload/v1700000000/noise_uvwuvw.png");
-    background-size: 200px 200px;
-    opacity: 0.015;
-    pointer-events: none;
-    z-index: 9999;
-    animation: noise 3s steps(10) infinite;
-  }
-
-  .dark .noise-overlay::before {
-    opacity: 0.02;
-  }
-
-  @keyframes noise {
-    0% {
-      transform: translate(0, 0);
-    }
-
-    10% {
-      transform: translate(-5%, -5%);
-    }
-
-    20% {
-      transform: translate(-10%, 5%);
-    }
-
-    30% {
-      transform: translate(5%, -10%);
-    }
-
-    40% {
-      transform: translate(-5%, 15%);
-    }
-
-    50% {
-      transform: translate(-10%, 5%);
-    }
-
-    60% {
-      transform: translate(15%, 0);
-    }
-
-    70% {
-      transform: translate(0, 10%);
-    }
-
-    80% {
-      transform: translate(-15%, 0);
-    }
-
-    90% {
-      transform: translate(10%, 5%);
-    }
-
-    100% {
-      transform: translate(5%, 0);
-    }
-  }
 }

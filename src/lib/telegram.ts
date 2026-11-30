@@ -7,7 +7,7 @@
 //   3) Iniciar chat con el bot recién creado (search by username → /start).
 //   4) Visitar https://api.telegram.org/bot<TOKEN>/getUpdates
 //      → buscar chat.id (entero, positivo para chats privados, negativo para grupos).
-//   5) Cargar TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID en Vercel.
+//   5) Cargar TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID en /etc/marcorossi-web/app.env (VPS).
 
 const TELEGRAM_API = 'https://api.telegram.org';
 const MAX_MESSAGE_LEN = 4096; // Límite duro de la API.

@@ -1,8 +1,7 @@
 # ---------------------------------------------------------------------------
 # Sitio marcorossi.com.ar (/etc/caddy/marcorossi.caddy)
 #
-# Vivía en Vercel hasta el 29/11/2026, cuando Vercel deshabilitó los deploys
-# (402 DEPLOYMENT_DISABLED). Caddy sirve el estático de /var/www/marcorossi-web/static
+# Caddy sirve el estático de /var/www/marcorossi-web/static
 # y manda /api/* al servicio marcorossi-web (127.0.0.1:3160).
 #
 # Se importa desde /etc/caddy/Caddyfile:
@@ -17,19 +16,36 @@
 # queda para probar sin tocar el dominio.
 # ---------------------------------------------------------------------------
 
+# Política de contenido: qué puede cargar el sitio y desde dónde.
+# Si se suma un servicio externo (otro script, iframe o API), agregarlo acá o
+# el navegador lo bloquea (se ve en la consola como "Content Security Policy").
+#   - Google Analytics 4 (después del consentimiento): googletagmanager / google-analytics
+#   - Microsoft Clarity (si está VITE_CLARITY_PROJECT_ID): clarity.ms / c.bing.com
+#   - Cal.com (botón y página /agendar): app.cal.com
+#   - EmbedSocial (feed de Instagram en /sobre-mi): embedsocial.com
+#   - YouTube sin cookies (videos en modal): youtube-nocookie.com
+(marcorossi_csp) {
+	header Content-Security-Policy "default-src 'self'; script-src 'self' https://*.googletagmanager.com https://www.clarity.ms https://scripts.clarity.ms https://app.cal.com https://embedsocial.com https://*.embedsocial.com; style-src 'self' 'unsafe-inline' https://embedsocial.com https://*.embedsocial.com; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.g.doubleclick.net https://www.google.com https://*.clarity.ms https://c.bing.com https://app.cal.com https://api.cal.com https://embedsocial.com https://*.embedsocial.com; frame-src https://app.cal.com https://cal.com https://www.youtube-nocookie.com https://embedsocial.com https://*.embedsocial.com; media-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+}
+
 (marcorossi_web) {
 	encode zstd gzip
 
 	header {
 		X-Content-Type-Options nosniff
 		X-Frame-Options DENY
-		X-XSS-Protection "1; mode=block"
+		# Obsoleto y con fallas propias: lo correcto hoy es apagarlo (la CSP lo reemplaza)
+		X-XSS-Protection 0
 		Referrer-Policy strict-origin-when-cross-origin
-		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()"
+		Cross-Origin-Opener-Policy same-origin-allow-popups
 		-Server
 	}
 
 	handle /api/* {
+		request_body {
+			max_size 1MB
+		}
 		reverse_proxy 127.0.0.1:3160 {
 			header_up X-Real-IP {remote_host}
 			header_up X-Forwarded-For {remote_host}
@@ -39,24 +55,45 @@
 
 	handle {
 		root * /var/www/marcorossi-web/static
+
+		# JS y CSS con hash en el nombre: no cambian nunca
 		@assets path /assets/*
 		header @assets Cache-Control "public, max-age=31536000, immutable"
+
+		# Imágenes, fuentes y videos de public/ (sin hash): una semana
+		@media {
+			path *.webp *.png *.jpg *.jpeg *.svg *.ico *.gif *.mp4 *.woff2 *.pdf
+			not path /assets/*
+		}
+		header @media Cache-Control "public, max-age=604800"
+
 		@html path / *.html /areas/* /agendar /herramientas /sobre-mi /privacidad
 		header @html Cache-Control "public, max-age=0, must-revalidate"
-		# Páginas prerenderizadas (/areas/x/index.html) y si no, la SPA
-		try_files {path} {path}/index.html /index.html
+
+		# Cada ruta real tiene su index.html prerenderizado (vite-plugins/seoPrerender.ts).
+		# Lo que no existe da 404 de verdad (antes devolvía la home con 200).
+		try_files {path} {path}/index.html
+		file_server
+	}
+
+	handle_errors 404 {
+		root * /var/www/marcorossi-web/static
+		header Cache-Control "public, max-age=0, must-revalidate"
+		rewrite * /404.html
 		file_server
 	}
 }
 
-# Prueba antes de mover el DNS (certificado propio de sslip.io)
+# Prueba sin tocar el dominio (certificado propio de sslip.io)
 marcorossi.2-25-185-242.sslip.io {
 	import marcorossi_web
+	import marcorossi_csp
 }
 
 # Dominio real (DNS en Cloudflare, "DNS only", A → 2.25.185.242 desde el 29/11/2026)
 www.marcorossi.com.ar {
 	import marcorossi_web
+	import marcorossi_csp
 	header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
 }
 

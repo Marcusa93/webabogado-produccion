@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { Plugin } from 'vite';
 import { areas, areaPath } from '../src/data/areas';
 import { pagesMeta, SITE_URL } from '../src/data/seo';
+import { DIRECCION_SCHEMA, HORARIOS_SCHEMA } from '../src/data/estudio';
 
 // La SPA sirve el mismo index.html en todas las rutas, así que Google y las redes
 // verían el título y el canonical de la home en cada URL. Este plugin escribe un
@@ -21,6 +22,8 @@ const PROVIDER = {
   url: `${SITE_URL}/`,
   telephone: '+54-9-381-300-7791',
   email: 'estudio@marcorossi.com.ar',
+  address: DIRECCION_SCHEMA,
+  openingHoursSpecification: HORARIOS_SCHEMA,
 };
 
 const escapeAttr = (value: string) =>
@@ -136,6 +139,19 @@ export function seoPrerender(): Plugin {
       }
 
       fs.writeFileSync(path.join(outDir, 'sitemap.xml'), renderSitemap(['/', ...routes.map((r) => r.path)]));
+
+      // Página que Caddy devuelve con estado 404 para cualquier ruta inexistente.
+      // La SPA monta igual y el router muestra NotFound; noindex para que no la indexen.
+      let notFound = renderPage(template, {
+        path: '/404',
+        title: 'Página no encontrada — Estudio Dr. Marco Rossi',
+        description: 'La página que buscás no existe o cambió de lugar.',
+      });
+      notFound = replaceTag(notFound, /<meta name="robots"[^>]*\/>/, '<meta name="robots" content="noindex, follow" />');
+      notFound = notFound.replace(/<meta name="googlebot"[^>]*\/>/, '<meta name="googlebot" content="noindex, follow" />');
+      notFound = notFound.replace(/<link rel="canonical"[^>]*\/>\n?/, '');
+      notFound = notFound.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\n?/g, '');
+      fs.writeFileSync(path.join(outDir, '404.html'), notFound);
     },
   };
 }

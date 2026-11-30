@@ -3,6 +3,11 @@ import { z } from 'zod';
 // Schema compartido entre el form (cliente) y el endpoint (server).
 // Si cambia algo acá, se aplica en ambos lados sin drift.
 
+// Zod 4 compila los objetos con `new Function` si puede. La CSP del sitio
+// (deploy/marcorossi.caddy) prohíbe eval, así que lo apagamos antes de crear
+// el schema: evita la prueba fallida en consola y el schema es chico.
+z.config({ jitless: true });
+
 export const contactSchema = z.object({
   nombre: z
     .string()

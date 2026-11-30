@@ -5,7 +5,7 @@
 // (repo MR-Abogado). Best-effort: si MR System no responde, el sitio sigue
 // igual (mails y Telegram salen igual) y el error queda en los logs.
 //
-// ENV (Vercel, solo servidor):
+// ENV (solo servidor, /etc/marcorossi-web/app.env en la VPS):
 //   MR_SYSTEM_INGEST_URL     https://<ref>.supabase.co/functions/v1/ingesta-web
 //   MR_SYSTEM_INGEST_SECRET  mismo valor que WEB_INGEST_SECRET en Supabase
 

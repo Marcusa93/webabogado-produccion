@@ -9,7 +9,7 @@ import { openConsentPreferences } from '@/lib/consent';
 
 const { title: PAGE_TITLE, description: PAGE_DESCRIPTION } = pagesMeta.privacidad;
 
-const LAST_UPDATED = '23 de noviembre de 2026';
+const LAST_UPDATED = '29 de noviembre de 2026';
 
 export default function Privacidad() {
   useEffect(() => {
@@ -164,7 +164,9 @@ export default function Privacidad() {
               </p>
               <ul className="list-disc pl-6 space-y-2">
                 <li>
-                  <strong>Vercel</strong> (Estados Unidos) — hosting del Sitio.
+                  <strong>Hostinger</strong> (servidor en Estados Unidos) — servidor privado
+                  donde se aloja el Sitio y donde se procesan el formulario de contacto y los
+                  avisos de turnos.
                 </li>
                 <li>
                   <strong>Resend</strong> (Estados Unidos) — entrega de emails: respuestas al

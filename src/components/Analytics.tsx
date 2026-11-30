@@ -1,19 +1,16 @@
 import { useEffect, useRef } from 'react';
 import { initGA, trackScrollDepth } from '@/lib/analytics';
 import { initClarity } from '@/lib/clarity';
-import { initGTM } from '@/lib/gtm';
 import { clearAnalyticsCookies, getConsent, onConsentChange } from '@/lib/consent';
 
 /**
- * Carga GTM, GA4 y Microsoft Clarity solo después de que el visitante acepta
+ * Carga GA4 y Microsoft Clarity solo después de que el visitante acepta
  * las cookies de analítica (ver CookieBanner). Skip en development.
  *
  * Env vars:
  *   VITE_GA4_MEASUREMENT_ID    — opcional, default G-T1TNJFDYJF
  *   VITE_CLARITY_PROJECT_ID    — opcional, si no está, Clarity no carga
  */
-
-const GTM_ID = 'GTM-NRWQGPW5';
 
 const MEASUREMENT_ID =
   (import.meta.env.VITE_GA4_MEASUREMENT_ID as string | undefined)?.trim() ||
@@ -74,7 +71,6 @@ export default function Analytics() {
 
     const start = () => {
       if (stopScrollTracking) return;
-      initGTM(GTM_ID);
       if (!isPlaceholder) initGA(MEASUREMENT_ID);
       if (CLARITY_ID) initClarity(CLARITY_ID);
       stopScrollTracking = startScrollTracking();

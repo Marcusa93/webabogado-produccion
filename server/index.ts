@@ -1,7 +1,7 @@
-// Servidor de las funciones de api/ para la VPS (reemplaza a Vercel Functions).
+// Servidor de las funciones de api/ en la VPS.
 //
 // Caddy sirve el sitio estático (dist/) y manda /api/* acá. Este archivo
-// adapta Node puro a la forma que esperan los handlers escritos para Vercel:
+// adapta Node puro a la forma que esperan los handlers (estilo Express):
 //   req.body (JSON / form ya parseado), req.query,
 //   res.status(n).json(obj) / .send(x) / .end().
 // cal-webhook exporta config.api.bodyParser = false: a ese no se le lee el
@@ -51,7 +51,7 @@ function parsearBody(texto: string, tipo: string | undefined): unknown {
   return texto;
 }
 
-/** Agrega a la respuesta los métodos estilo Vercel/Express que usan los handlers. */
+/** Agrega a la respuesta los métodos estilo Express que usan los handlers. */
 function adaptarRespuesta(res: ServerResponse) {
   const r = res as ServerResponse & Record<string, any>;
   r.status = (codigo: number) => { res.statusCode = codigo; return r; };

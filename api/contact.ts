@@ -1,17 +1,17 @@
 import { Resend } from 'resend';
-// Node ESM en Vercel exige extensión `.js` explícita en imports relativos
-// (aunque el source sea .ts). Sin esto, ERR_MODULE_NOT_FOUND.
+// Imports relativos con extensión `.js` explícita (Node ESM), aunque el
+// source sea .ts.
 import { contactSchema } from '../src/lib/contactSchema.js';
 import { sendTelegramMessage, tgEscape } from '../src/lib/telegram.js';
 import { enviarAMrSystem } from '../src/lib/mrSystem.js';
 
 // =====================================================
-// Vercel Function: /api/contact
+// /api/contact
 // Recibe el form de contacto, valida con Zod, carga el
 // mensaje como consulta en MR System y manda mail vía
 // Resend al estudio.
 //
-// ENV vars requeridas (cargar en Vercel + .env.local):
+// ENV vars requeridas (en /etc/marcorossi-web/app.env de la VPS):
 //   RESEND_API_KEY      Key de Resend (re_...)
 //   CONTACT_INBOX       Mail(s) destino. Puede ser uno solo o lista
 //                       separada por comas. Ej:

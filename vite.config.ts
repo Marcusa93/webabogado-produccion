@@ -28,11 +28,15 @@ export default defineConfig(({ mode }) => ({
     // Code splitting for better caching
     rollupOptions: {
       output: {
-        manualChunks: {
-          // Separate vendor chunks for better caching
-          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
-          'ui-vendor': ['lucide-react', '@radix-ui/react-dialog', '@radix-ui/react-toast'],
-          'three-vendor': ['three'], // Separate Three.js for lazy loading
+        // React en su propio archivo (cambia poco: queda en caché entre deploys)
+        // y three.js aparte, porque se carga tarde y solo en pantallas grandes.
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          if (/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler|@remix-run\/router)\//.test(id)) {
+            return 'react-vendor';
+          }
+          if (id.includes('node_modules/three/')) return 'three-vendor';
+          return undefined;
         },
       },
     },

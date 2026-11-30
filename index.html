@@ -28,18 +28,6 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="mask-icon" href="/favicon.svg" color="#0a1929" />
 
-  <!-- Preconnect to external domains -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="dns-prefetch" href="https://www.google-analytics.com" />
-  <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
-
-  <!-- Preload critical assets -->
-  <link rel="preload" href="/team/marco.webp" as="image" type="image/webp" />
-
-  <!-- Resource hints for performance -->
-  <meta http-equiv="x-dns-prefetch-control" content="on" />
-
   <!-- Open Graph / Facebook -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://www.marcorossi.com.ar/" />
@@ -80,12 +68,26 @@
       "priceRange": "$$",
       "address": {
         "@type": "PostalAddress",
-        "streetAddress": "",
+        "streetAddress": "24 de Septiembre 717, piso 1, oficina D",
         "addressLocality": "San Miguel de Tucumán",
         "addressRegion": "Tucumán",
-        "postalCode": "",
+        "postalCode": "T4000",
         "addressCountry": "AR"
       },
+      "openingHoursSpecification": [
+        {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+          "opens": "08:00",
+          "closes": "14:00"
+        },
+        {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+          "opens": "17:00",
+          "closes": "20:00"
+        }
+      ],
       "geo": {
         "@type": "GeoCoordinates",
         "latitude": -26.8083,

@@ -2,7 +2,8 @@ import { useState, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link } from 'react-router-dom';
-import { MessageCircle, Send, Mail, Clock, CheckCircle, Shield, Zap, AlertCircle } from 'lucide-react';
+import { MessageCircle, Send, Mail, Clock, CheckCircle, Shield, Zap, AlertCircle, MapPin } from 'lucide-react';
+import { OFICINA } from '@/data/estudio';
 import { useInView } from '@/hooks/useInView';
 import { useToast } from '@/hooks/use-toast';
 import { trackContactFormSubmit, trackWhatsAppClick, trackConsultationRequest } from '@/lib/analytics';
@@ -157,7 +158,7 @@ export default function Contacto() {
                   <div className="w-12 h-12 rounded-xl bg-foreground/5 border border-foreground/10 flex items-center justify-center text-accent mb-4 group-hover:bg-accent group-hover:text-white transition-all duration-500 icon-hover">
                     <benefit.icon size={24} />
                   </div>
-                  <h4 className="font-black text-foreground text-base mb-2">{benefit.title}</h4>
+                  <h3 className="font-black text-foreground text-base mb-2">{benefit.title}</h3>
                   <p className="text-foreground/60 text-sm font-medium leading-relaxed">{benefit.desc}</p>
                 </div>
               ))}
@@ -193,6 +194,28 @@ export default function Contacto() {
               </span>
               <span>¿Pregunta rápida? Escribime por WhatsApp →</span>
             </button>
+
+            {/* Oficina: dirección y horarios (fuente: src/data/estudio.ts) */}
+            <address className="not-italic mt-8 flex items-start gap-4 p-5 rounded-2xl border border-foreground/10 bg-card/60">
+              <span className="flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-xl bg-foreground/5 border border-foreground/10 text-accent">
+                <MapPin size={20} aria-hidden="true" />
+              </span>
+              <span className="flex flex-col gap-1 text-sm">
+                <span className="font-black text-foreground text-base">
+                  {OFICINA.calle}, {OFICINA.unidad}
+                </span>
+                <span className="text-foreground/70 font-medium">{OFICINA.ciudad}, {OFICINA.provincia}</span>
+                <span className="text-foreground/70 font-medium">{OFICINA.horario}. {OFICINA.condicion}.</span>
+                <a
+                  href={OFICINA.mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-1 self-start font-bold text-foreground underline decoration-foreground/30 hover:decoration-accent hover:text-accent underline-offset-4 transition-colors"
+                >
+                  Cómo llegar →
+                </a>
+              </span>
+            </address>
           </div>
 
           {/* Right Column: Form */}

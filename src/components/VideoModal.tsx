@@ -38,7 +38,7 @@ export default function VideoModal({ video, onClose }: VideoModalProps) {
         </button>
         <div className="aspect-video w-full">
           <iframe
-            src={`https://www.youtube.com/embed/${videoId}?autoplay=1`}
+            src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1`}
             title={video.title}
             className="w-full h-full"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
