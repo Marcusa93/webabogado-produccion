@@ -1,9 +1,10 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link } from 'react-router-dom';
 import { MessageCircle, Send, Mail, Clock, CheckCircle, Shield, Zap, AlertCircle, MapPin } from 'lucide-react';
 import { OFICINA } from '@/data/estudio';
+import { obtenerAtribucion } from '@/lib/atribucion';
 import { useInView } from '@/hooks/useInView';
 import { useToast } from '@/hooks/use-toast';
 import { trackContactFormSubmit, trackWhatsAppClick, trackConsultationRequest } from '@/lib/analytics';
@@ -24,6 +25,12 @@ export default function Contacto() {
   const [submitState, setSubmitState] = useState<SubmitState>('idle');
   const [topError, setTopError] = useState<string | null>(null);
   const lastSubmitRef = useRef<number>(0);
+  // Después de enviar: panel para reservar el turno en el momento (no se pierde el impulso).
+  const [enviado, setEnviado] = useState<{ nombre: string } | null>(null);
+  const panelEnviadoRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (enviado) panelEnviadoRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [enviado]);
 
   const {
     register,
@@ -62,7 +69,7 @@ export default function Contacto() {
       const response = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
+        body: JSON.stringify({ ...data, atribucion: obtenerAtribucion() }),
       });
 
       const json = await response.json().catch(() => ({}));
@@ -73,6 +80,7 @@ export default function Contacto() {
         trackConsultationRequest();
 
         setSubmitState('success');
+        setEnviado({ nombre: data.nombre.trim().split(/\s+/)[0] ?? '' });
         reset();
         toast({
           title: 'Mensaje enviado',
@@ -410,6 +418,29 @@ export default function Contacto() {
                   </div>
                 </div>
               </form>
+
+              {enviado && (
+                <div
+                  ref={panelEnviadoRef}
+                  role="status"
+                  className="relative mt-6 p-8 md:p-10 bg-card rounded-[2.5rem] border-2 border-accent/30 shadow-strong flex flex-col gap-5 animate-in fade-in slide-in-from-bottom-2"
+                >
+                  <div className="flex items-start gap-4">
+                    <CheckCircle className="text-accent shrink-0 mt-1" size={28} aria-hidden="true" />
+                    <div className="flex flex-col gap-1">
+                      <p className="text-xl font-black text-foreground">
+                        Recibimos tu consulta{enviado.nombre ? `, ${enviado.nombre}` : ''}.
+                      </p>
+                      <p className="text-foreground/70 font-medium leading-relaxed">
+                        Te respondemos en menos de 24 h hábiles. Si querés avanzar ya, reservá tu primera
+                        consulta: 20 minutos, sin cargo, por videollamada.
+                      </p>
+                    </div>
+                  </div>
+                  <BookingPreview source="post-formulario" />
+                  <BookingButton source="post-formulario" label="Ver todos los turnos" variant="primary" />
+                </div>
+              )}
             </div>
           </div>
         </div>

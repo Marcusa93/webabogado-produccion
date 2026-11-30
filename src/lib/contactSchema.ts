@@ -36,6 +36,19 @@ export const contactSchema = z.object({
     .min(10, 'Contame un poco más sobre tu caso (mínimo 10 caracteres).')
     .max(4000, 'Mantené el mensaje en menos de 4000 caracteres.'),
 
+  // De dónde llegó (src/lib/atribucion.ts). Opcional; se valida corto y se descarta lo demás.
+  atribucion: z
+    .object({
+      fuente: z.string().max(60).optional(),
+      referrer: z.string().max(120).optional(),
+      entrada: z.string().max(120).optional(),
+      utm_source: z.string().max(60).optional(),
+      utm_medium: z.string().max(60).optional(),
+      utm_campaign: z.string().max(80).optional(),
+    })
+    .optional()
+    .catch(undefined),
+
   // Honeypot: tiene que llegar vacío. Si viene con algo, es bot.
   // El input está oculto visualmente en el form.
   website: z.string().max(0).optional().or(z.literal('')),

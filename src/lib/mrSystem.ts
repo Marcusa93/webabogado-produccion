@@ -11,6 +11,26 @@
 
 const TIMEOUT_MS = 5000;
 
+/** De dónde llegó la persona (src/lib/atribucion.ts). MR System lo guarda en consultas.origen_web. */
+export type AtribucionMrSystem = {
+  fuente?: string;
+  referrer?: string;
+  entrada?: string;
+  utm_source?: string;
+  utm_medium?: string;
+  utm_campaign?: string;
+  boton?: string;
+};
+
+/** Línea para el log que lee el vigía: "fuente=Google entrada=/areas/penal" (sin datos personales). */
+export function resumenAtribucion(a?: AtribucionMrSystem): string {
+  if (!a) return '';
+  const limpio = (v?: string) => (v ? v.replace(/\s+/g, '_').slice(0, 80) : '');
+  return [a.fuente && `fuente=${limpio(a.fuente)}`, a.entrada && `entrada=${limpio(a.entrada)}`, a.boton && `boton=${limpio(a.boton)}`]
+    .filter(Boolean)
+    .join(' ');
+}
+
 export type ReservaMrSystem = {
   tipo: 'reserva';
   evento: 'creada' | 'reprogramada' | 'cancelada';
@@ -25,6 +45,7 @@ export type ReservaMrSystem = {
   area?: string;
   origen?: string;
   motivo?: string;
+  atribucion?: AtribucionMrSystem;
 };
 
 export type ContactoMrSystem = {
@@ -33,6 +54,7 @@ export type ContactoMrSystem = {
   email: string;
   telefono?: string;
   mensaje: string;
+  atribucion?: AtribucionMrSystem;
 };
 
 export type MrSystemResult = {

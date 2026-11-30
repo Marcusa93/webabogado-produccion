@@ -8,6 +8,7 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { trackBookingModalOpened, trackBookingCompleted } from '@/lib/analytics';
+import { metadataCal } from '@/lib/atribucion';
 
 const CALCOM_USERNAME = import.meta.env.VITE_CALCOM_USERNAME?.trim() || '';
 const CALCOM_INITIAL_EVENT =
@@ -196,6 +197,7 @@ export default function BookingButton({
                 // Llegan al webhook en payload.metadata (ver api/cal-webhook.ts).
                 'metadata[origen]': source,
                 ...(area ? { 'metadata[area]': area } : {}),
+                ...metadataCal(),
               }}
             />
           </div>

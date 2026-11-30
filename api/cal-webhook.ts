@@ -12,7 +12,7 @@ import {
   reminder1hScheduledAt,
   followUpScheduledAt,
 } from '../src/lib/bookingEmails.js';
-import { enviarAMrSystem } from '../src/lib/mrSystem.js';
+import { enviarAMrSystem, resumenAtribucion, type AtribucionMrSystem } from '../src/lib/mrSystem.js';
 
 // =====================================================
 // /api/cal-webhook
@@ -176,8 +176,22 @@ export default async function handler(req: any, res: any) {
 
   const triggerEvent: string = body?.triggerEvent || 'UNKNOWN';
   const payload = body?.payload || {};
-  // Marca para el vigía (vigia/): cuenta reservas, cancelaciones, etc. de la semana.
-  console.log(`[evento] reserva ${triggerEvent}`);
+  // De dónde llegó (lo manda la web como metadata del embed: src/lib/atribucion.ts).
+  const meta = (clave: string, max = 120) =>
+    typeof payload.metadata?.[clave] === 'string' ? String(payload.metadata[clave]).slice(0, max) : undefined;
+  const atribucion: AtribucionMrSystem | undefined = meta('fuente')
+    ? {
+        fuente: meta('fuente', 60),
+        referrer: meta('referrer'),
+        entrada: meta('entrada'),
+        utm_source: meta('utm_source', 60),
+        utm_medium: meta('utm_medium', 60),
+        utm_campaign: meta('utm_campaign', 80),
+        boton: meta('origen', 60),
+      }
+    : undefined;
+  // Marca para el vigía (vigia/): cuenta reservas, cancelaciones, etc. de la semana, por canal.
+  console.log(`[evento] reserva ${triggerEvent} ${resumenAtribucion(atribucion)}`.trim());
 
   // 4) Extraer datos relevantes con fallbacks (Cal.com cambió el shape varias veces)
   const attendee = payload.attendees?.[0] || {};
@@ -240,6 +254,7 @@ export default async function handler(req: any, res: any) {
       area: typeof payload.metadata?.area === 'string' ? payload.metadata.area : undefined,
       origen: typeof payload.metadata?.origen === 'string' ? payload.metadata.origen : undefined,
       motivo: payload.cancellationReason || payload.rescheduleReason || undefined,
+      atribucion,
     });
     if (mr.ok) {
       mrSystem = mr.accion ?? 'ok';

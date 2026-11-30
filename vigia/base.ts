@@ -32,6 +32,10 @@ export interface Revision {
 export interface Semana {
   contactos: number;
   reservas: Record<string, number>;
+  /** Consultas del formulario y reservas nuevas, por canal de llegada (Google, Instagram…). */
+  consultasPorFuente?: Record<string, number>;
+  /** Página por la que entraron las personas que después consultaron o reservaron. */
+  consultasPorEntrada?: Record<string, number>;
   visitas: number;
   paginas: Record<string, number>;
   fuentes: Record<string, number>;
@@ -103,6 +107,8 @@ export function semanaVacia(): Semana {
   return {
     contactos: 0,
     reservas: {},
+    consultasPorFuente: {},
+    consultasPorEntrada: {},
     visitas: 0,
     paginas: {},
     fuentes: {},

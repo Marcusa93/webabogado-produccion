@@ -40,7 +40,7 @@ function formatSlotShort(iso: string): { day: string; time: string; full: string
   return { day: dayClean, time, full };
 }
 
-export default function BookingPreview() {
+export default function BookingPreview({ source = 'preview' }: { source?: string } = {}) {
   const [slots, setSlots] = useState<Slot[] | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -107,7 +107,7 @@ export default function BookingPreview() {
           return (
             <BookingButton
               key={slot.time}
-              source="preview"
+              source={source}
               slotIso={slot.time}
               variant="primary"
               icon={false}

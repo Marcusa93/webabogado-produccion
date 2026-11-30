@@ -112,7 +112,11 @@ export async function armarResumen(opciones: { semanaActual: boolean; completo: 
   partes.push(
     `\n<b>Consultas</b>\n` +
       `  · Formulario: ${num(s.contactos)}${comparar(s.contactos, a?.contactos)}\n` +
-      `  · Reservas Cal.com: ${reservas.length ? reservas.join(', ') : 'ninguna'}${comparar(s.reservas.BOOKING_CREATED ?? 0, nuevasAnt)}`,
+      `  · Reservas Cal.com: ${reservas.length ? reservas.join(', ') : 'ninguna'}${comparar(s.reservas.BOOKING_CREATED ?? 0, nuevasAnt)}` +
+      (top(s.consultasPorFuente, 6).length
+        ? `\nPor dónde llegaron los que consultaron o reservaron:\n${lista(top(s.consultasPorFuente, 6))}` +
+          (top(s.consultasPorEntrada, 4).length ? `\nPágina por la que entraron:\n${lista(top(s.consultasPorEntrada, 4))}` : '')
+        : ''),
   );
 
   partes.push(

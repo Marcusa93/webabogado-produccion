@@ -91,13 +91,15 @@ export function procesarJournal(estado: Estado, entradas: Entrada[]): Novedades 
     }
 
     // API del sitio
-    if (mensaje === '[evento] contacto') {
+    if (mensaje.startsWith('[evento] contacto')) {
       semana.contactos++;
+      contarCanal(semana, mensaje);
       continue;
     }
     const reserva = mensaje.match(/^\[evento\] reserva (\S+)/);
     if (reserva) {
       sumar(semana.reservas, reserva[1]);
+      if (reserva[1] === 'BOOKING_CREATED') contarCanal(semana, mensaje);
       continue;
     }
     const csp = mensaje.match(/^\[csp\] (\S+) (\S+) en/);
@@ -127,6 +129,14 @@ export function procesarJournal(estado: Estado, entradas: Entrada[]): Novedades 
     }
   }
   return nov;
+}
+
+/** "[evento] contacto fuente=Google entrada=/areas/penal" → suma por canal y por página de entrada. */
+function contarCanal(semana: Semana, mensaje: string): void {
+  const fuente = mensaje.match(/\bfuente=(\S+)/)?.[1]?.replace(/_/g, ' ') ?? 'sin dato';
+  const entrada = mensaje.match(/\bentrada=(\S+)/)?.[1];
+  sumar((semana.consultasPorFuente ??= {}), fuente, 1, 60);
+  if (entrada) sumar((semana.consultasPorEntrada ??= {}), entrada, 1, 60);
 }
 
 // ---------------------------------------------------------------------------

@@ -123,9 +123,16 @@ export default function Privacidad() {
                   para identificarte.
                 </li>
                 <li>
+                  <strong>Origen de la consulta</strong>: junto con tu mensaje o tu reserva
+                  registramos desde qué sitio llegaste (por ejemplo, Google o Instagram) y la
+                  página del Sitio por la que entraste, para saber qué canales sirven. No usa
+                  cookies y solo viaja con la consulta que vos decidís enviar.
+                </li>
+                <li>
                   <strong>Dirección IP</strong>: utilizada exclusivamente, en forma transitoria
                   y en memoria del servidor, para limitar abusos del formulario de contacto.
-                  No se almacena de manera persistente.
+                  No se almacena de manera persistente, y los registros de acceso del servidor
+                  se guardan sin IP.
                 </li>
               </ul>
               <p className="text-sm text-foreground/60 italic">

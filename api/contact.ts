@@ -3,7 +3,7 @@ import { Resend } from 'resend';
 // source sea .ts.
 import { contactSchema } from '../src/lib/contactSchema.js';
 import { sendTelegramMessage, tgEscape } from '../src/lib/telegram.js';
-import { enviarAMrSystem } from '../src/lib/mrSystem.js';
+import { enviarAMrSystem, resumenAtribucion } from '../src/lib/mrSystem.js';
 
 // =====================================================
 // /api/contact
@@ -261,7 +261,7 @@ export default async function handler(req: any, res: any) {
   }
 
   // Marca para el vigía (vigia/): cuenta las consultas de la semana.
-  console.log('[evento] contacto');
+  console.log(`[evento] contacto ${resumenAtribucion(data.atribucion)}`.trim());
 
   // --- Cargar en MR System como consulta (best-effort) ---
   // Va antes del mail: si Resend falla, la consulta igual queda en el sistema.
@@ -271,6 +271,7 @@ export default async function handler(req: any, res: any) {
     email: data.email,
     telefono: data.telefono || undefined,
     mensaje: data.mensaje,
+    atribucion: data.atribucion,
   });
   if (!mr.ok) console.error('[contact] MR System:', mr.error);
 
