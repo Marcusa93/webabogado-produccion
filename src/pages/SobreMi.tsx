@@ -81,6 +81,7 @@ export default function SobreMi() {
             </div>
 
             <StaggeredTitle
+              as="h1"
               text="Trayectoria, libros y presencia pública."
               highlightWords={['libros', 'pública.']}
               className="text-3xl md:text-5xl lg:text-6xl font-black text-foreground mb-6 font-montserrat justify-start leading-tight"

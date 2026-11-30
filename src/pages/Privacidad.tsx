@@ -61,6 +61,7 @@ export default function Privacidad() {
             </div>
 
             <StaggeredTitle
+              as="h1"
               text="Política de Privacidad."
               highlightWords={['Privacidad.']}
               className="text-3xl md:text-5xl font-black text-foreground mb-4 font-montserrat justify-start leading-tight"

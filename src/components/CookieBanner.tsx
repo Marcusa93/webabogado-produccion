@@ -3,9 +3,14 @@ import { Link } from 'react-router-dom';
 import { getConsent, setConsent, onConsentPreferencesOpen, type Consent } from '@/lib/consent';
 
 export default function CookieBanner() {
-  const [open, setOpen] = useState(() => getConsent() === null);
+  // Arranca cerrado y se abre después de montar: la elección vive en localStorage,
+  // que no existe en el pre-render, y el primer render tiene que ser igual al HTML del build.
+  const [open, setOpen] = useState(false);
 
-  useEffect(() => onConsentPreferencesOpen(() => setOpen(true)), []);
+  useEffect(() => {
+    if (getConsent() === null) setOpen(true);
+    return onConsentPreferencesOpen(() => setOpen(true));
+  }, []);
 
   if (!open) return null;
 
