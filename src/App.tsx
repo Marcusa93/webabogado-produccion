@@ -1,26 +1,12 @@
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { Routes, Route } from "react-router-dom";
 import MouseGlow from "./components/MouseGlow";
 import ScrollProgress from "./components/ScrollProgress";
 import Analytics from "./components/Analytics";
 import CookieBanner from "./components/CookieBanner";
-
-// Index queda eager: es la página de entrada más común y los visitantes
-// llegan ahí en la mayoría de los casos. Lazy-loadearla solo agregaría
-// flicker innecesario en la home.
-import Index from "./pages/Index";
-
-// Resto de las pages: se descargan en chunks separados solo cuando el
-// router las pide. Vite genera un .js por cada lazy import, así el bundle
-// del home no carga el código de /sobre-mi, /herramientas, etc.
-const Agendar = lazy(() => import("./pages/Agendar"));
-const Herramientas = lazy(() => import("./pages/Herramientas"));
-const SobreMi = lazy(() => import("./pages/SobreMi"));
-const Privacidad = lazy(() => import("./pages/Privacidad"));
-const AreaPage = lazy(() => import("./pages/AreaPage"));
-const NotFound = lazy(() => import("./pages/NotFound"));
+import { pageRoutes, type Pages } from "./pageRoutes";
 
 // Fallback minimalista para navegaciones a rutas lazy mientras se descarga
 // el chunk. Reusa colores de marca y queda invisible si el chunk ya estaba
@@ -36,7 +22,11 @@ const PageLoader = () => (
   </div>
 );
 
-const App = () => {
+// El router lo pone quien monta la app: BrowserRouter en el navegador
+// (src/main.tsx) y StaticRouter en el pre-render (src/entry-server.tsx).
+// Las páginas también llegan de afuera: lazy en el navegador, directas en el
+// pre-render, así el HTML del build sale con el contenido de cada página.
+const App = ({ pages }: { pages: Pages }) => {
   return (
     <>
       <Toaster />
@@ -44,22 +34,15 @@ const App = () => {
       <MouseGlow />
       <ScrollProgress />
       <Analytics />
-      <BrowserRouter>
-        <Suspense fallback={<PageLoader />}>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/agendar" element={<Agendar />} />
-            <Route path="/herramientas" element={<Herramientas />} />
-            <Route path="/sobre-mi" element={<SobreMi />} />
-            <Route path="/privacidad" element={<Privacidad />} />
-            <Route path="/areas/:slug" element={<AreaPage />} />
-            {/* Rutas nuevas: agregarlas arriba del catch-all, y también en
-                vite-plugins/seoPrerender.ts y en el @html de deploy/marcorossi.caddy */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </Suspense>
-        <CookieBanner />
-      </BrowserRouter>
+      <Suspense fallback={<PageLoader />}>
+        <Routes>
+          {pageRoutes.map(({ path, page }) => {
+            const Page = pages[page];
+            return <Route key={path} path={path} element={<Page />} />;
+          })}
+        </Routes>
+      </Suspense>
+      <CookieBanner />
     </>
   );
 };

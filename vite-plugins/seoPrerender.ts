@@ -1,13 +1,20 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { Plugin } from 'vite';
+import { pathToFileURL } from 'node:url';
+import { build, type Plugin, type ResolvedConfig } from 'vite';
+import react from '@vitejs/plugin-react-swc';
 import { areas, areaPath } from '../src/data/areas';
 import { pagesMeta, SITE_URL } from '../src/data/seo';
 import { DIRECCION_SCHEMA, HORARIOS_SCHEMA } from '../src/data/estudio';
 
 // La SPA sirve el mismo index.html en todas las rutas, así que Google y las redes
-// verían el título y el canonical de la home en cada URL. Este plugin escribe un
-// index.html por ruta con su propio <head> y genera el sitemap con esas rutas.
+// verían el título y el canonical de la home en cada URL, y un <div id="root">
+// vacío. Este plugin escribe un index.html por ruta con su propio <head> y con el
+// HTML de la página ya renderizado (src/entry-server.tsx), para que los buscadores
+// y los bots que no ejecutan JS lean el contenido. En el navegador React lo hidrata
+// (src/main.tsx). También genera el sitemap con esas rutas.
+//
+// Sin <script> inline: la CSP del sitio (deploy/marcorossi.caddy) no los permite.
 
 interface Route {
   path: string;
@@ -78,7 +85,54 @@ function replaceTag(html: string, pattern: RegExp, replacement: string): string 
   if (!pattern.test(html)) {
     throw new Error(`[seo-prerender] No se encontró ${pattern} en index.html`);
   }
-  return html.replace(pattern, replacement);
+  // Con función, para que un "$" del contenido no se lea como patrón de reemplazo.
+  return html.replace(pattern, () => replacement);
+}
+
+// data-prerendered le dice a src/main.tsx para qué ruta es este HTML (si no
+// coincide con la URL, monta de cero en vez de hidratar).
+const injectBody = (html: string, routePath: string, body: string) =>
+  replaceTag(
+    html,
+    /<div id="root"><\/div>/,
+    `<div id="root" data-prerendered="${escapeAttr(routePath)}">${body}</div>`,
+  );
+
+type Render = (url: string) => string;
+
+// Compila src/entry-server.tsx para Node con la misma configuración que el
+// cliente (alias, env, base) para que las URLs de assets y los textos coincidan,
+// y lo importa. Queda en node_modules/.seo-prerender y se borra al terminar.
+async function loadRenderer(config: ResolvedConfig): Promise<{ render: Render; dispose: () => void }> {
+  const ssrOutDir = path.join(config.root, 'node_modules', '.seo-prerender');
+  await build({
+    configFile: false,
+    root: config.root,
+    base: config.base,
+    mode: config.mode,
+    envDir: config.envDir,
+    logLevel: 'warn',
+    plugins: [react()],
+    resolve: { alias: { '@': path.join(config.root, 'src') } },
+    build: {
+      ssr: 'src/entry-server.tsx',
+      outDir: ssrOutDir,
+      emptyOutDir: true,
+      copyPublicDir: false,
+      minify: false,
+      rollupOptions: {
+        // .mjs: dentro de node_modules Node no aplica el "type": "module" del proyecto.
+        output: { entryFileNames: 'entry-server.mjs', chunkFileNames: '[name]-[hash].mjs' },
+      },
+    },
+  });
+
+  const entry = pathToFileURL(path.join(ssrOutDir, 'entry-server.mjs')).href;
+  const mod = (await import(`${entry}?t=${Date.now()}`)) as { render: Render };
+  return {
+    render: mod.render,
+    dispose: () => fs.rmSync(ssrOutDir, { recursive: true, force: true }),
+  };
 }
 
 function renderPage(template: string, route: Route): string {
@@ -106,7 +160,8 @@ function renderPage(template: string, route: Route): string {
   );
 
   if (route.jsonLd?.length) {
-    html = html.replace('</head>', `${route.jsonLd.map(jsonLdScript).join('\n')}\n</head>`);
+    const scripts = route.jsonLd.map(jsonLdScript).join('\n');
+    html = html.replace('</head>', () => `${scripts}\n</head>`);
   }
   return html;
 }
@@ -120,38 +175,49 @@ function renderSitemap(paths: string[]): string {
 }
 
 export function seoPrerender(): Plugin {
+  let resolvedConfig: ResolvedConfig;
   let outDir = 'dist';
 
   return {
     name: 'seo-prerender',
     apply: 'build',
     configResolved(config) {
+      resolvedConfig = config;
       outDir = path.resolve(config.root, config.build.outDir);
     },
-    closeBundle() {
+    async closeBundle() {
       const template = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8');
       const routes = prerenderRoutes();
+      const { render, dispose } = await loadRenderer(resolvedConfig);
 
-      for (const route of routes) {
-        const dir = path.join(outDir, route.path);
-        fs.mkdirSync(dir, { recursive: true });
-        fs.writeFileSync(path.join(dir, 'index.html'), renderPage(template, route));
+      try {
+        // La home usa el <head> de index.html tal cual; solo le falta el contenido.
+        fs.writeFileSync(path.join(outDir, 'index.html'), injectBody(template, '/', render('/')));
+
+        for (const route of routes) {
+          const dir = path.join(outDir, route.path);
+          fs.mkdirSync(dir, { recursive: true });
+          fs.writeFileSync(path.join(dir, 'index.html'), injectBody(renderPage(template, route), route.path, render(route.path)));
+        }
+
+        fs.writeFileSync(path.join(outDir, 'sitemap.xml'), renderSitemap(['/', ...routes.map((r) => r.path)]));
+
+        // Página que Caddy devuelve con estado 404 para cualquier ruta inexistente.
+        // La SPA monta igual y el router muestra NotFound; noindex para que no la indexen.
+        let notFound = renderPage(template, {
+          path: '/404',
+          title: 'Página no encontrada — Estudio Dr. Marco Rossi',
+          description: 'La página que buscás no existe o cambió de lugar.',
+        });
+        notFound = replaceTag(notFound, /<meta name="robots"[^>]*\/>/, '<meta name="robots" content="noindex, follow" />');
+        notFound = notFound.replace(/<meta name="googlebot"[^>]*\/>/, '<meta name="googlebot" content="noindex, follow" />');
+        notFound = notFound.replace(/<link rel="canonical"[^>]*\/>\n?/, '');
+        notFound = notFound.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\n?/g, '');
+        notFound = injectBody(notFound, '/404', render('/404'));
+        fs.writeFileSync(path.join(outDir, '404.html'), notFound);
+      } finally {
+        dispose();
       }
-
-      fs.writeFileSync(path.join(outDir, 'sitemap.xml'), renderSitemap(['/', ...routes.map((r) => r.path)]));
-
-      // Página que Caddy devuelve con estado 404 para cualquier ruta inexistente.
-      // La SPA monta igual y el router muestra NotFound; noindex para que no la indexen.
-      let notFound = renderPage(template, {
-        path: '/404',
-        title: 'Página no encontrada — Estudio Dr. Marco Rossi',
-        description: 'La página que buscás no existe o cambió de lugar.',
-      });
-      notFound = replaceTag(notFound, /<meta name="robots"[^>]*\/>/, '<meta name="robots" content="noindex, follow" />');
-      notFound = notFound.replace(/<meta name="googlebot"[^>]*\/>/, '<meta name="googlebot" content="noindex, follow" />');
-      notFound = notFound.replace(/<link rel="canonical"[^>]*\/>\n?/, '');
-      notFound = notFound.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\n?/g, '');
-      fs.writeFileSync(path.join(outDir, '404.html'), notFound);
     },
   };
 }

@@ -107,7 +107,8 @@ export default function Footer() {
         {/* Divider Line */}
         <div className="border-t border-white/10 pt-8 flex flex-col md:flex-row justify-between items-center gap-6">
           <div className="flex flex-col md:flex-row items-center gap-3 md:gap-6 text-center md:text-left">
-            <p className="text-white/60 text-[11px] font-bold uppercase tracking-widest">
+            {/* El año del build puede no ser el de hoy: React lo corrige sin avisar al hidratar. */}
+            <p className="text-white/60 text-[11px] font-bold uppercase tracking-widest" suppressHydrationWarning>
               © {currentYear} Marco Rossi. Todos los derechos reservados.
             </p>
             <Link

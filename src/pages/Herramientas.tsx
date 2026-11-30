@@ -50,6 +50,7 @@ export default function Herramientas() {
             </div>
 
             <StaggeredTitle
+              as="h1"
               text="Herramientas tácticas para protegerte hoy."
               highlightWords={['Herramientas', 'tácticas']}
               className="text-3xl md:text-5xl lg:text-6xl font-black text-foreground mb-6 font-montserrat justify-start leading-tight"
