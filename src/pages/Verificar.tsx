@@ -161,7 +161,7 @@ function Resultado({ informe }: { informe: InformeRegistrado }) {
               {fecha(s.hora)} (hora de Argentina) · {s.hora} en UTC
             </p>
             <p className="text-foreground/55 text-xs">
-              {s.firmante} · N.º de serie {s.serie}
+              {s.firmante} · N.º de serie <span className="break-all">{s.serie}</span>
             </p>
             <button
               type="button"
