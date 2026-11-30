@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
     AlertTriangle,
     ArrowRight,
+    BookOpen,
     CheckCircle2,
     Fingerprint,
     QrCode,
@@ -76,6 +77,9 @@ const guias: Guia[] = [
     },
 ];
 
+/** Guía con capturas para mandar a clientes y colegas (public/, se rearma desde entregables/guia-informe). */
+const GUIA_PDF = '/guia-sella-tu-prueba.pdf';
+
 const HASH_SELLAR = /^#sellar(?:-(foto|chat|archivo|texto))?$/;
 
 /** Tarjeta principal: la herramienta, con un botón por cada cosa que se puede sellar. */
@@ -117,6 +121,14 @@ const SellarCard = ({ onAbrir }: { onAbrir: (modo: Modo) => void }) => (
                     >
                         <QrCode size={16} /> Verificar un informe
                     </Link>
+                    <a
+                        href={GUIA_PDF}
+                        target="_blank"
+                        rel="noopener"
+                        className="inline-flex items-center gap-2 text-white/70 hover:text-white text-xs font-bold uppercase tracking-widest transition-colors"
+                    >
+                        <BookOpen size={16} /> Guía paso a paso (PDF)
+                    </a>
                 </div>
             </div>
 
