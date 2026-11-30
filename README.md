@@ -38,6 +38,19 @@ El sitio corre en la VPS del estudio (Hostinger):
 - **Rutas nuevas**: agregarlas en `src/App.tsx`, en `vite-plugins/seoPrerender.ts` (para que tengan su `index.html`) y en el `@html` de Caddy. Lo que no tiene `index.html` responde 404 con `404.html`.
 - **Datos de la oficina** (dirección, horarios): [src/data/estudio.ts](src/data/estudio.ts); el JSON-LD de la home en `index.html` se actualiza a mano.
 
+## 🛡️ Vigía (monitoreo por Telegram)
+
+Código en [vigia/](vigia/). Corre en la VPS y escribe al chat del estudio con el bot del sitio (@Estudio_Rossi_Bot). Se publica con `npm run deploy:vps`.
+
+- **Cada 2 minutos** (`marcorossi-vigia-chequeo.timer`): revisa la web, la agenda de Cal.com, el certificado, que los archivos publicados coincidan con el último deploy (`/opt/marcorossi-vigia/manifiesto.json`), disco, servicios, errores del formulario/reservas/mails/Telegram en el journal e ingresos por SSH. Avisa solo cuando algo se rompe y cuando vuelve.
+- **Lunes 9:00** (`marcorossi-vigia-resumen.timer`): resumen de la semana anterior (consultas, reservas, visitas y de dónde llegan, 404, fallas, seguridad, links externos caídos, páginas del sitemap).
+- **Comandos** (`marcorossi-vigia-bot.service`, solo responde al chat del estudio): `/estado`, `/turnos`, `/semana`.
+- **Datos**: journal de systemd y el log de Caddy `/var/log/caddy/marcorossi-accesos.log`, que no guarda IPs ni cookies. Estado en `/var/lib/marcorossi-vigia/`.
+- **Control externo**: [.github/workflows/vigia-externo.yml](.github/workflows/vigia-externo.yml) mira la web desde GitHub cada 15 min por si se cae la VPS entera, y avisa si el vigía deja de correr (`/api/health` → `vigia`: segundos desde la última revisión). Para que avise por Telegram en vez de por mail, cargar en el repo los secrets `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID`.
+- **Probar sin mandar nada**, en la VPS: `systemd-run --pipe --wait -p User=marcorossi-vigia -p SupplementaryGroups=systemd-journal -p SupplementaryGroups=adm -p EnvironmentFile=/etc/marcorossi-web/app.env /opt/node22/bin/node /opt/marcorossi-vigia/vigia.mjs estado` (también `turnos` y `semana --completo`).
+- **Instalación** (una vez, ya hecha): usuario de sistema `marcorossi-vigia`, unidades `deploy/marcorossi-vigia-*` en `/etc/systemd/system/` y el drop-in `deploy/marcorossi-vigia.conf` en `marcorossi-vigia-{chequeo,resumen,bot}.service.d/vigia.conf`.
+- **Ojo con Caddy**: `caddy validate` corrido como root crea el log de accesos como root y después Caddy no puede escribirlo. Si pasa, borrar el archivo vacío (o `chown caddy:caddy`) antes del `systemctl reload caddy`.
+
 ## 🔗 URLs
 
 - **Desarrollo**: http://localhost:8080

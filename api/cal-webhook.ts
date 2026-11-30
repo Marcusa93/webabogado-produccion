@@ -176,6 +176,8 @@ export default async function handler(req: any, res: any) {
 
   const triggerEvent: string = body?.triggerEvent || 'UNKNOWN';
   const payload = body?.payload || {};
+  // Marca para el vigía (vigia/): cuenta reservas, cancelaciones, etc. de la semana.
+  console.log(`[evento] reserva ${triggerEvent}`);
 
   // 4) Extraer datos relevantes con fallbacks (Cal.com cambió el shape varias veces)
   const attendee = payload.attendees?.[0] || {};

@@ -1,0 +1,11 @@
+# Resumen de la semana anterior por Telegram (lo dispara marcorossi-vigia-resumen.timer).
+
+[Unit]
+Description=Vigía de marcorossi.com.ar — resumen semanal
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/node22/bin/node /opt/marcorossi-vigia/vigia.mjs resumen
+TimeoutStartSec=300

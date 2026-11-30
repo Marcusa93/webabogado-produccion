@@ -15,6 +15,8 @@ import calSlots from '../api/cal-slots';
 import calWebhook, { config as calWebhookConfig } from '../api/cal-webhook';
 import contact from '../api/contact';
 import cronTelegramReminders from '../api/cron-telegram-reminders';
+import cspReport from '../api/csp-report';
+import { readFileSync } from 'node:fs';
 
 type Handler = (req: any, res: any) => unknown;
 interface Ruta { handler: Handler; bodyCrudo?: boolean }
@@ -24,7 +26,21 @@ const RUTAS: Record<string, Ruta> = {
   '/api/cal-webhook': { handler: calWebhook, bodyCrudo: calWebhookConfig?.api?.bodyParser === false },
   '/api/contact': { handler: contact },
   '/api/cron-telegram-reminders': { handler: cronTelegramReminders },
+  '/api/csp-report': { handler: cspReport },
 };
+
+// El vigía (vigia/) escribe acá la hora de su última revisión. /api/health la
+// expone para que el control externo (GitHub Actions) sepa si el vigía corre.
+const LATIDO_VIGIA = '/var/lib/marcorossi-vigia/latido';
+
+function segundosDesdeVigia(): number | null {
+  try {
+    const ms = Number(readFileSync(LATIDO_VIGIA, 'utf8').trim());
+    return Number.isFinite(ms) ? Math.round((Date.now() - ms) / 1000) : null;
+  } catch {
+    return null;
+  }
+}
 
 const PUERTO = Number(process.env.PORT) || 3160;
 const HOST = process.env.HOST || '127.0.0.1';
@@ -79,7 +95,7 @@ const servidor = createServer(async (req, res) => {
   const url = new URL(req.url || '/', 'http://localhost');
   const ruta = url.pathname.replace(/\/+$/, '') || '/';
 
-  if (ruta === '/api/health') return responderJson(res, 200, { ok: true });
+  if (ruta === '/api/health') return responderJson(res, 200, { ok: true, vigia: segundosDesdeVigia() });
 
   const destino = RUTAS[ruta];
   if (!destino) return responderJson(res, 404, { ok: false, error: 'Not Found' });

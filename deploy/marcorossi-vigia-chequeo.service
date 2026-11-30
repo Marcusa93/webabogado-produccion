@@ -1,0 +1,13 @@
+# Vigía de marcorossi.com.ar: revisa todo y avisa por Telegram si algo cambió.
+# Lo dispara marcorossi-vigia-chequeo.timer cada 2 minutos. Código: vigia/ en el repo.
+
+[Unit]
+Description=Vigía de marcorossi.com.ar — revisión
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/node22/bin/node /opt/marcorossi-vigia/vigia.mjs chequeo
+TimeoutStartSec=100
+Nice=10

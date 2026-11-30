@@ -1,0 +1,15 @@
+# Comandos del vigía en Telegram: /estado, /turnos, /semana. Solo responde al chat del estudio.
+
+[Unit]
+Description=Vigía de marcorossi.com.ar — comandos de Telegram
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/opt/node22/bin/node /opt/marcorossi-vigia/vigia.mjs bot
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

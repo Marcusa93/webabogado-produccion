@@ -1,0 +1,10 @@
+[Unit]
+Description=Vigía de marcorossi.com.ar — cada 2 minutos
+
+[Timer]
+OnCalendar=*:0/2
+AccuracySec=15s
+Persistent=false
+
+[Install]
+WantedBy=timers.target

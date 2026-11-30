@@ -21,6 +21,7 @@ node_modules/
 dist/
 dist-ssr/
 dist-server/
+dist-vigia/
 build/
 .next/
 out/

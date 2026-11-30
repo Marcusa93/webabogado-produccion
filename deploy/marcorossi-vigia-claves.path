@@ -1,0 +1,9 @@
+[Unit]
+Description=Vigía de marcorossi.com.ar — cambios en las claves SSH de root
+
+[Path]
+PathChanged=/root/.ssh/authorized_keys
+Unit=marcorossi-vigia-claves.service
+
+[Install]
+WantedBy=paths.target

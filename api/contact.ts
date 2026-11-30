@@ -260,6 +260,9 @@ export default async function handler(req: any, res: any) {
     return res.status(200).json({ ok: true });
   }
 
+  // Marca para el vigía (vigia/): cuenta las consultas de la semana.
+  console.log('[evento] contacto');
+
   // --- Cargar en MR System como consulta (best-effort) ---
   // Va antes del mail: si Resend falla, la consulta igual queda en el sistema.
   const mr = await enviarAMrSystem({

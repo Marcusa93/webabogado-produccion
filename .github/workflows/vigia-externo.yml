@@ -1,0 +1,105 @@
+# Control externo de www.marcorossi.com.ar (complementa al vigía de la VPS, en vigia/).
+#
+# Si la VPS entera se cae, el vigía cae con ella y no puede avisar. Este workflow
+# mira la web desde afuera cada 15 minutos y avisa por Telegram si:
+#   - la web no responde (dos intentos separados por un minuto), o
+#   - responde pero el vigía de la VPS dejó de correr (/api/health → "vigia": segundos).
+# Avisa al caer y al volver; mientras sigue caída, recuerda cada hora.
+#
+# Aviso por Telegram si el repo tiene los secrets TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID
+# (los mismos del sitio: Settings → Secrets and variables → Actions). Sin ellos,
+# la corrida termina en error y GitHub avisa por mail al dueño del repo.
+# GitHub apaga los workflows programados si el repo pasa 60 días sin actividad:
+# el resumen semanal del vigía avisa si este quedó apagado.
+
+name: Vigía externo
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vigia-externo
+  cancel-in-progress: false
+
+jobs:
+  mirar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Recuperar el estado anterior
+        uses: actions/cache/restore@v4
+        with:
+          path: estado
+          key: vigia-externo-${{ github.run_id }}
+          restore-keys: vigia-externo-
+
+      - name: Mirar la web
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          hay_telegram=$([ -n "${TELEGRAM_BOT_TOKEN:-}" ] && [ -n "${TELEGRAM_CHAT_ID:-}" ] && echo si || echo no)
+          set -u
+          mkdir -p estado
+          anterior=$(cat estado/actual 2>/dev/null || echo ok)
+          ultimo_aviso=$(cat estado/ultimo_aviso 2>/dev/null || echo 0)
+          desde=$(cat estado/desde 2>/dev/null || date +%s)
+          ahora=$(date +%s)
+
+          mirar() {
+            local salud
+            salud=$(curl -fsS --max-time 20 https://www.marcorossi.com.ar/api/health) || { echo caida; return; }
+            curl -fsS --max-time 20 -o /dev/null https://www.marcorossi.com.ar/ || { echo caida; return; }
+            local vigia
+            vigia=$(echo "$salud" | jq -r '.vigia // "null"')
+            if [ "$vigia" = "null" ] || [ "$vigia" -gt 900 ]; then echo sin-vigia; else echo ok; fi
+          }
+
+          actual=$(mirar)
+          if [ "$actual" = "caida" ]; then sleep 60; actual=$(mirar); fi
+          echo "Estado: $actual (antes: $anterior)"
+
+          avisar() {
+            if [ "$hay_telegram" = no ]; then echo "::error::$1"; return; fi
+            curl -fsS --max-time 20 -o /dev/null \
+              --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+              --data-urlencode "parse_mode=HTML" \
+              --data-urlencode "text=$1" \
+              "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" || echo "No se pudo avisar por Telegram"
+          }
+
+          if [ "$actual" != "$anterior" ]; then desde=$ahora; fi
+          minutos=$(( (ahora - desde) / 60 ))
+
+          if [ "$actual" = "ok" ] && [ "$anterior" != "ok" ]; then
+            avisar "✅ <b>Control externo:</b> la web y el vigía volvieron a responder."
+            ultimo_aviso=0
+          elif [ "$actual" != "ok" ] && { [ "$actual" != "$anterior" ] || [ $((ahora - ultimo_aviso)) -ge 3600 ]; }; then
+            if [ "$actual" = "caida" ]; then
+              texto="🔴 <b>La web no responde desde afuera</b> (control externo, GitHub). Puede estar caída la VPS entera: revisar el panel de Hostinger."
+            else
+              texto="⚠️ <b>El vigía de la VPS dejó de correr.</b> La web responde, pero nadie la está revisando. Revisar <code>systemctl status marcorossi-vigia-chequeo.timer</code>."
+            fi
+            [ "$minutos" -gt 0 ] && texto="$texto <i>Sigue así hace ${minutos} min.</i>"
+            avisar "$texto"
+            ultimo_aviso=$ahora
+          fi
+
+          echo "$actual" > estado/actual
+          # Sin Telegram, el aviso es la corrida fallida (GitHub manda mail).
+          if [ "$hay_telegram" = no ] && [ "$actual" != ok ]; then fallo=1; else fallo=0; fi
+          echo "$ultimo_aviso" > estado/ultimo_aviso
+          echo "$desde" > estado/desde
+          exit $fallo
+
+      - name: Guardar el estado
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: estado
+          key: vigia-externo-${{ github.run_id }}

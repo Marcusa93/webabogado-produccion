@@ -1,0 +1,11 @@
+# Copia las huellas y etiquetas de las claves SSH de root para que el vigía
+# (que no puede leer /root) sepa quién entra. Lo dispara marcorossi-vigia-claves.path
+# cada vez que cambia /root/.ssh/authorized_keys.
+
+[Unit]
+Description=Vigía de marcorossi.com.ar — etiquetas de las claves SSH
+
+[Service]
+Type=oneshot
+ExecStartPre=/bin/mkdir -p /var/lib/marcorossi-vigia
+ExecStart=/bin/sh -c 'ssh-keygen -lf /root/.ssh/authorized_keys > /var/lib/marcorossi-vigia/claves.txt.tmp && chmod 644 /var/lib/marcorossi-vigia/claves.txt.tmp && mv /var/lib/marcorossi-vigia/claves.txt.tmp /var/lib/marcorossi-vigia/claves.txt'

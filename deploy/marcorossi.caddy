@@ -25,11 +25,40 @@
 #   - EmbedSocial (feed de Instagram en /sobre-mi): embedsocial.com
 #   - YouTube sin cookies (videos en modal): youtube-nocookie.com
 (marcorossi_csp) {
-	header Content-Security-Policy "default-src 'self'; script-src 'self' https://*.googletagmanager.com https://www.clarity.ms https://scripts.clarity.ms https://app.cal.com https://embedsocial.com https://*.embedsocial.com; style-src 'self' 'unsafe-inline' https://embedsocial.com https://*.embedsocial.com; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.g.doubleclick.net https://www.google.com https://*.clarity.ms https://c.bing.com https://app.cal.com https://api.cal.com https://embedsocial.com https://*.embedsocial.com; frame-src https://app.cal.com https://cal.com https://www.youtube-nocookie.com https://embedsocial.com https://*.embedsocial.com; media-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+	header Content-Security-Policy "default-src 'self'; script-src 'self' https://*.googletagmanager.com https://www.clarity.ms https://scripts.clarity.ms https://app.cal.com https://embedsocial.com https://*.embedsocial.com; style-src 'self' 'unsafe-inline' https://embedsocial.com https://*.embedsocial.com; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.g.doubleclick.net https://www.google.com https://*.clarity.ms https://c.bing.com https://app.cal.com https://api.cal.com https://embedsocial.com https://*.embedsocial.com; frame-src https://app.cal.com https://cal.com https://www.youtube-nocookie.com https://embedsocial.com https://*.embedsocial.com; media-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests; report-uri /api/csp-report"
 }
 
 (marcorossi_web) {
 	encode zstd gzip
+
+	# Registro de accesos para el vigía (visitas, 404, errores) SIN datos personales:
+	# se borran la IP, las cookies y los encabezados de identificación. 14 días.
+	# OJO: el archivo lo tiene que crear Caddy (caddy:caddy); si lo crea root el reload falla.
+	log {
+		output file /var/log/caddy/marcorossi-accesos.log {
+			roll_size 20MiB
+			roll_keep 4
+			roll_keep_for 336h
+			# Legible por el vigía (no tiene IPs ni cookies: ver el filtro de abajo)
+			mode 0644
+		}
+		format filter {
+			wrap json
+			fields {
+				request>remote_ip delete
+				request>client_ip delete
+				request>remote_port delete
+				request>headers>Cookie delete
+				request>headers>Authorization delete
+				request>headers>X-Forwarded-For delete
+				request>headers>X-Real-Ip delete
+				request>headers>Cf-Connecting-Ip delete
+				request>headers>If-None-Match delete
+				resp_headers delete
+				user_id delete
+			}
+		}
+	}
 
 	header {
 		X-Content-Type-Options nosniff
