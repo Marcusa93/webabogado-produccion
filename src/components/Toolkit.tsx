@@ -42,7 +42,7 @@ const guias: Guia[] = [
         id: 'evidence',
         icon: ShieldAlert,
         title: "Preservá la evidencia",
-        subtitle: "SOS: las primeras horas",
+        subtitle: "Lo más importante para tu caso",
         color: "from-blue-500 to-indigo-600",
         content: [
             { text: "No borres nada: No elimines mensajes ni bloquees al usuario inmediatamente.", icon: CheckCircle2 },
