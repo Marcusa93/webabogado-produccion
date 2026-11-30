@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { AlertTriangle, Copy, FileDown, Loader2, MessageCircle, ShieldCheck, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { leerChat, MAX_BYTES_CHAT, type ChatLeido } from '@/lib/chatWhatsapp';
-import { pedirSello, type Sello } from '@/lib/sello';
-import { BotonTsr, SelloOpcion } from './SelloOpcion';
+import { registrarInforme, type Registro } from '@/lib/registro';
+import { DECLARACION_VACIA } from '@/lib/declaracion';
+import { BotonesTsr, SelloOpcion, mensajeDeResultado } from './SelloOpcion';
+import DeclaracionCampos from './DeclaracionCampos';
 
 // Informe de integridad de un chat de WhatsApp exportado: la persona carga el
 // .zip (o los archivos sueltos) y sale un PDF con la huella de todo, la de cada
@@ -31,12 +33,13 @@ export default function InformeChat() {
   const [error, setError] = useState('');
   const [conSello, setConSello] = useState(true);
   const [generando, setGenerando] = useState(false);
-  const [sello, setSello] = useState<{ sello: Sello; nombre: string } | null>(null);
+  const [sellos, setSellos] = useState<{ registro: Registro; base: string } | null>(null);
+  const [declaracion, setDeclaracion] = useState(DECLARACION_VACIA);
 
   const cargar = async (lista: File[]) => {
     if (!lista.length) return;
     setChat(null);
-    setSello(null);
+    setSellos(null);
     setError('');
     setLeyendo(true);
     setAvance(null);
@@ -55,15 +58,14 @@ export default function InformeChat() {
     if (!chat || generando) return;
     setGenerando(true);
     try {
-      const [{ descargarInforme }, nuevoSello] = await Promise.all([
+      const [{ descargarInforme }, registro] = await Promise.all([
         import('@/lib/informeIntegridad'),
-        conSello ? pedirSello(huellaPrincipal) : Promise.resolve(null),
+        conSello ? registrarInforme(huellaPrincipal, 'chat') : Promise.resolve(null),
       ]);
-      const base = await descargarInforme({ chat, fecha: new Date(), sello: nuevoSello, selloPedido: conSello });
-      setSello(nuevoSello ? { sello: nuevoSello, nombre: `${base}.tsr` } : null);
-      if (nuevoSello) toast.success('Informe PDF descargado. Guardá también el sello (.tsr).');
-      else if (conSello) toast.warning('Informe descargado, pero sin sello de tiempo: el servicio no respondió. Probá de nuevo en un rato.');
-      else toast.success('Informe PDF descargado.');
+      const base = await descargarInforme({ chat, fecha: new Date(), registro, registroPedido: conSello, declaracion });
+      setSellos(registro?.sellos.length ? { registro, base } : null);
+      const aviso = mensajeDeResultado(registro, conSello);
+      toast[aviso.tipo](aviso.texto);
     } catch (e) {
       console.error(e);
       toast.error('No pudimos generar el informe. Probá de nuevo.');
@@ -224,6 +226,7 @@ export default function InformeChat() {
           </div>
 
           <SelloOpcion activo={conSello} onChange={setConSello} />
+          <DeclaracionCampos valor={declaracion} onChange={setDeclaracion} />
 
           <div className="flex flex-col sm:flex-row sm:items-center gap-4">
             <button
@@ -235,7 +238,11 @@ export default function InformeChat() {
               {generando ? <Loader2 size={14} className="animate-spin" /> : <FileDown size={14} />}
               {generando ? 'Armando el informe…' : 'Descargar informe PDF'}
             </button>
-            {sello && <BotonTsr sello={sello.sello} nombre={sello.nombre} />}
+            {sellos && (
+              <div className="flex flex-wrap gap-x-4 gap-y-1">
+                <BotonesTsr sellos={sellos.registro.sellos} base={sellos.base} />
+              </div>
+            )}
           </div>
         </div>
       )}

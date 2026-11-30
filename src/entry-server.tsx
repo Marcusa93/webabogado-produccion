@@ -5,6 +5,7 @@ import type { Pages } from "./pageRoutes";
 import Index from "./pages/Index";
 import Agendar from "./pages/Agendar";
 import Herramientas from "./pages/Herramientas";
+import Verificar from "./pages/Verificar";
 import SobreMi from "./pages/SobreMi";
 import Privacidad from "./pages/Privacidad";
 import AreaPage from "./pages/AreaPage";
@@ -25,6 +26,7 @@ const pages: Pages = {
   index: Index,
   agendar: Agendar,
   herramientas: Herramientas,
+  verificar: Verificar,
   sobreMi: SobreMi,
   privacidad: Privacidad,
   area: AreaPage,

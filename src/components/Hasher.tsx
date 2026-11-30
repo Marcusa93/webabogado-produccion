@@ -2,8 +2,10 @@ import React, { useState, useRef } from 'react';
 import { Copy, FileText, FileDown, Upload, ShieldCheck, Loader2, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import { bytesDeTexto, huella, todasLasHuellas, type Algoritmo } from '@/lib/huellas';
-import { pedirSello, type Sello } from '@/lib/sello';
-import { BotonTsr, SelloOpcion } from './SelloOpcion';
+import { registrarInforme, type Registro } from '@/lib/registro';
+import { DECLARACION_VACIA } from '@/lib/declaracion';
+import { BotonesTsr, SelloOpcion, mensajeDeResultado } from './SelloOpcion';
+import DeclaracionCampos from './DeclaracionCampos';
 
 type Algorithm = Algoritmo;
 
@@ -19,7 +21,8 @@ export default function Hasher() {
     const [generando, setGenerando] = useState<'text' | 'file' | null>(null);
     const [conSello, setConSello] = useState(true);
     // Último sello de cada bloque, para ofrecer el .tsr junto al PDF.
-    const [sellos, setSellos] = useState<Partial<Record<'text' | 'file', { sello: Sello; nombre: string }>>>({});
+    const [sellos, setSellos] = useState<Partial<Record<'text' | 'file', { registro: Registro; base: string }>>>({});
+    const [declaracion, setDeclaracion] = useState(DECLARACION_VACIA);
 
     const hashText = async () => {
         if (!text.trim()) {
@@ -98,7 +101,7 @@ export default function Hasher() {
                 todasLasHuellas(datos),
                 import('@/lib/informeIntegridad'),
             ]);
-            const sello = conSello ? await pedirSello(huellas['SHA-256']) : null;
+            const registro = conSello ? await registrarInforme(huellas['SHA-256'], type === 'text' ? 'texto' : 'archivo') : null;
             const base = await descargarInforme({
                 tipo: type === 'text' ? 'texto' : 'archivo',
                 nombre: type === 'file' ? file!.name : undefined,
@@ -108,13 +111,13 @@ export default function Hasher() {
                 texto: type === 'text' ? text : undefined,
                 huellas,
                 fecha: new Date(),
-                sello,
-                selloPedido: conSello,
+                registro,
+                registroPedido: conSello,
+                declaracion,
             });
-            setSellos((prev) => ({ ...prev, [type]: sello ? { sello, nombre: `${base}.tsr` } : undefined }));
-            if (sello) toast.success("Informe PDF descargado. Guardá también el sello (.tsr).");
-            else if (conSello) toast.warning("Informe descargado, pero sin sello de tiempo: el servicio no respondió. Probá de nuevo en un rato.");
-            else toast.success("Informe PDF descargado.");
+            setSellos((prev) => ({ ...prev, [type]: registro?.sellos.length ? { registro, base } : undefined }));
+            const aviso = mensajeDeResultado(registro, conSello);
+            toast[aviso.tipo](aviso.texto);
         } catch (err) {
             console.error(err);
             toast.error("No pudimos generar el informe. Probá de nuevo.");
@@ -184,7 +187,7 @@ export default function Hasher() {
                                         >
                                             {generando === 'text' ? <Loader2 size={12} className="animate-spin" /> : <FileDown size={12} />} Informe PDF
                                         </button>
-                                        {sellos.text && <BotonTsr sello={sellos.text.sello} nombre={sellos.text.nombre} />}
+                                        {sellos.text && <BotonesTsr sellos={sellos.text.registro.sellos} base={sellos.text.base} />}
                                     </div>
                                 </div>
                                 <div className="bg-foreground/5 border border-foreground/10 rounded-2xl p-4 break-all font-mono text-sm text-foreground/80 relative">
@@ -277,7 +280,7 @@ export default function Hasher() {
                                         >
                                             {generando === 'file' ? <Loader2 size={12} className="animate-spin" /> : <FileDown size={12} />} Informe PDF
                                         </button>
-                                        {sellos.file && <BotonTsr sello={sellos.file.sello} nombre={sellos.file.nombre} />}
+                                        {sellos.file && <BotonesTsr sellos={sellos.file.registro.sellos} base={sellos.file.base} />}
                                     </div>
                                 </div>
                                 <div className="bg-foreground/5 border border-foreground/10 rounded-2xl p-4 break-all font-mono text-sm text-foreground/80 relative">
@@ -289,7 +292,10 @@ export default function Hasher() {
                 </div>
             </div>
 
-            <SelloOpcion activo={conSello} onChange={setConSello} />
+            <div className="space-y-3">
+                <SelloOpcion activo={conSello} onChange={setConSello} />
+                <DeclaracionCampos valor={declaracion} onChange={setDeclaracion} />
+            </div>
 
             {/* Disclaimer & Information */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

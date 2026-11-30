@@ -1,17 +1,28 @@
 // Informes de integridad en PDF, con la marca del estudio, para el hasheador de
 // /herramientas: de un archivo, de un texto o de un chat de WhatsApp exportado.
-// Se arman enteros en el navegador (jsPDF): ni los archivos ni el texto salen
-// del dispositivo. Si la persona pidió sello de tiempo, solo la huella SHA-256
-// fue a /api/sello-tiempo. Este módulo se carga recién al pedir el informe, así
-// jsPDF no pesa en la carga de la página.
+// Se arman enteros en el navegador (jsPDF): ni los archivos, ni el texto, ni la
+// declaración de quien lo genera salen del dispositivo. Si la persona pidió
+// sellos y registro, solo la huella SHA-256 fue a /api/informes. Este módulo se
+// carga recién al pedir el informe, así jsPDF no pesa en la carga de la página.
 
 import { jsPDF } from 'jspdf';
+import { encode } from 'uqr';
 import { OFICINA, WHATSAPP_NUMBER } from '@/data/estudio';
 import { ALGORITMOS, type Algoritmo } from '@/lib/huellas';
-import type { Sello } from '@/lib/sello';
+import { nombreTsr, urlDeVerificacion, type Registro, type Sello } from '@/lib/registro';
+import { hayDeclaracion, type Declaracion } from '@/lib/declaracion';
 import type { ChatLeido } from '@/lib/chatWhatsapp';
 
-export interface DatosInforme {
+interface Comunes {
+  fecha: Date;
+  /** Sellos y número de registro, si se pidieron y llegaron. */
+  registro?: Registro | null;
+  /** true si se pidieron sellos y registro (aunque no hayan llegado). */
+  registroPedido?: boolean;
+  declaracion?: Declaracion | null;
+}
+
+export interface DatosInforme extends Comunes {
   tipo: 'archivo' | 'texto';
   /** Nombre del archivo; para texto, no se usa. */
   nombre?: string;
@@ -22,18 +33,10 @@ export interface DatosInforme {
   /** El texto analizado (solo tipo texto). */
   texto?: string;
   huellas: Record<Algoritmo, string>;
-  fecha: Date;
-  /** Sello de tiempo de un tercero, si se pidió y llegó. */
-  sello?: Sello | null;
-  /** true si se pidió sello (aunque no haya llegado). */
-  selloPedido?: boolean;
 }
 
-export interface DatosInformeChat {
+export interface DatosInformeChat extends Comunes {
   chat: ChatLeido;
-  fecha: Date;
-  sello?: Sello | null;
-  selloPedido?: boolean;
 }
 
 const ZONA = 'America/Argentina/Tucuman';
@@ -70,6 +73,9 @@ const fechaClave = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: ZONA }
 
 const miles = (n: number) => n.toLocaleString('es-AR');
 
+/** "Sectigo", "Sectigo y DigiCert", "A, B y C". */
+const enumerar = (v: string[]) => (v.length <= 1 ? v.join('') : `${v.slice(0, -1).join(', ')} y ${v[v.length - 1]}`);
+
 function tamano(bytes: number, conBytes = true): string {
   if (bytes < 1024) return `${miles(bytes)} bytes`;
   const unidades = ['KB', 'MB', 'GB'];
@@ -104,7 +110,8 @@ const limpiarNombre = (s: string) =>
     .replace(/^-+|-+$/g, '')
     .slice(0, 40) || 'archivo';
 
-export function numeroDeInforme(fecha: Date, sha256: string): string {
+/** Número local, para cuando el registro no respondió o no se pidió. */
+export function numeroLocal(fecha: Date, sha256: string): string {
   return `MR-${fechaClave(fecha)}-${sha256.slice(0, 8).toUpperCase()}`;
 }
 
@@ -209,7 +216,7 @@ class Hoja {
     const alto = lineas.length * interlinea(10) + 1.5;
     this.lugar(alto);
     doc.setFont('helvetica', 'normal').setFontSize(9).setTextColor(...GRIS);
-    doc.text(etiqueta, MARGEN, this.y + interlinea(10) * 0.75);
+    doc.text(latino(etiqueta), MARGEN, this.y + interlinea(10) * 0.75);
     doc.setFont('helvetica', 'normal').setFontSize(10).setTextColor(...NAVY);
     lineas.forEach((linea, i) => doc.text(linea, MARGEN + anchoEtiqueta, this.y + interlinea(10) * (0.75 + i)));
     this.y += alto;
@@ -240,55 +247,142 @@ class Hoja {
     this.y += alto + 2.5;
   }
 
+  private qr(texto: string, x: number, y: number, lado: number) {
+    const { data, size } = encode(texto, { ecc: 'M', border: 0 });
+    const modulo = lado / size;
+    this.doc.setFillColor(...NAVY);
+    data.forEach((fila, f) =>
+      fila.forEach((lleno, c) => {
+        if (lleno) this.doc.rect(x + c * modulo, y + f * modulo, modulo + 0.01, modulo + 0.01, 'F');
+      }),
+    );
+  }
+
+  /** Recuadro con el QR de la verificación online, arriba de todo. */
+  verificacionOnline(registro: Registro | null | undefined, pedido: boolean | undefined) {
+    const doc = this.doc;
+    if (registro?.registrado && registro.numero) {
+      const url = urlDeVerificacion(registro.numero);
+      const alto = 34;
+      this.lugar(alto + 4);
+      const y = this.y;
+      doc.setFillColor(...FONDO);
+      doc.roundedRect(MARGEN, y, UTIL, alto, 2, 2, 'F');
+      doc.setFillColor(255, 255, 255);
+      doc.roundedRect(MARGEN + 3, y + 3, alto - 6, alto - 6, 1, 1, 'F');
+      this.qr(url, MARGEN + 5, y + 5, alto - 10);
+      const x = MARGEN + alto + 2;
+      doc.setFont('helvetica', 'bold').setFontSize(11).setTextColor(...NAVY);
+      doc.text('Verificá este informe online', x, y + 9);
+      doc.setFont('helvetica', 'normal').setFontSize(9).setTextColor(...GRIS);
+      const texto: string[] = doc.splitTextToSize(
+        `Escaneá el código o entrá a ${SITIO}/verificar con el número ${registro.numero}. La página muestra la ` +
+          'huella registrada, vuelve a comprobar los sellos de tiempo y permite cargar el archivo para ver si coincide.',
+        UTIL - alto - 6,
+      );
+      texto.forEach((l, i) => doc.text(l, x, y + 15 + i * interlinea(9)));
+      doc.setFont('helvetica', 'bold').setFontSize(9).setTextColor(...ACENTO);
+      doc.textWithLink(`${SITIO}/verificar?n=${registro.numero}`, x, y + alto - 4.5, { url });
+      this.y += alto + 3;
+    } else if (pedido) {
+      this.parrafo(
+        'Este informe no quedó en el registro online porque el servicio no respondió. Se puede verificar igual con ' +
+          'las huellas y, si los tiene, con los sellos de tiempo (punto «Cómo verificarlo»).',
+        { tamano: 8.5, color: GRIS, despues: 3 },
+      );
+    }
+  }
+
+  declaracion(d: Declaracion | null | undefined) {
+    if (!hayDeclaracion(d)) return;
+    this.seccion('Declaración de quien genera el informe', 24);
+    const filas: [string, string][] = [
+      ['Nombre', d.nombre],
+      ['Documento', d.documento],
+      ['Dispositivo y línea', d.dispositivo],
+      ['Cómo se obtuvo', d.obtencion],
+      ['Conversación o cuenta', d.contraparte],
+      ['Detalle', d.detalle],
+    ];
+    for (const [etiqueta, valor] of filas) if (valor.trim()) this.fila(etiqueta, valor.trim());
+    this.parrafo(
+      'Datos declarados por quien generó el informe. No fueron verificados por el estudio ni por la herramienta, y ' +
+        'no salieron de su dispositivo: solo constan en este PDF.',
+      { tamano: 8.5, color: GRIS },
+    );
+  }
+
   huellas(valores: Record<Algoritmo, string>) {
     for (const algoritmo of ALGORITMOS) {
       const valor = valores[algoritmo];
       const principal = algoritmo === 'SHA-256';
       this.caja(valor.match(/.{1,64}/g) ?? [valor], {
-        etiqueta: principal ? 'SHA-256 (principal, recomendado)' : algoritmo,
+        etiqueta: principal ? 'SHA-256 (huella de referencia, la que se sella)' : algoritmo,
         destacada: principal,
       });
     }
+    this.parrafo(
+      'SHA-512, SHA-1 y MD5 se incluyen por compatibilidad con otras herramientas. SHA-1 y MD5 tienen debilidades ' +
+        'conocidas (se pueden fabricar dos archivos distintos con la misma huella), por eso la huella de referencia ' +
+        'de este informe es la SHA-256.',
+      { tamano: 8.5, color: GRIS },
+    );
   }
 
-  /** Fecha del cálculo y, si hay, el sello de tiempo de un tercero. */
-  fecha(fecha: Date, sello: Sello | null | undefined, selloPedido: boolean | undefined, queSella: string) {
-    this.seccion('Fecha y hora', sello ? 52 : 24);
-    if (sello) {
-      const hora = new Date(sello.hora);
-      this.fila('Sello de tiempo', `${fechaLarga(hora)} (hora de Argentina, UTC-3)`);
-      this.fila('Hora del sello (UTC)', sello.hora);
-      this.fila('Emitido por', sello.firmante);
-      this.fila('N.º de serie del sello', sello.serie);
+  /** Fecha del cálculo y los sellos de tiempo de terceros, si hay. */
+  fecha(fecha: Date, sellos: Sello[], pedido: boolean | undefined, queSella: string) {
+    this.seccion('Fecha y hora', sellos.length ? 30 : 24);
+    sellos.forEach((s, i) => {
+      this.lugar(22);
+      this.fila(
+        sellos.length > 1 ? `Sello ${i + 1}: ${s.servicio}` : `Sello de ${s.servicio}`,
+        `${fechaLarga(new Date(s.hora))} (hora de Argentina, UTC-3) · ${s.hora} en UTC`,
+      );
+      this.fila('Emitido por', s.firmante);
+      this.fila('N.º de serie', s.serie);
+      this.y += 1.5;
+    });
+    if (sellos.length) {
       this.fila('Hora del dispositivo', fechaLarga(fecha));
+      const quienes = enumerar(sellos.map((s) => s.servicio));
       this.parrafo(
-        `El sello de tiempo lo emitió ${sello.servicio}, un servicio independiente del estudio, con el estándar ` +
-          `internacional RFC 3161: firmó ${queSella} junto con la hora. Solo se le envió la huella, nunca el contenido. ` +
-          'Se puede verificar sin intervención del estudio (punto «Cómo verificarlo» y anexo).',
+        `${sellos.length > 1 ? 'Los sellos los emitieron' : 'El sello lo emitió'} ${quienes}, ` +
+          `${sellos.length > 1 ? 'servicios independientes del estudio y entre sí' : 'un servicio independiente del estudio'}, ` +
+          `con el estándar internacional RFC 3161: ${sellos.length > 1 ? 'cada uno firmó' : 'firmó'} ${queSella} junto con ` +
+          'la hora. Solo se les envió la huella, nunca el contenido. Se pueden verificar sin intervención del estudio.',
         { tamano: 8.5, color: GRIS },
       );
     } else {
       this.fila('Hora de Argentina', `${fechaLarga(fecha)} (UTC-3)`);
       this.fila('Hora universal (UTC)', fecha.toISOString().replace(/\.\d{3}Z$/, 'Z'));
       this.parrafo(
-        (selloPedido ? 'No se pudo obtener el sello de tiempo de un tercero. ' : '') +
+        (pedido ? 'No se pudo obtener sellos de tiempo de terceros. ' : '') +
           'La fecha surge del reloj del dispositivo. No es un sello de tiempo emitido por un tercero.',
         { tamano: 8.5, color: GRIS },
       );
     }
   }
 
-  verificarSello(sello: Sello, sha256: string, nombreTsr: string) {
-    this.lugar(60);
+  verificarSellos(sellos: Sello[], sha256: string, base: string) {
+    if (!sellos.length) return;
+    this.lugar(50);
     this.parrafo(
-      `Sello de tiempo: con el archivo «${nombreTsr}» (lo da la herramienta junto con este informe y también está en el anexo) ` +
-        'y OpenSSL 3, comprobando que el sello corresponde a la huella SHA-256:',
+      `Sellos de tiempo: con OpenSSL 3 y el archivo .tsr de cada sello (se bajan desde la herramienta o desde ` +
+        `${SITIO}/verificar, y también se pueden rearmar con el anexo):`,
       { tamano: 9.5, despues: 2.5 },
     );
-    const comando = (ca: string) => [`openssl ts -verify -in "${nombreTsr}" \\`, `  -digest ${sha256} \\`, `  -CAfile ${ca}`];
-    this.caja(comando('/etc/ssl/certs/ca-certificates.crt'), { etiqueta: 'En Linux', tamano: 8 });
-    this.caja(comando('/etc/ssl/cert.pem'), { etiqueta: 'En Mac (OpenSSL 3, por ejemplo instalado con Homebrew)', tamano: 8 });
-    this.parrafo(`Tiene que responder «Verification: OK». Lo firmó: ${sello.firmante}.`, { tamano: 9.5 });
+    for (const s of sellos) {
+      const archivo = nombreTsr(base, s);
+      this.caja(
+        [`openssl ts -verify -in "${archivo}" \\`, `  -digest ${sha256} \\`, '  -CAfile /etc/ssl/certs/ca-certificates.crt'],
+        { etiqueta: `Sello de ${s.servicio} (en Linux)`, tamano: 8 },
+      );
+    }
+    this.parrafo(
+      'En Mac, con OpenSSL 3 (por ejemplo instalado con Homebrew), es el mismo comando con «-CAfile /etc/ssl/cert.pem». ' +
+        'Cada uno tiene que responder «Verification: OK».',
+      { tamano: 9.5 },
+    );
   }
 
   llamado(numero: string) {
@@ -320,26 +414,32 @@ class Hoja {
     this.y += alto + 4;
   }
 
-  /** Anexo con el .tsr en base64, para que el PDF solo alcance para verificar. */
-  anexoSello(sello: Sello, nombreTsr: string) {
+  /** Anexo con cada .tsr en base64, para que el PDF solo alcance para verificar. */
+  anexoSellos(sellos: Sello[], base: string) {
+    if (!sellos.length) return;
     this.nuevaPagina();
     this.doc.setFont('helvetica', 'bold').setFontSize(13).setTextColor(...NAVY);
-    this.doc.text('Anexo: comprobante del sello de tiempo', MARGEN, this.y + 5);
+    this.doc.text('Anexo: comprobantes de los sellos de tiempo', MARGEN, this.y + 5);
     this.y += 10;
     this.parrafo(
-      `Es el mismo contenido que el archivo «${nombreTsr}», en base64. Para rearmarlo, copiá el bloque en un archivo ` +
-        'de texto (por ejemplo sello.b64) y convertilo: en Linux o Mac con «base64 -d sello.b64 > sello.tsr»; en ' +
-        'Windows con «certutil -decode sello.b64 sello.tsr».',
+      'Son los archivos .tsr de cada sello, en base64, para verificarlos aunque no haya conexión. Para rearmar uno, ' +
+        'copiá su bloque en un archivo de texto (por ejemplo sello.b64) y convertilo: en Linux o Mac con ' +
+        '«base64 -d sello.b64 > sello.tsr»; en Windows con «certutil -decode sello.b64 sello.tsr».',
       { tamano: 8.5, color: GRIS, despues: 3 },
     );
-    // En tramos que llenen lo que queda de cada hoja.
-    const lineas = sello.tsr.match(/.{1,76}/g) ?? [];
     const t = 7;
-    for (let i = 0; i < lineas.length; ) {
-      if (ABAJO - this.y < 30) this.nuevaPagina();
-      const entran = Math.max(5, Math.floor((ABAJO - this.y - 10) / interlinea(t)));
-      this.caja(lineas.slice(i, i + entran), { tamano: t });
-      i += entran;
+    for (const s of sellos) {
+      this.lugar(30);
+      this.parrafo(`${nombreTsr(base, s)} (sello de ${s.servicio})`, { tamano: 9, negrita: true, despues: 1.5 });
+      // En tramos que llenen lo que queda de cada hoja.
+      const lineas = s.tsr.match(/.{1,76}/g) ?? [];
+      for (let i = 0; i < lineas.length; ) {
+        if (ABAJO - this.y < 30) this.nuevaPagina();
+        const entran = Math.max(5, Math.floor((ABAJO - this.y - 10) / interlinea(t)));
+        this.caja(lineas.slice(i, i + entran), { tamano: t });
+        i += entran;
+      }
+      this.y += 3;
     }
   }
 
@@ -371,13 +471,17 @@ async function nuevaHoja(numero: string, propiedades: { titulo: string; asunto: 
   return hoja;
 }
 
+const sellosDe = (d: Comunes) => d.registro?.sellos ?? [];
+const numeroDe = (d: Comunes, sha256: string) => d.registro?.numero ?? numeroLocal(d.fecha, sha256);
+
 // --- Informe de un archivo o un texto ------------------------------------------------------
 
 export async function generarInforme(d: DatosInforme): Promise<jsPDF> {
   const esArchivo = d.tipo === 'archivo';
   const sha256 = d.huellas['SHA-256'];
-  const numero = numeroDeInforme(d.fecha, sha256);
-  const nombreTsr = `${nombreBase(d)}.tsr`;
+  const numero = numeroDe(d, sha256);
+  const base = nombreBase(d);
+  const sellos = sellosDe(d);
   const h = await nuevaHoja(numero, {
     titulo: 'Informe de integridad digital',
     asunto: esArchivo ? d.nombre ?? '' : 'Texto',
@@ -388,6 +492,7 @@ export async function generarInforme(d: DatosInforme): Promise<jsPDF> {
     'Huella digital (hash) calculada en el dispositivo de quien generó este informe. ' +
       (esArchivo ? 'El archivo no se subió a internet.' : 'El texto no se envió a internet.'),
   );
+  h.verificacionOnline(d.registro, d.registroPedido);
 
   h.seccion(esArchivo ? 'Archivo analizado' : 'Texto analizado');
   if (esArchivo) {
@@ -412,7 +517,8 @@ export async function generarInforme(d: DatosInforme): Promise<jsPDF> {
     }
   }
 
-  h.fecha(d.fecha, d.sello, d.selloPedido, `la huella SHA-256 ${esArchivo ? 'del archivo' : 'del texto'}`);
+  h.declaracion(d.declaracion);
+  h.fecha(d.fecha, sellos, d.registroPedido, `la huella SHA-256 ${esArchivo ? 'del archivo' : 'del texto'}`);
 
   h.seccion('Huellas digitales', 22);
   h.huellas(d.huellas);
@@ -429,19 +535,19 @@ export async function generarInforme(d: DatosInforme): Promise<jsPDF> {
     const nombreComando = latino(nombre) === nombre ? nombre : 'nombre-del-archivo';
     h.caja([`certutil -hashfile "${nombreComando}" SHA256`], { etiqueta: 'En Windows (símbolo del sistema)', tamano: 8.5 });
     h.caja([`shasum -a 256 "${nombreComando}"`], { etiqueta: 'En Mac o Linux (terminal)', tamano: 8.5 });
-    h.parrafo(`O cargando el mismo archivo en ${SITIO}/herramientas, que tampoco lo sube a internet.`, { tamano: 9.5 });
+    h.parrafo(`O cargando el mismo archivo en ${SITIO}/verificar, que tampoco lo sube a internet.`, { tamano: 9.5 });
   } else {
     h.parrafo(
       `Pegando exactamente el mismo texto, con los mismos espacios y saltos de línea, en ${SITIO}/herramientas.`,
       { tamano: 9.5 },
     );
   }
-  if (d.sello) h.verificarSello(d.sello, sha256, nombreTsr);
+  h.verificarSellos(sellos, sha256, base);
 
   h.seccion('Alcance', 28);
   h.parrafo(
     `Este informe deja constancia de la huella digital del ${esArchivo ? 'archivo' : 'texto'} ` +
-      (d.sello ? 'y de que esa huella existía a la hora del sello de tiempo. ' : 'en el momento indicado. ') +
+      (sellos.length ? 'y de que esa huella existía a la hora de los sellos de tiempo. ' : 'en el momento indicado. ') +
       'No acredita quién lo creó, cuándo se creó ni que su contenido sea verdadero. ' +
       'No reemplaza un acta notarial ni una pericia informática, que son las que dan más fuerza a una prueba digital ' +
       'en un juicio. Fue generado con una herramienta gratuita y no constituye asesoramiento legal.',
@@ -449,7 +555,7 @@ export async function generarInforme(d: DatosInforme): Promise<jsPDF> {
   );
 
   h.llamado(numero);
-  if (d.sello) h.anexoSello(d.sello, nombreTsr);
+  h.anexoSellos(sellos, base);
   h.pies();
   return h.doc;
 }
@@ -459,8 +565,9 @@ export async function generarInforme(d: DatosInforme): Promise<jsPDF> {
 export async function generarInformeChat(d: DatosInformeChat): Promise<jsPDF> {
   const { chat } = d;
   const sha256 = huellaPrincipal(d);
-  const numero = numeroDeInforme(d.fecha, sha256);
-  const nombreTsr = `${nombreBase(d)}.tsr`;
+  const numero = numeroDe(d, sha256);
+  const base = nombreBase(d);
+  const sellos = sellosDe(d);
   const h = await nuevaHoja(numero, {
     titulo: 'Informe de integridad de chat de WhatsApp',
     asunto: chat.tipo === 'zip' ? chat.contenedor.nombre : 'Chat de WhatsApp exportado',
@@ -471,6 +578,7 @@ export async function generarInformeChat(d: DatosInformeChat): Promise<jsPDF> {
     'Chat de WhatsApp exportado. Las huellas digitales (hash) se calcularon en el dispositivo de quien generó este ' +
       'informe: el chat y sus archivos no se subieron a internet.',
   );
+  h.verificacionOnline(d.registro, d.registroPedido);
 
   h.seccion('Qué se analizó', 30);
   if (chat.tipo === 'zip') {
@@ -514,14 +622,15 @@ export async function generarInformeChat(d: DatosInformeChat): Promise<jsPDF> {
     });
   }
 
-  h.fecha(d.fecha, d.sello, d.selloPedido, chat.tipo === 'zip' ? 'la huella SHA-256 del .zip' : 'la huella SHA-256 del conjunto');
+  h.declaracion(d.declaracion);
+  h.fecha(d.fecha, sellos, d.registroPedido, chat.tipo === 'zip' ? 'la huella SHA-256 del .zip' : 'la huella SHA-256 del conjunto');
 
   if (chat.tipo === 'zip') {
     h.seccion('Huellas del archivo .zip', 22);
     h.huellas(chat.contenedor.huellas);
   } else {
     h.seccion('Huella del conjunto', 40);
-    h.caja([chat.huellaConjunto], { etiqueta: 'SHA-256 del conjunto', destacada: true });
+    h.caja([chat.huellaConjunto], { etiqueta: 'SHA-256 del conjunto (la que se sella)', destacada: true });
     h.parrafo(
       'Es la huella SHA-256 de la lista del punto siguiente, escrita como la escribe sha256sum: una línea por archivo ' +
         'con «huella», dos espacios y el nombre, ordenadas por nombre, cada una terminada en salto de línea.',
@@ -567,12 +676,12 @@ export async function generarInformeChat(d: DatosInformeChat): Promise<jsPDF> {
       { despues: 3 },
     );
   }
-  if (d.sello) h.verificarSello(d.sello, sha256, nombreTsr);
+  h.verificarSellos(sellos, sha256, base);
 
   h.seccion('Alcance', 34);
   h.parrafo(
     'Este informe deja constancia de las huellas digitales del chat exportado y de sus archivos ' +
-      (d.sello ? 'y de que esas huellas existían a la hora del sello de tiempo. ' : 'en el momento indicado. ') +
+      (sellos.length ? 'y de que esas huellas existían a la hora de los sellos de tiempo. ' : 'en el momento indicado. ') +
       'No acredita que el chat sea auténtico ni que esté completo: WhatsApp exporta lo que hay en el celular, y el ' +
       'texto exportado puede editarse antes de cargarlo. Los nombres de los participantes son los que figuran en el ' +
       'chat. Para que un chat tenga más fuerza en un juicio, lo recomendable es un acta notarial con el celular a la ' +
@@ -581,12 +690,12 @@ export async function generarInformeChat(d: DatosInformeChat): Promise<jsPDF> {
   );
 
   h.llamado(numero);
-  if (d.sello) h.anexoSello(d.sello, nombreTsr);
+  h.anexoSellos(sellos, base);
   h.pies();
   return h.doc;
 }
 
-/** Arma el PDF y lo descarga. Devuelve el nombre base (sin extensión), para el .tsr. */
+/** Arma el PDF y lo descarga. Devuelve el nombre base (sin extensión), para los .tsr. */
 export async function descargarInforme(d: DatosInforme | DatosInformeChat): Promise<string> {
   const doc = 'chat' in d ? await generarInformeChat(d) : await generarInforme(d);
   const base = nombreBase(d);

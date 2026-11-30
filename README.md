@@ -49,8 +49,10 @@ El sitio corre en la VPS del estudio (Hostinger):
 ## 🔏 Hasheador e informes de integridad (/herramientas)
 
 - Todo se calcula en el navegador: huellas ([src/lib/huellas.ts](src/lib/huellas.ts), MD5 propio en [src/lib/md5.ts](src/lib/md5.ts)), chats de WhatsApp exportados ([src/lib/chatWhatsapp.ts](src/lib/chatWhatsapp.ts), .zip o archivos sueltos) y el PDF con jsPDF ([src/lib/informeIntegridad.ts](src/lib/informeIntegridad.ts), se carga solo al pedir el informe).
-- **Sello de tiempo** (opcional, activado por defecto): [api/sello-tiempo.ts](api/sello-tiempo.ts) recibe solo el SHA-256, pide un sello RFC 3161 a Sectigo (HTTPS) o DigiCert y lo verifica con `openssl ts -verify` antes de devolverlo. Necesita `openssl` y los certificados raíz del sistema en la VPS. Límite: 20 sellos por hora por IP y 300 en total. No guarda nada.
-- El PDF trae los comandos para verificar el sello y un anexo con el `.tsr` en base64; la herramienta además ofrece bajar el `.tsr`.
+- **Sellar y registrar** (opcional, activado por defecto): [api/informes.ts](api/informes.ts) recibe solo el SHA-256 y el tipo, pide dos sellos RFC 3161 en paralelo (Sectigo por HTTPS y DigiCert, [server/sellos.ts](server/sellos.ts)), verifica cada uno con `openssl ts -verify` y registra el informe en MR System (`ingesta-web`, tipo `informe_registrar`, tabla `informes_integridad`: número, huella, tipo, fecha y sellos; nada de nombres ni contenido). Necesita `openssl` y los certificados raíz del sistema en la VPS. Límites: 20 informes por hora por IP y 300 en total.
+- **Verificación online**: el PDF lleva un QR a [/verificar](src/pages/Verificar.tsx)`?n=MR-…` (noindex, fuera del sitemap). La página consulta el registro con `GET /api/informes?n=`, vuelve a verificar los sellos con OpenSSL, deja bajar los `.tsr` y comparar un archivo en el navegador. Sin número, busca por la huella de un archivo (`?sha256=`).
+- La **declaración de obtención** (quién, de qué celular, cómo) va solo al PDF; no se manda a ningún servidor.
+- El PDF trae los comandos para verificar cada sello y un anexo con los `.tsr` en base64.
 
 ## 🛡️ Vigía (monitoreo por Telegram)
 

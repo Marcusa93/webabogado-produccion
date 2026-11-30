@@ -1,8 +1,7 @@
-import { Clock } from 'lucide-react';
-import { FileDown } from 'lucide-react';
-import { descargarTsr, type Sello } from '@/lib/sello';
+import { Clock, FileDown } from 'lucide-react';
+import { descargarTsr, nombreTsr, type Registro, type Sello } from '@/lib/registro';
 
-/** Casilla para sumar el sello de tiempo de un tercero a los informes del hasheador. */
+/** Casilla para sellar y registrar los informes del hasheador. */
 export function SelloOpcion({ activo, onChange }: { activo: boolean; onChange: (activo: boolean) => void }) {
   return (
     <label className="flex items-start gap-3 p-4 md:p-5 rounded-2xl bg-accent/5 border border-accent/15 cursor-pointer">
@@ -15,25 +14,57 @@ export function SelloOpcion({ activo, onChange }: { activo: boolean; onChange: (
       <span className="text-sm text-foreground/75 leading-relaxed">
         <span className="inline-flex items-center gap-1.5 font-bold text-foreground">
           <Clock size={14} className="text-accent" aria-hidden="true" />
-          Sumar sello de tiempo de un tercero
+          Sellar y registrar el informe
         </span>{' '}
-        (estándar RFC 3161, de Sectigo o DigiCert). Prueba que la huella existía a esa hora, sin depender del reloj de
-        tu dispositivo. Se envía solo la huella SHA-256, nunca el archivo.
+        Dos sellos de tiempo de terceros independientes (Sectigo y DigiCert, estándar RFC 3161) y un código QR para
+        verificarlo online. Prueba que la huella existía a esa hora, sin depender del reloj de tu dispositivo. Se envía
+        solo la huella SHA-256: nunca el archivo, su nombre ni tus datos.
       </span>
     </label>
   );
 }
 
-/** Botón para bajar el comprobante del sello (.tsr) que acompaña al PDF. */
-export function BotonTsr({ sello, nombre }: { sello: Sello; nombre: string }) {
+/** Botones para bajar el comprobante (.tsr) de cada sello que acompaña al PDF. */
+export function BotonesTsr({ sellos, base }: { sellos: Sello[]; base: string }) {
   return (
-    <button
-      type="button"
-      onClick={() => descargarTsr(sello, nombre)}
-      className="text-accent hover:text-foreground transition-colors flex items-center gap-1 text-[10px] font-black uppercase tracking-widest"
-      title="Comprobante del sello de tiempo, para verificarlo con OpenSSL"
-    >
-      <FileDown size={12} /> Sello .tsr
-    </button>
+    <>
+      {sellos.map((s) => (
+        <button
+          key={s.servicio}
+          type="button"
+          onClick={() => descargarTsr(s, nombreTsr(base, s))}
+          className="text-accent hover:text-foreground transition-colors flex items-center gap-1 text-[10px] font-black uppercase tracking-widest"
+          title={`Comprobante del sello de ${s.servicio}, para verificarlo con OpenSSL`}
+        >
+          <FileDown size={12} /> Sello {s.servicio}
+        </button>
+      ))}
+    </>
   );
+}
+
+/** Mensaje al terminar el informe, según lo que se pudo sellar y registrar. */
+export function mensajeDeResultado(
+  registro: Registro | null,
+  pedido: boolean,
+): { tipo: 'success' | 'warning'; texto: string } {
+  if (!pedido) return { tipo: 'success', texto: 'Informe PDF descargado.' };
+  if (!registro) {
+    return {
+      tipo: 'warning',
+      texto: 'Informe descargado sin sellos ni registro: el servicio no respondió. Probá de nuevo en un rato.',
+    };
+  }
+  const n = registro.sellos.length;
+  if (!n && registro.registrado) {
+    return { tipo: 'warning', texto: 'Informe descargado y registrado, pero sin sellos de tiempo: los servicios no respondieron.' };
+  }
+  if (!n) return { tipo: 'warning', texto: 'Informe descargado sin sellos ni registro. Probá de nuevo en un rato.' };
+  if (!registro.registrado) {
+    return { tipo: 'warning', texto: 'Informe descargado con sellos, pero sin registro online (no respondió). Guardá también los sellos.' };
+  }
+  return {
+    tipo: 'success',
+    texto: `Informe descargado con ${n === 1 ? 'un sello' : `${n} sellos`} y QR de verificación. Guardá también ${n === 1 ? 'el sello' : 'los sellos'} (.tsr).`,
+  };
 }

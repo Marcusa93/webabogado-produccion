@@ -22,6 +22,7 @@ interface Route {
   title: string;
   description: string;
   jsonLd?: object[];
+  noindex?: boolean;
 }
 
 const PROVIDER = {
@@ -153,6 +154,14 @@ const injectBody = (html: string, routePath: string, body: string) =>
     `<div id="root" data-prerendered="${escapeAttr(routePath)}">${body}</div>`,
   );
 
+// Páginas que no van a Google (404, /verificar): noindex, sin canonical ni JSON-LD.
+function sinIndexar(html: string): string {
+  let salida = replaceTag(html, /<meta name="robots"[^>]*\/>/, '<meta name="robots" content="noindex, follow" />');
+  salida = salida.replace(/<meta name="googlebot"[^>]*\/>/, '<meta name="googlebot" content="noindex, follow" />');
+  salida = salida.replace(/<link rel="canonical"[^>]*\/>\n?/, '');
+  return salida.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\n?/g, '');
+}
+
 type Render = (url: string) => string;
 
 // Compila src/entry-server.tsx para Node con la misma configuración que el
@@ -262,10 +271,12 @@ export function seoPrerender(): Plugin {
         for (const route of routes) {
           const dir = path.join(outDir, route.path);
           fs.mkdirSync(dir, { recursive: true });
-          fs.writeFileSync(path.join(dir, 'index.html'), injectBody(renderPage(template, route), route.path, render(route.path)));
+          let html = renderPage(template, route);
+          if (route.noindex) html = sinIndexar(html);
+          fs.writeFileSync(path.join(dir, 'index.html'), injectBody(html, route.path, render(route.path)));
         }
 
-        fs.writeFileSync(path.join(outDir, 'sitemap.xml'), renderSitemap(['/', ...routes.map((r) => r.path)]));
+        fs.writeFileSync(path.join(outDir, 'sitemap.xml'), renderSitemap(['/', ...routes.filter((r) => !r.noindex).map((r) => r.path)]));
 
         // Página que Caddy devuelve con estado 404 para cualquier ruta inexistente.
         // La SPA monta igual y el router muestra NotFound; noindex para que no la indexen.
@@ -274,10 +285,7 @@ export function seoPrerender(): Plugin {
           title: 'Página no encontrada — Estudio Dr. Marco Rossi',
           description: 'La página que buscás no existe o cambió de lugar.',
         });
-        notFound = replaceTag(notFound, /<meta name="robots"[^>]*\/>/, '<meta name="robots" content="noindex, follow" />');
-        notFound = notFound.replace(/<meta name="googlebot"[^>]*\/>/, '<meta name="googlebot" content="noindex, follow" />');
-        notFound = notFound.replace(/<link rel="canonical"[^>]*\/>\n?/, '');
-        notFound = notFound.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\n?/g, '');
+        notFound = sinIndexar(notFound);
         notFound = injectBody(notFound, '/404', render('/404'));
         fs.writeFileSync(path.join(outDir, '404.html'), notFound);
       } finally {

@@ -6,9 +6,18 @@ export interface PageMeta {
   path: string;
   title: string;
   description: string;
+  /** Fuera de Google y del sitemap. */
+  noindex?: boolean;
 }
 
 export const pagesMeta = {
+  verificar: {
+    path: '/verificar',
+    title: 'Verificar un informe de integridad — Estudio Dr. Marco Rossi',
+    description:
+      'Comprobá un informe de integridad del hasheador del estudio: huella registrada, sellos de tiempo verificados y comparación del archivo sin subirlo.',
+    noindex: true,
+  },
   agendar: {
     path: '/agendar',
     title: 'Agendar consulta — Estudio Dr. Marco Rossi',

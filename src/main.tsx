@@ -22,6 +22,7 @@ type LazyPageKey = Exclude<PageKey, "index">;
 const loaders: Record<LazyPageKey, () => Promise<{ default: ComponentType }>> = {
   agendar: () => import("./pages/Agendar"),
   herramientas: () => import("./pages/Herramientas"),
+  verificar: () => import("./pages/Verificar"),
   sobreMi: () => import("./pages/SobreMi"),
   privacidad: () => import("./pages/Privacidad"),
   area: () => import("./pages/AreaPage"),
