@@ -1,27 +1,31 @@
 import { useState, useEffect } from 'react';
-import { MessageCircle } from 'lucide-react';
-import PixelatedScale from './PixelatedScale';
-import DigitalTerminal from './DigitalTerminal';
-import ThreeBackground from './ThreeBackgroundLazy';
+import { MessageCircle, MapPin, Scale, Award, Newspaper } from 'lucide-react';
 import Magnetic from './Magnetic';
 import BookingButton from './BookingButton';
 import { whatsappUrl } from '@/lib/whatsapp';
 import { areas } from '@/data/areas';
 import { trackWhatsAppClick } from '@/lib/analytics';
+import { OFICINA } from '@/data/estudio';
+
+// Equipo que aparece en la portada (fotos de public/team; mismos datos que QuienesSomos).
+const EQUIPO = [
+  { nombre: 'Facundo Castillo', foto: '/team/facundo.webp' },
+  { nombre: 'Francisco Bottini', foto: '/team/bottini.webp' },
+  { nombre: 'Facundo Casadey', foto: '/team/casadey.webp' },
+  { nombre: 'Vancis Roda', foto: '/team/vancis.webp' },
+];
+
+// Lo que respalda al estudio, con datos reales (src/data/credentials.ts y multimedia.ts).
+const RESPALDO = [
+  { icon: Scale, texto: 'Experiencia como relator y funcionario judicial: conocemos cómo se decide un expediente.' },
+  { icon: Award, texto: 'Especialista en Derecho Procesal Civil · Doctor Honoris Causa (Federación Iberoamericana de Abogados).' },
+  { icon: Newspaper, texto: 'Entrevistado en La Gaceta, LV12 y Show Online.' },
+];
 
 export default function Hero() {
-  const [terminalDone, setTerminalDone] = useState(false);
-  const [explodeParticles, setExplodeParticles] = useState(false);
   // Sticky CTA bar aparece después de scrollear el primer viewport — combina
   // Reservar (CTA primario) + WhatsApp (acción rápida secundaria).
   const [showStickyCta, setShowStickyCta] = useState(false);
-
-  const handleTerminalComplete = () => {
-    // Trigger explosion first
-    setExplodeParticles(true);
-    // Then minimize terminal after short delay
-    setTimeout(() => setTerminalDone(true), 800);
-  };
 
   useEffect(() => {
     const handleScroll = () => {
@@ -38,9 +42,6 @@ export default function Hero() {
       id="inicio"
       className="relative min-h-screen flex items-center justify-center overflow-hidden bg-background px-4 md:px-0 transition-colors duration-500"
     >
-      {/* 3D Background Resource */}
-      <ThreeBackground />
-
       {/* Sticky CTA Bar (post-scroll)
           Mobile: full-width fija al fondo, dos elementos.
           Desktop: cluster compacto bottom-right con Reservar + WhatsApp.
@@ -75,9 +76,6 @@ export default function Hero() {
       {/* Gradient Overlays */}
       <div className="absolute inset-0 bg-gradient-to-b from-background/40 via-transparent to-background z-[1]" />
       <div className="absolute top-0 right-0 w-3/4 h-3/4 bg-gradient-to-bl from-accent/10 via-transparent to-transparent blur-[120px] z-[1]" />
-
-      {/* Grid Overlay (Subtle) */}
-      <div className="absolute inset-0 tech-grid opacity-5 dark:tech-grid-dark dark:opacity-10 z-[1]" />
 
       {/* Content */}
       <div className="relative z-10 section-container pt-28 pb-20 md:py-40 lg:py-48">
@@ -130,36 +128,86 @@ export default function Hero() {
               </Magnetic>
             </div>
 
-            <p className="mt-5 text-xs md:text-sm text-foreground/50 font-medium leading-relaxed text-center lg:text-left max-w-md mx-auto lg:mx-0">
-              Sin compromiso · Por videollamada
+            <p className="mt-5 text-xs md:text-sm text-foreground/60 font-medium leading-relaxed text-center lg:text-left max-w-md mx-auto lg:mx-0">
+              Sin compromiso · Por videollamada o en la oficina
             </p>
+
+            {/* Respaldo en mobile: el equipo y la oficina, sin empujar los botones */}
+            <div className="lg:hidden mt-8 flex items-center gap-3 text-left">
+              <div className="flex -space-x-3 shrink-0">
+                {['/team/marco-avatar.webp', ...EQUIPO.slice(0, 2).map((p) => p.foto)].map((foto) => (
+                  <img
+                    key={foto}
+                    src={foto}
+                    alt=""
+                    width={40}
+                    height={40}
+                    className="w-10 h-10 rounded-full object-cover border-2 border-background"
+                  />
+                ))}
+              </div>
+              <p className="text-xs text-foreground/70 font-medium leading-snug">
+                Equipo de 5 profesionales · experiencia judicial
+                <br />
+                Oficina en {OFICINA.calle}, {OFICINA.ciudad}
+              </p>
+            </div>
           </div>
 
-          {/* Right: Hybrid Hero (Terminal + Particles) — solo desktop, en mobile empujaba los CTA fuera de pantalla */}
-          <div className="relative hidden lg:flex items-center justify-end perspective-1000 z-0">
-            <div className="w-[min(90vw,300px)] h-[400px] md:w-[480px] md:h-[580px] xl:w-[560px] xl:h-[700px] relative flex flex-col items-center justify-center">
-
-              {/* Layer 2: Digital Console (Foreground) */}
-              <div
-                className={`relative z-20 w-full transform transition-all duration-1000 ease-in-out ${terminalDone
-                  ? 'opacity-0 scale-75 translate-y-10 pointer-events-none'
-                  : 'opacity-100 scale-100 md:scale-95 xl:scale-100'
-                  } mb-8 md:mb-12`}
-              >
-                <DigitalTerminal onComplete={handleTerminalComplete} />
+          {/* Derecha (desktop): quiénes te van a atender, con datos reales */}
+          <div className="relative hidden lg:flex justify-end">
+            <figure className="w-full max-w-[520px] bg-card/90 backdrop-blur rounded-[2rem] border border-foreground/10 shadow-strong overflow-hidden">
+              <div className="relative aspect-[3/2] overflow-hidden">
+                <img
+                  src="/team/marco.webp"
+                  alt="Marco Rossi, abogado, director del estudio"
+                  width={1024}
+                  height={683}
+                  fetchPriority="high"
+                  className="w-full h-full object-cover"
+                />
+                <figcaption className="absolute inset-x-0 bottom-0 p-6 bg-gradient-to-t from-black/75 via-black/40 to-transparent text-white">
+                  <p className="text-xl font-black leading-tight">Marco Rossi</p>
+                  <p className="text-sm font-semibold text-white/85">Abogado · Director del estudio</p>
+                </figcaption>
               </div>
 
-              {/* Layer 1: Ambient Particles (Background -> Foreground with Explosion) */}
-              <div
-                className={`absolute z-10 w-[500px] h-[500px] pointer-events-none flex items-center justify-center transition-all duration-1000 ease-in-out ${terminalDone
-                  ? 'bottom-1/2 left-1/2 -translate-x-1/2 translate-y-1/2 scale-110 opacity-100 blur-0'
-                  : 'bottom-[-60px] md:bottom-[-20px] xl:bottom-[0px] left-1/2 -translate-x-1/2 scale-[0.6] opacity-30 blur-[1px]'
-                  }`}
-              >
-                <PixelatedScale triggerExplosion={explodeParticles} />
-              </div>
+              <div className="p-6 xl:p-7 flex flex-col gap-5">
+                <ul className="flex flex-col gap-3">
+                  {RESPALDO.map(({ icon: Icono, texto }) => (
+                    <li key={texto} className="flex items-start gap-3 text-sm text-foreground/80 font-medium leading-snug">
+                      <Icono size={18} className="text-accent shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>{texto}</span>
+                    </li>
+                  ))}
+                </ul>
 
-            </div>
+                <div className="flex items-center gap-3 pt-4 border-t border-foreground/10">
+                  <div className="flex -space-x-3 shrink-0">
+                    {EQUIPO.map((p) => (
+                      <img
+                        key={p.foto}
+                        src={p.foto}
+                        alt={p.nombre}
+                        title={p.nombre}
+                        width={40}
+                        height={40}
+                        loading="lazy"
+                        className="w-10 h-10 rounded-full object-cover border-2 border-card"
+                      />
+                    ))}
+                  </div>
+                  <p className="text-xs text-foreground/70 font-semibold leading-snug">
+                    Un equipo de 5 profesionales: laboral y ART, daños, penal, sociedades y prueba digital.
+                  </p>
+                </div>
+
+                <p className="flex items-center gap-2 text-xs text-foreground/70 font-semibold">
+                  <MapPin size={14} className="text-accent shrink-0" aria-hidden="true" />
+                  {OFICINA.calle}, {OFICINA.unidad} · {OFICINA.ciudad} · con turno previo
+                </p>
+              </div>
+            </figure>
           </div>
         </div>
 

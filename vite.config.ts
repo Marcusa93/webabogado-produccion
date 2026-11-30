@@ -28,14 +28,12 @@ export default defineConfig(({ mode }) => ({
     // Code splitting for better caching
     rollupOptions: {
       output: {
-        // React en su propio archivo (cambia poco: queda en caché entre deploys)
-        // y three.js aparte, porque se carga tarde y solo en pantallas grandes.
+        // React en su propio archivo: cambia poco y queda en caché entre deploys.
         manualChunks(id) {
           if (!id.includes('node_modules')) return undefined;
           if (/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler|@remix-run\/router)\//.test(id)) {
             return 'react-vendor';
           }
-          if (id.includes('node_modules/three/')) return 'three-vendor';
           return undefined;
         },
       },
@@ -50,6 +48,5 @@ export default defineConfig(({ mode }) => ({
   // Optimize dependencies
   optimizeDeps: {
     include: ['react', 'react-dom', 'react-router-dom'],
-    exclude: ['three'], // Lazy load Three.js
   },
 }));
