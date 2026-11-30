@@ -9,12 +9,14 @@
 #
 # Hace: chequeo de tipos, build del estático, del servidor y del vigía, rsync a
 # /var/www/marcorossi-web y /opt/marcorossi-vigia, reinicia los servicios y prueba
-# /api/health. No toca claves, Caddy ni las unidades de systemd.
+# /api/health. También sube el servicio de captura de páginas web (/opt/marcorossi-captura/app).
+# No toca claves, Caddy ni las unidades de systemd.
 set -euo pipefail
 
 HOST="${DEPLOY_HOST:-mr-vps}"
 DEST=/var/www/marcorossi-web
 VIGIA=/opt/marcorossi-vigia
+CAPTURA=/opt/marcorossi-captura
 cd "$(dirname "$0")/.."
 
 if [ ! -f .env.production.local ]; then
@@ -28,6 +30,7 @@ npm run typecheck
 echo "› build"
 npm run build
 npm run build:server
+npm run build:captura
 # Después del build del sitio: el manifiesto lleva la huella de cada archivo publicado.
 npm run build:vigia
 
@@ -38,10 +41,14 @@ rsync -az --delete dist-server/ "$HOST:$DEST/server/"
 # El manifiesto va justo después de los archivos: el vigía compara contra él.
 ssh "$HOST" "mkdir -p $VIGIA"
 rsync -az dist-vigia/ "$HOST:$VIGIA/"
+# Captura de páginas web (Playwright y su Chromium los instala scripts/instalar-captura.sh).
+rsync -az --delete dist-captura/ "$HOST:$CAPTURA/app/"
 
 echo "› reiniciando"
 ssh "$HOST" "chown -R root:marcorossi-web $DEST && chmod -R u=rwX,g=rX,o=rX $DEST \
   && chown -R root:root $VIGIA && chmod -R u=rwX,go=rX $VIGIA \
+  && chown -R root:root $CAPTURA/app && chmod -R u=rwX,go=rX $CAPTURA/app \
+  && systemctl try-restart marcorossi-captura.service \
   && systemctl restart marcorossi-web && sleep 1 \
   && (systemctl is-enabled --quiet marcorossi-vigia-bot && systemctl restart marcorossi-vigia-bot || true) \
   && curl -fsS http://127.0.0.1:3160/api/health && echo"

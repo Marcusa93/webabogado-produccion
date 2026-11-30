@@ -13,6 +13,7 @@ import { nombreTsr, urlDeVerificacion, type Registro, type Sello } from '@/lib/r
 import { hayDeclaracion, type Declaracion } from '@/lib/declaracion';
 import { AVISO_COPIA, etiquetaFecha, textoUbicacion, urlMapa, type DatosFoto } from '@/lib/datosFoto';
 import type { ChatLeido } from '@/lib/chatWhatsapp';
+import { avisosDeCaptura, type DatosCaptura } from '@/lib/captura';
 
 interface Comunes {
   fecha: Date;
@@ -43,6 +44,21 @@ export interface DatosInforme extends Comunes {
 export interface DatosInformeChat extends Comunes {
   chat: ChatLeido;
 }
+
+/** Captura de una página web hecha por el servidor del estudio (src/lib/captura.ts). */
+export interface DatosInformeWeb extends Comunes {
+  web: {
+    datos: DatosCaptura;
+    sha256: string;
+    huellas: Record<Algoritmo, string>;
+    bytes: number;
+    vista: Uint8Array | null;
+    /** Nombre base de los archivos (sin extensión): el .zip, el PDF y los .tsr. */
+    base: string;
+  };
+}
+
+type Datos = DatosInforme | DatosInformeChat | DatosInformeWeb;
 
 const ZONA = 'America/Argentina/Tucuman';
 const SITIO = 'www.marcorossi.com.ar';
@@ -121,7 +137,8 @@ export function numeroLocal(fecha: Date, sha256: string): string {
 }
 
 /** Nombre base de los archivos que se descargan (sin extensión). */
-export function nombreBase(d: DatosInforme | DatosInformeChat): string {
+export function nombreBase(d: Datos): string {
+  if ('web' in d) return d.web.base;
   if ('chat' in d) {
     const base = d.chat.tipo === 'zip' ? limpiarNombre(d.chat.contenedor.nombre) : 'chat-whatsapp';
     return `Informe-integridad-${base}-${fechaClave(d.fecha)}`;
@@ -131,7 +148,8 @@ export function nombreBase(d: DatosInforme | DatosInformeChat): string {
 }
 
 /** La huella que se sella y que identifica al informe. */
-export function huellaPrincipal(d: DatosInforme | DatosInformeChat): string {
+export function huellaPrincipal(d: Datos): string {
+  if ('web' in d) return d.web.sha256;
   if ('chat' in d) return d.chat.tipo === 'zip' ? d.chat.contenedor.huellas['SHA-256'] : d.chat.huellaConjunto;
   return d.huellas['SHA-256'];
 }
@@ -370,7 +388,7 @@ class Hoja {
   }
 
   /** Fecha del cálculo y los sellos de tiempo de terceros, si hay. */
-  fecha(fecha: Date, sellos: Sello[], pedido: boolean | undefined, queSella: string) {
+  fecha(fecha: Date, sellos: Sello[], pedido: boolean | undefined, queSella: string, reloj = 'Hora del dispositivo') {
     this.seccion('Fecha y hora', sellos.length ? 30 : 24);
     sellos.forEach((s, i) => {
       this.lugar(22);
@@ -383,7 +401,7 @@ class Hoja {
       this.y += 1.5;
     });
     if (sellos.length) {
-      this.fila('Hora del dispositivo', fechaLarga(fecha));
+      this.fila(reloj, fechaLarga(fecha));
       const quienes = enumerar(sellos.map((s) => s.servicio));
       this.parrafo(
         `${sellos.length > 1 ? 'Los sellos los emitieron' : 'El sello lo emitió'} ${quienes}, ` +
@@ -740,9 +758,139 @@ export async function generarInformeChat(d: DatosInformeChat): Promise<jsPDF> {
   return h.doc;
 }
 
+// --- Informe de una captura de página web ---------------------------------------------------
+
+export async function generarInformeWeb(d: DatosInformeWeb): Promise<jsPDF> {
+  const { web } = d;
+  const x = web.datos;
+  const sha256 = web.sha256;
+  const numero = numeroDe(d, sha256);
+  const base = nombreBase(d);
+  const sellos = sellosDe(d);
+  const nombreZip = `${base}.zip`;
+  const h = await nuevaHoja(numero, { titulo: 'Informe de captura de página web', asunto: x.final || x.pedido });
+  const doc = h.doc;
+
+  h.titulo(
+    'Informe de captura de página web',
+    'El servidor del Estudio Marco Rossi abrió la dirección indicada con un navegador automático, sin iniciar sesión, ' +
+      'y guardó lo que recibió en un paquete .zip. La huella de ese paquete es la que se selló y registró.',
+  );
+  h.verificacionOnline(d.registro, true);
+
+  h.seccion('Página capturada', 40);
+  h.fila('Dirección pedida', x.pedido);
+  if (x.final && x.final !== x.pedido) h.fila('Dirección final', x.final);
+  if (x.redirecciones.length) h.fila('Pasó por', x.redirecciones.join(' > '));
+  h.fila('Título de la página', x.titulo || '(sin título)');
+  h.fila('Respuesta', `${x.respuesta.estado}${x.respuesta.texto ? ` ${x.respuesta.texto}` : ''}${x.respuesta.estado < 400 ? ' (la página cargó)' : ' (error)'}`);
+  if (x.respuesta.ip) h.fila('Servidor de la página', `IP ${x.respuesta.ip}${x.respuesta.puerto ? `, puerto ${x.respuesta.puerto}` : ''}`);
+  if (x.tls) {
+    const vence = x.tls.hasta ? `, válido hasta ${fechaLarga(new Date(x.tls.hasta)).replace(/ a las .*/, '')}` : '';
+    h.fila('Certificado de seguridad', `${x.tls.sujeto ?? '—'}, emitido por ${x.tls.emisor ?? '—'}${vence} (${x.tls.protocolo ?? 'TLS'})`);
+  } else {
+    h.fila('Certificado de seguridad', 'La página no usa conexión segura (http).');
+  }
+  h.fila('Captura', `del ${fechaLarga(new Date(x.inicio))} al ${fechaLarga(new Date(x.fin)).replace(/^.* a las /, '')} (hora de Argentina, reloj del servidor)`);
+  const avisos = avisosDeCaptura(x);
+  if (avisos.length) {
+    h.y += 1;
+    for (const a of avisos) h.parrafo(`• ${a}`, { tamano: 9, despues: 0.8 });
+  }
+
+  h.seccion('Cómo se hizo', 46);
+  h.fila('Navegador', `${x.navegador.nombre}, versión ${x.navegador.version}`);
+  h.fila('Se presentó como', x.navegador.userAgent);
+  h.fila('Ventana', `${x.navegador.ventana} píxeles · idioma ${x.navegador.idioma} · zona ${x.navegador.zonaHoraria}`);
+  h.fila('Sesión', 'Sin iniciar sesión en ningún sitio y sin cookies previas.');
+  h.fila('Desde', `${x.salida.descripcion}, IP ${x.salida.ip}`);
+  h.fila('Conexiones', `${miles(x.solicitudes)} pedidos de la página, registrados en red.har`);
+
+  if (web.vista) {
+    const props = doc.getImageProperties(web.vista);
+    const ancho = UTIL;
+    // Si en esta hoja quedan al menos 90 mm, la imagen ocupa lo que queda; si no, va a la siguiente.
+    const disponible = ABAJO - h.y - 26;
+    const alto = Math.min((props.height * ancho) / props.width, disponible >= 90 ? disponible : 150);
+    const anchoReal = (props.width * alto) / props.height;
+    h.seccion('Cómo se veía', alto + 8);
+    const xImg = MARGEN + (UTIL - Math.min(ancho, anchoReal)) / 2;
+    const anchoImg = Math.min(ancho, anchoReal);
+    doc.addImage(web.vista, 'JPEG', xImg, h.y, anchoImg, alto, 'vista', 'MEDIUM');
+    doc.setDrawColor(210, 216, 224).setLineWidth(0.3);
+    doc.rect(xImg, h.y, anchoImg, alto);
+    h.y += alto + 2;
+    h.parrafo(
+      'Principio de la página. La página completa está en captura.png, dentro del paquete, junto con su código y sus conexiones.',
+      { tamano: 8.5, color: GRIS },
+    );
+  }
+
+  h.declaracion(d.declaracion);
+  h.fecha(new Date(x.fin), sellos, true, 'la huella SHA-256 del paquete .zip', 'Hora del servidor');
+
+  h.seccion('Contenido del paquete', 30);
+  h.parrafo(`${nombreZip} · ${tamano(web.bytes)}. Además de estos archivos trae datos.json (todo lo de este informe, en datos) y LEEME.txt.`, {
+    tamano: 9,
+    color: GRIS,
+    despues: 2.5,
+  });
+  const descripcion: Record<string, string> = {
+    'captura.png': 'La página completa, como imagen',
+    'vista.jpg': 'El principio de la página',
+    'pagina.html': 'El código de la página ya cargada',
+    'pagina.mhtml': 'La página con imágenes y estilos (se abre en Chrome o Edge)',
+    'red.har': 'Las conexiones que hizo la página',
+  };
+  x.archivos.forEach((a) => {
+    doc.setFont('helvetica', 'normal').setFontSize(8.5);
+    const alto = interlinea(8.5) + interlinea(8) + 2.5;
+    h.lugar(alto);
+    doc.setTextColor(...NAVY).text(latino(`${a.nombre} · ${descripcion[a.nombre] ?? ''}`), MARGEN, h.y + interlinea(8.5) * 0.75);
+    doc.setFontSize(8).setTextColor(...GRIS).text(tamano(a.bytes, false), ANCHO - MARGEN, h.y + interlinea(8.5) * 0.75, { align: 'right' });
+    doc.setFont('courier', 'normal').setFontSize(8).setTextColor(...NAVY);
+    doc.text(a.sha256, MARGEN + 4, h.y + interlinea(8.5) + interlinea(8) * 0.75);
+    h.y += alto;
+    doc.setDrawColor(228, 232, 238).setLineWidth(0.2).line(MARGEN, h.y - 1, ANCHO - MARGEN, h.y - 1);
+  });
+  h.y += 2;
+
+  h.seccion('Huellas del paquete .zip', 22);
+  h.huellas(web.huellas);
+
+  h.seccion('Cómo verificarlo', 62);
+  h.parrafo(
+    `Si el paquete ${nombreZip} da la misma huella que este informe, es idéntico bit a bit, con todo lo que contiene. ` +
+      'Cada archivo de adentro se puede comparar con las huellas del punto anterior.',
+    { despues: 3 },
+  );
+  h.caja([`certutil -hashfile "${nombreZip}" SHA256`], { etiqueta: 'En Windows (símbolo del sistema)', tamano: 8.5 });
+  h.caja([`shasum -a 256 "${nombreZip}"`], { etiqueta: 'En Mac o Linux (terminal)', tamano: 8.5 });
+  h.parrafo(`O cargando el paquete en ${SITIO}/verificar, que tampoco lo sube a internet.`, { tamano: 9.5 });
+  h.verificarSellos(sellos, sha256, base);
+
+  h.seccion('Alcance', 40);
+  h.parrafo(
+    'Este informe deja constancia de lo que el servidor del estudio recibió al abrir esa dirección, de forma automática ' +
+      'y sin iniciar sesión, ' +
+      (sellos.length ? 'y de que el paquete existía a la hora de los sellos de tiempo. ' : 'en el momento indicado. ') +
+      'El contenido de una página puede variar según quién la mire, desde dónde, con qué dispositivo o si inicia sesión. ' +
+      'No acredita quién publicó el contenido ni que sea verdadero. El estudio no guarda una copia de la captura: la ' +
+      'prueba es el paquete .zip. No reemplaza un acta notarial de constatación ni una pericia informática, que son las ' +
+      'que dan más fuerza a una prueba digital en un juicio. Fue generado con una herramienta gratuita y no constituye ' +
+      'asesoramiento legal.',
+    { tamano: 9.5 },
+  );
+
+  h.llamado(numero);
+  h.anexoSellos(sellos, base);
+  h.pies();
+  return h.doc;
+}
+
 /** Arma el PDF y lo descarga. Devuelve el nombre base (sin extensión), para los .tsr. */
-export async function descargarInforme(d: DatosInforme | DatosInformeChat): Promise<string> {
-  const doc = 'chat' in d ? await generarInformeChat(d) : await generarInforme(d);
+export async function descargarInforme(d: Datos): Promise<string> {
+  const doc = 'web' in d ? await generarInformeWeb(d) : 'chat' in d ? await generarInformeChat(d) : await generarInforme(d);
   const base = nombreBase(d);
   doc.save(`${base}.pdf`);
   return base;

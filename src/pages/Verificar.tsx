@@ -30,6 +30,7 @@ const TIPOS: Record<TipoInforme, string> = {
   archivo: 'Archivo',
   texto: 'Texto',
   chat: 'Chat de WhatsApp exportado',
+  web: 'Captura de una página web (paquete .zip)',
 };
 
 type Estado =
@@ -77,7 +78,7 @@ function Comparar({ informe }: { informe: InformeRegistrado }) {
         <label className="flex flex-col items-center justify-center gap-2 w-full min-h-[7rem] px-4 py-5 border-2 border-dashed border-foreground/15 hover:border-accent rounded-2xl cursor-pointer text-center transition-colors">
           <Upload className="w-7 h-7 text-foreground/30" aria-hidden="true" />
           <span className="text-xs text-foreground/60 font-bold uppercase tracking-widest">
-            {informe.tipo === 'chat' ? 'Cargá el .zip del chat' : 'Cargá el archivo'}
+            {informe.tipo === 'chat' ? 'Cargá el .zip del chat' : informe.tipo === 'web' ? 'Cargá el .zip de la captura' : 'Cargá el archivo'}
           </span>
           <span className="text-[11px] text-foreground/45">Se compara en tu dispositivo: no se sube a internet</span>
           <input

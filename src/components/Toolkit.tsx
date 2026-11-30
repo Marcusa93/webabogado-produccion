@@ -23,8 +23,8 @@ import {
 
 // /herramientas: una sola herramienta, «Sellá tu prueba» (foto, archivo, texto o
 // chat de WhatsApp, con informe PDF, sellos de tiempo y registro), y guías
-// rápidas. Se puede abrir directo con #sellar, #sellar-chat, #sellar-archivo,
-// #sellar-texto o #sellar-foto (para links de redes, QR y la guía en PDF).
+// rápidas. Se puede abrir directo con #sellar, #sellar-chat, #sellar-web,
+// #sellar-archivo, #sellar-texto o #sellar-foto (para links de redes, QR y la guía en PDF).
 
 type Guia = {
     id: string;
@@ -80,7 +80,7 @@ const guias: Guia[] = [
 /** Guía con capturas para mandar a clientes y colegas (public/, se rearma desde entregables/guia-informe). */
 const GUIA_PDF = '/guia-sella-tu-prueba.pdf';
 
-const HASH_SELLAR = /^#sellar(?:-(foto|chat|archivo|texto))?$/;
+const HASH_SELLAR = /^#sellar(?:-(foto|chat|web|archivo|texto))?$/;
 
 /** Tarjeta principal: la herramienta, con un botón por cada cosa que se puede sellar. */
 const SellarCard = ({ onAbrir }: { onAbrir: (modo: Modo) => void }) => (
@@ -140,7 +140,7 @@ const SellarCard = ({ onAbrir }: { onAbrir: (modo: Modo) => void }) => (
                             key={m.id}
                             type="button"
                             onClick={() => onAbrir(m.id)}
-                            className="group text-left p-4 rounded-2xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 hover:border-emerald-400/50 transition-colors"
+                            className="group text-left p-4 rounded-2xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 hover:border-emerald-400/50 transition-colors last:col-span-2"
                         >
                             <m.icono size={20} className="text-emerald-300 mb-3" aria-hidden="true" />
                             <span className="block font-black text-sm md:text-base leading-tight">{m.titulo}</span>
@@ -266,7 +266,7 @@ export default function Toolkit() {
                                                     Sellá tu prueba
                                                 </DialogTitle>
                                                 <DialogDescription className="text-foreground/40 text-xl font-medium italic">
-                                                    Todo se calcula en tu dispositivo y sale un informe de integridad en PDF.
+                                                    Sale un informe de integridad en PDF, con sello de tiempo y verificable con QR.
                                                 </DialogDescription>
                                             </DialogHeader>
                                         </div>

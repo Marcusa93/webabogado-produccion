@@ -17,100 +17,35 @@
 //
 // ENV: MR_SYSTEM_INGEST_URL / MR_SYSTEM_INGEST_SECRET (los mismos del formulario).
 
-import { randomBytes } from 'node:crypto';
 import { HUELLA, sellar, verificarSello, type Sello } from '../server/sellos';
+import { NUMERO, ipDe, limitador, registrarInforme, registro, type TipoInforme } from '../server/registroInformes';
 
-const NUMERO = /^MR-\d{8}-[0-9A-Z]{8}$/;
-const TIPOS = new Set(['archivo', 'texto', 'chat']);
-const ZONA = 'America/Argentina/Tucuman';
-const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'; // sin I, L, O ni U: no se confunden al copiarlo
+// Del navegador llegan huellas de archivos, textos y chats; «web» la arma /api/captura.
+const TIPOS = new Set<TipoInforme>(['archivo', 'texto', 'chat']);
 
 // Límites por IP: 20 informes sellados por hora (y 300 en total, para que nadie
 // use el servidor como sellador gratuito masivo) y 120 consultas por hora.
-const HORA_MS = 3_600_000;
-const limites = {
-  sellar: { porIp: 20, total: 300, ips: new Map<string, number[]>(), todos: [] as number[] },
-  consultar: { porIp: 120, total: 5_000, ips: new Map<string, number[]>(), todos: [] as number[] },
-};
-
-function superaLimite(tipo: keyof typeof limites, ip: string): boolean {
-  const l = limites[tipo];
-  const desde = Date.now() - HORA_MS;
-  l.todos = l.todos.filter((t) => t > desde);
-  const propios = (l.ips.get(ip) || []).filter((t) => t > desde);
-  if (propios.length >= l.porIp || l.todos.length >= l.total) {
-    l.ips.set(ip, propios);
-    return true;
-  }
-  propios.push(Date.now());
-  l.todos.push(Date.now());
-  l.ips.set(ip, propios);
-  if (l.ips.size > 5_000) l.ips.clear();
-  return false;
-}
-
-function ipDe(req: any): string {
-  const xff = req.headers?.['x-forwarded-for'];
-  const valor = Array.isArray(xff) ? xff[0] : xff;
-  if (typeof valor === 'string' && valor) return valor.split(',')[0]!.trim();
-  return req.headers?.['x-real-ip'] || req.socket?.remoteAddress || 'desconocida';
-}
-
-function nuevoNumero(): string {
-  const fecha = new Date().toLocaleDateString('en-CA', { timeZone: ZONA }).replace(/-/g, '');
-  const azar = Array.from(randomBytes(8), (b) => CROCKFORD[b % 32]).join('');
-  return `MR-${fecha}-${azar}`;
-}
-
-/** Llama al registro de MR System (ingesta-web). */
-async function registro(cuerpo: Record<string, unknown>): Promise<{ status: number; datos: any }> {
-  const url = process.env.MR_SYSTEM_INGEST_URL?.trim();
-  const secreto = process.env.MR_SYSTEM_INGEST_SECRET?.trim();
-  if (!url || !secreto) return { status: 503, datos: null };
-  const ctrl = new AbortController();
-  const reloj = setTimeout(() => ctrl.abort(), 10_000);
-  try {
-    const r = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-ingesta-secret': secreto },
-      body: JSON.stringify(cuerpo),
-      signal: ctrl.signal,
-    });
-    return { status: r.status, datos: await r.json().catch(() => null) };
-  } catch {
-    return { status: 502, datos: null };
-  } finally {
-    clearTimeout(reloj);
-  }
-}
+const limites = { sellar: limitador(20, 300), consultar: limitador(120, 5_000) };
+const superaLimite = (tipo: keyof typeof limites, ip: string) => limites[tipo](ip);
 
 async function crear(req: any, res: any) {
   const sha256 = String(req.body?.sha256 ?? '').toLowerCase();
   const tipo = String(req.body?.tipo ?? '');
-  if (!HUELLA.test(sha256) || !TIPOS.has(tipo)) return res.status(400).json({ ok: false, error: 'Datos inválidos' });
+  if (!HUELLA.test(sha256) || !TIPOS.has(tipo as TipoInforme)) return res.status(400).json({ ok: false, error: 'Datos inválidos' });
   if (superaLimite('sellar', ipDe(req))) {
     return res.status(429).json({ ok: false, error: 'Demasiados informes seguidos. Probá en un rato.' });
   }
 
   const inicio = Date.now();
   const { sellos, fallas } = await sellar(sha256);
-
-  let numero = '';
-  let registrado = false;
-  for (let intento = 0; intento < 3 && !registrado; intento++) {
-    numero = nuevoNumero();
-    const r = await registro({ tipo: 'informe_registrar', numero, sha256, tipo_informe: tipo, sellos });
-    if (r.status === 409) continue; // número repetido: se arma otro
-    registrado = r.status === 200 && r.datos?.ok === true;
-    break;
-  }
+  const { numero, registrado } = await registrarInforme(sha256, tipo as TipoInforme, sellos);
 
   console.log(
     `[informe] ${tipo} ${sellos.map((s) => s.servicio).join('+') || 'sin sellos'}` +
       ` ${registrado ? 'registrado' : 'SIN REGISTRO'} ${Date.now() - inicio}ms` +
       (fallas.length ? ` (fallas: ${fallas.join('; ')})` : ''),
   );
-  return res.status(200).json({ ok: true, numero: registrado ? numero : null, registrado, sellos });
+  return res.status(200).json({ ok: true, numero, registrado, sellos });
 }
 
 async function consultar(req: any, res: any) {

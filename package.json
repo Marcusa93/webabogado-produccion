@@ -8,11 +8,12 @@
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json && tsc --noEmit --skipLibCheck --strict --module esnext --moduleResolution bundler --target es2022 --types node server/index.ts vigia/index.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json && tsc --noEmit --skipLibCheck --strict --module esnext --moduleResolution bundler --target es2022 --types node server/index.ts vigia/index.ts captura/index.ts",
     "preview": "vite preview",
     "build:server": "esbuild server/index.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist-server/server.mjs --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
     "start:server": "node dist-server/server.mjs",
     "deploy:vps": "bash scripts/deploy-vps.sh",
+    "build:captura": "esbuild captura/index.ts --bundle --platform=node --format=esm --target=node22 --external:playwright-core --outfile=dist-captura/captura.mjs",
     "build:vigia": "esbuild vigia/index.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist-vigia/vigia.mjs && node scripts/preparar-vigia.mjs"
   },
   "dependencies": {
@@ -50,6 +51,7 @@
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.20",
     "globals": "^15.15.0",
+    "playwright-core": "1.65.1",
     "postcss": "^8.5.6",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.8.3",

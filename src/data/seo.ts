@@ -28,7 +28,7 @@ export const pagesMeta = {
     path: '/herramientas',
     title: 'Herramientas para clientes — Estudio Dr. Marco Rossi',
     description:
-      'Sellá tu prueba gratis: fotos, capturas, chats de WhatsApp y archivos con huella digital (hash SHA-256), dos sellos de tiempo e informe PDF verificable con QR. Más guías de evidencia, contratos y estafas.',
+      'Sellá tu prueba gratis: fotos, chats de WhatsApp, páginas web y archivos con huella digital (hash SHA-256), dos sellos de tiempo e informe PDF verificable con QR. Más guías de evidencia, contratos y estafas.',
   },
   sobreMi: {
     path: '/sobre-mi',

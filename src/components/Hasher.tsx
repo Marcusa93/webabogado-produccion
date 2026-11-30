@@ -19,6 +19,7 @@ import GuiaOriginal from './GuiaOriginal';
 import { MODOS, type Modo } from '@/lib/modosSellar';
 import DatosFotoPanel from './DatosFotoPanel';
 import InformeChat from './InformeChat';
+import CapturaWeb from './CapturaWeb';
 
 // «Sellá tu prueba» (/herramientas): la persona elige qué quiere sellar (foto,
 // archivo, texto o chat de WhatsApp) y sale un informe PDF de integridad. Todo
@@ -212,7 +213,7 @@ export default function Hasher({ modoInicial = 'foto' }: { modoInicial?: Modo })
       {/* ¿Qué querés sellar? */}
       <div className="space-y-3">
         <p className={ROTULO}>¿Qué querés sellar?</p>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3" role="radiogroup" aria-label="Qué querés sellar">
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3" role="radiogroup" aria-label="Qué querés sellar">
           {MODOS.map(({ id, icono: Icono, titulo, detalle }) => {
             const activo = modo === id;
             return (
@@ -222,7 +223,7 @@ export default function Hasher({ modoInicial = 'foto' }: { modoInicial?: Modo })
                 role="radio"
                 aria-checked={activo}
                 onClick={() => elegirModo(id)}
-                className={`text-left p-4 rounded-2xl border-2 transition-all ${
+                className={`text-left p-4 rounded-2xl border-2 transition-all last:col-span-2 lg:last:col-span-1 ${
                   activo ? 'border-accent bg-accent/10' : 'border-foreground/10 hover:border-foreground/25 bg-foreground/[0.03]'
                 }`}
               >
@@ -236,6 +237,7 @@ export default function Hasher({ modoInicial = 'foto' }: { modoInicial?: Modo })
       </div>
 
       {modo === 'chat' && <InformeChat />}
+      {modo === 'web' && <CapturaWeb />}
 
       {modo === 'texto' && (
         <div className="space-y-4">
@@ -377,7 +379,7 @@ export default function Hasher({ modoInicial = 'foto' }: { modoInicial?: Modo })
         </div>
       )}
 
-      {modo !== 'chat' && (
+      {modo !== 'chat' && modo !== 'web' && (
         <>
           <div className="space-y-3">
             <SelloOpcion activo={conSello} onChange={setConSello} />

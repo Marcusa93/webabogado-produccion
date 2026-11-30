@@ -24,7 +24,7 @@ export interface Registro {
   sellos: Sello[];
 }
 
-export type TipoInforme = 'archivo' | 'texto' | 'chat';
+export type TipoInforme = 'archivo' | 'texto' | 'chat' | 'web';
 
 export const URL_VERIFICAR = 'https://www.marcorossi.com.ar/verificar';
 export const urlDeVerificacion = (numero: string) => `${URL_VERIFICAR}?n=${encodeURIComponent(numero)}`;

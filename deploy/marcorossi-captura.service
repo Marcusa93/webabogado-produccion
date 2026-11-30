@@ -1,0 +1,59 @@
+# Captura de páginas web para «Sellá tu prueba» (código en captura/index.ts).
+# Chromium sin interfaz, aislado: usuario propio y efímero, sin acceso a la
+# propia VPS ni a redes internas (solo internet pública y el DNS local), con
+# memoria y CPU acotadas. Arranca solo cuando el sitio le pide una captura.
+#   /etc/systemd/system/marcorossi-captura.service  (lo instala scripts/instalar-captura.sh)
+[Unit]
+Description=Captura de páginas web para «Sellá tu prueba» (Chromium aislado)
+Requires=marcorossi-captura.socket
+After=network-online.target marcorossi-captura.socket
+
+[Service]
+Type=simple
+DynamicUser=yes
+WorkingDirectory=/opt/marcorossi-captura
+Environment=NODE_ENV=production
+Environment=PLAYWRIGHT_BROWSERS_PATH=/opt/marcorossi-captura/browsers
+Environment=HOME=/var/cache/marcorossi-captura
+Environment=CAPTURA_IP_SALIDA=2.25.185.242
+Environment=CAPTURA_IPS_PROPIAS=2.25.185.242/32,2a02:4780:75:d4b2::/64
+CacheDirectory=marcorossi-captura
+ExecStart=/opt/node22/bin/node /opt/marcorossi-captura/app/captura.mjs
+Restart=on-failure
+RestartSec=5
+
+# Red: solo internet pública. Nada de la propia VPS (ni por 127.0.0.1 ni por su IP
+# pública), ni redes privadas, ni la dirección de metadatos. El DNS local sí.
+IPAddressAllow=127.0.0.53/32
+IPAddressDeny=localhost link-local multicast 0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 172.16.0.0/12 192.168.0.0/16 198.18.0.0/15 fc00::/7 2.25.185.242/32 2a02:4780:75:d4b2::/64
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+
+# Recursos: una captura por vez, sin ahogar al resto de la VPS.
+Nice=10
+CPUQuota=150%
+CPUWeight=40
+IOWeight=40
+MemoryHigh=900M
+MemoryMax=1400M
+TasksMax=300
+
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

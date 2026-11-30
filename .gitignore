@@ -22,6 +22,7 @@ dist/
 dist-ssr/
 dist-server/
 dist-vigia/
+dist-captura/
 build/
 .next/
 out/

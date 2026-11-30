@@ -1,0 +1,16 @@
+# Socket del servicio de captura de páginas web («Sellá tu prueba», modo «Página web»).
+# Lo abre systemd y solo lo puede usar el sitio (grupo marcorossi-web). El
+# servicio no escucha en ninguna IP: así su filtro de red (IPAddressDeny) puede
+# cortarle todo acceso a la propia VPS sin cortar este canal.
+#   /etc/systemd/system/marcorossi-captura.socket  (lo instala scripts/instalar-captura.sh)
+[Unit]
+Description=Socket de la captura de páginas web de marcorossi.com.ar
+
+[Socket]
+ListenStream=/run/marcorossi-captura.sock
+SocketUser=root
+SocketGroup=marcorossi-web
+SocketMode=0660
+
+[Install]
+WantedBy=sockets.target
