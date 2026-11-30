@@ -17,6 +17,7 @@ import contact from '../api/contact';
 import cronTelegramReminders from '../api/cron-telegram-reminders';
 import cspReport from '../api/csp-report';
 import { readFileSync } from 'node:fs';
+import { apiNotas, paginaNotas, sitemapNotas } from './notas';
 
 type Handler = (req: any, res: any) => unknown;
 interface Ruta { handler: Handler; bodyCrudo?: boolean }
@@ -96,6 +97,25 @@ const servidor = createServer(async (req, res) => {
   const ruta = url.pathname.replace(/\/+$/, '') || '/';
 
   if (ruta === '/api/health') return responderJson(res, 200, { ok: true, vigia: segundosDesdeVigia() });
+
+  // Notas de MR System, armadas al vuelo (server/notas.ts). Caddy manda acá /notas* y /sitemap-notas.xml.
+  if (req.method === 'GET' || req.method === 'HEAD') {
+    const soloCabeceras = req.method === 'HEAD';
+    const esNotas = ruta === '/notas' || ruta.startsWith('/notas/') || ruta === '/api/notas' || ruta === '/sitemap-notas.xml';
+    if (esNotas) {
+      const inicio = Date.now();
+      res.on('finish', () => console.log(`${req.method} ${ruta} ${res.statusCode} ${Date.now() - inicio}ms`));
+      try {
+        if (ruta === '/api/notas') return await apiNotas(res, url.searchParams.get('slug'));
+        if (ruta === '/sitemap-notas.xml') return await sitemapNotas(res, soloCabeceras);
+        return await paginaNotas(res, ruta, soloCabeceras);
+      } catch (e) {
+        console.error(`[server] ${ruta}:`, e);
+        if (!res.headersSent) return responderJson(res, 500, { ok: false, error: 'Internal Server Error' });
+        return;
+      }
+    }
+  }
 
   const destino = RUTAS[ruta];
   if (!destino) return responderJson(res, 404, { ok: false, error: 'Not Found' });

@@ -33,7 +33,8 @@ npm run build:vigia
 
 echo "› subiendo a $HOST"
 rsync -az --delete dist/ "$HOST:$DEST/static/"
-rsync -az dist-server/server.mjs "$HOST:$DEST/server/server.mjs"
+# server.mjs y ssr/ (el React que arma las notas al vuelo)
+rsync -az --delete dist-server/ "$HOST:$DEST/server/"
 # El manifiesto va justo después de los archivos: el vigía compara contra él.
 ssh "$HOST" "mkdir -p $VIGIA"
 rsync -az dist-vigia/ "$HOST:$VIGIA/"

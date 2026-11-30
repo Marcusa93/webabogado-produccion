@@ -10,6 +10,9 @@ import Privacidad from "./pages/Privacidad";
 import AreaPage from "./pages/AreaPage";
 import Guias from "./pages/Guias";
 import GuiaPage from "./pages/GuiaPage";
+import Notas from "./pages/Notas";
+import NotaPage from "./pages/NotaPage";
+import { DatosInicialesProvider, type DatosIniciales } from "./lib/datosIniciales";
 import NotFound from "./pages/NotFound";
 
 // Entrada del pre-render: vite-plugins/seoPrerender.ts la compila para Node al
@@ -27,13 +30,19 @@ const pages: Pages = {
   area: AreaPage,
   guias: Guias,
   guia: GuiaPage,
+  notas: Notas,
+  nota: NotaPage,
   notFound: NotFound,
 };
 
-export function render(url: string): string {
+// `datos`: lo que la página necesita y no está en el código (las notas de MR
+// System). El servidor (server/notas.ts) llama a render en cada pedido de /notas.
+export function render(url: string, datos: DatosIniciales = {}): string {
   return renderToString(
     <StaticRouter location={url}>
-      <App pages={pages} />
+      <DatosInicialesProvider datos={datos}>
+        <App pages={pages} />
+      </DatosInicialesProvider>
     </StaticRouter>,
   );
 }

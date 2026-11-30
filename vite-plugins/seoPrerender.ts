@@ -158,6 +158,9 @@ type Render = (url: string) => string;
 // Compila src/entry-server.tsx para Node con la misma configuración que el
 // cliente (alias, env, base) para que las URLs de assets y los textos coincidan,
 // y lo importa. Queda en node_modules/.seo-prerender y se borra al terminar.
+// Una copia va a dist-server/ssr/: el servidor de la VPS la usa para armar al
+// vuelo las páginas que no salen del build (las notas de MR System). Por eso
+// lleva todo adentro (noExternal): en la VPS no hay node_modules.
 async function loadRenderer(config: ResolvedConfig): Promise<{ render: Render; dispose: () => void }> {
   const ssrOutDir = path.join(config.root, 'node_modules', '.seo-prerender');
   await build({
@@ -169,6 +172,7 @@ async function loadRenderer(config: ResolvedConfig): Promise<{ render: Render; d
     logLevel: 'warn',
     plugins: [react()],
     resolve: { alias: { '@': path.join(config.root, 'src') } },
+    ssr: { noExternal: true, target: 'node' },
     build: {
       ssr: 'src/entry-server.tsx',
       outDir: ssrOutDir,
@@ -186,7 +190,13 @@ async function loadRenderer(config: ResolvedConfig): Promise<{ render: Render; d
   const mod = (await import(`${entry}?t=${Date.now()}`)) as { render: Render };
   return {
     render: mod.render,
-    dispose: () => fs.rmSync(ssrOutDir, { recursive: true, force: true }),
+    dispose: () => {
+      const destino = path.join(config.root, 'dist-server', 'ssr');
+      fs.rmSync(destino, { recursive: true, force: true });
+      fs.mkdirSync(path.dirname(destino), { recursive: true });
+      fs.cpSync(ssrOutDir, destino, { recursive: true });
+      fs.rmSync(ssrOutDir, { recursive: true, force: true });
+    },
   };
 }
 
@@ -273,6 +283,9 @@ export function seoPrerender(): Plugin {
       } finally {
         dispose();
       }
+      // Después de dispose (que reemplaza dist-server/ssr): plantilla limpia, sin el
+      // contenido de la home, para las páginas que el servidor arma al vuelo.
+      fs.writeFileSync(path.join(resolvedConfig.root, 'dist-server', 'ssr', 'plantilla.html'), template);
     },
   };
 }

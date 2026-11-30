@@ -12,6 +12,7 @@ import "./index.css";
 // llegan ahí en la mayoría de los casos. Lazy-loadearla solo agregaría
 // flicker innecesario en la home.
 import Index from "./pages/Index";
+import { DatosInicialesProvider, leerDatosIniciales } from "./lib/datosIniciales";
 
 type LazyPageKey = Exclude<PageKey, "index">;
 
@@ -26,6 +27,8 @@ const loaders: Record<LazyPageKey, () => Promise<{ default: ComponentType }>> = 
   area: () => import("./pages/AreaPage"),
   guias: () => import("./pages/Guias"),
   guia: () => import("./pages/GuiaPage"),
+  notas: () => import("./pages/Notas"),
+  nota: () => import("./pages/NotaPage"),
   notFound: () => import("./pages/NotFound"),
 };
 
@@ -34,9 +37,14 @@ for (const page of Object.keys(loaders) as LazyPageKey[]) {
   lazyPages[page] = lazy(loaders[page]);
 }
 
+// Lo que el servidor ya buscó para esta página (hoy, las notas de MR System).
+const datosIniciales = leerDatosIniciales();
+
 const app = (preloaded: Partial<Pages> = {}) => (
   <BrowserRouter>
-    <App pages={{ index: Index, ...lazyPages, ...preloaded }} />
+    <DatosInicialesProvider datos={datosIniciales}>
+      <App pages={{ index: Index, ...lazyPages, ...preloaded }} />
+    </DatosInicialesProvider>
   </BrowserRouter>
 );
 

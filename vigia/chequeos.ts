@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync, statfsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { connect } from 'node:tls';
 import { spawnSync } from 'node:child_process';
-import { API_LOCAL, DIR_ESTATICO, DIR_VIGIA, SERVIDOR_MJS, SITIO, UNIDADES, fechaCorta, pedir } from './base';
+import { API_LOCAL, DIR_ESTATICO, DIR_SERVIDOR, DIR_VIGIA, SITIO, UNIDADES, fechaCorta, pedir } from './base';
 
 export interface Resultado {
   ok: boolean;
@@ -105,7 +105,7 @@ export function revisarIntegridad(): Resultado & { cambios: string[] } {
   const esperado = manifiesto.archivos;
   const actual: Record<string, string> = {};
   for (const ruta of archivos(DIR_ESTATICO)) actual[`static/${relative(DIR_ESTATICO, ruta)}`] = sha256(ruta);
-  if (existsSync(SERVIDOR_MJS)) actual['server/server.mjs'] = sha256(SERVIDOR_MJS);
+  if (existsSync(DIR_SERVIDOR)) for (const ruta of archivos(DIR_SERVIDOR)) actual[`server/${relative(DIR_SERVIDOR, ruta)}`] = sha256(ruta);
 
   const cambios: string[] = [];
   for (const [ruta, hash] of Object.entries(actual)) {

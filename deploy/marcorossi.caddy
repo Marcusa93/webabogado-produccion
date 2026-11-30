@@ -71,6 +71,12 @@
 		-Server
 	}
 
+	# Notas de MR System: las arma el servidor al vuelo (server/notas.ts), no salen del build.
+	@notas path /notas /notas/* /sitemap-notas.xml
+	handle @notas {
+		reverse_proxy 127.0.0.1:3160
+	}
+
 	handle /api/* {
 		request_body {
 			max_size 1MB

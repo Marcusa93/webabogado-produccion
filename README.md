@@ -38,6 +38,14 @@ El sitio corre en la VPS del estudio (Hostinger):
 - **Rutas nuevas**: agregarlas en `src/App.tsx`, en `vite-plugins/seoPrerender.ts` (para que tengan su `index.html`) y en el `@html` de Caddy. Lo que no tiene `index.html` responde 404 con `404.html`.
 - **Datos de la oficina** (dirección, horarios): [src/data/estudio.ts](src/data/estudio.ts); el JSON-LD de la home en `index.html` se actualiza a mano.
 
+## 📰 Notas (desde MR System)
+
+`/notas` y `/notas/:slug` muestran las notas que redacta MR System y Marco aprueba por Telegram (endpoint público `web-notas-publicas`). Se publican en el momento: **no salen del build**.
+
+- [server/notas.ts](server/notas.ts) las pide a MR System (caché de 1 min; si MR System no responde, sirve la última copia hasta 1 h) y las renderiza con el mismo React del sitio: `dist-server/ssr/entry-server.mjs` + `plantilla.html`, que genera [vite-plugins/seoPrerender.ts](vite-plugins/seoPrerender.ts). Los datos viajan en `<script type="application/json" id="datos-iniciales">` para que el navegador hidrate sin volver a pedirlos.
+- También sirve `/api/notas` (navegación dentro del sitio) y `/sitemap-notas.xml` (anunciado en `robots.txt`). Caddy manda `/notas*` y ese sitemap al servidor.
+- Nada se escribe en disco: el vigía compara `static/` y `server/` contra el manifiesto del deploy.
+
 ## 🛡️ Vigía (monitoreo por Telegram)
 
 Código en [vigia/](vigia/). Corre en la VPS y escribe al chat del estudio con el bot del sitio (@Estudio_Rossi_Bot). Se publica con `npm run deploy:vps`.

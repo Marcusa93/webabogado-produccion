@@ -26,7 +26,8 @@ const sha256 = (ruta) => createHash('sha256').update(readFileSync(ruta)).digest(
 const dist = join(raiz, 'dist');
 const manifiesto = { generado: Date.now(), archivos: {} };
 for (const ruta of archivos(dist)) manifiesto.archivos[`static/${relative(dist, ruta)}`] = sha256(ruta);
-manifiesto.archivos['server/server.mjs'] = sha256(join(raiz, 'dist-server/server.mjs'));
+const distServer = join(raiz, 'dist-server');
+for (const ruta of archivos(distServer)) manifiesto.archivos[`server/${relative(distServer, ruta)}`] = sha256(ruta);
 writeFileSync(join(salida, 'manifiesto.json'), JSON.stringify(manifiesto));
 
 // --- Links externos ---------------------------------------------------------------------------
