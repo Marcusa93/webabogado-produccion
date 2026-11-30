@@ -1,7 +1,8 @@
 import React, { useState, useRef } from 'react';
-import { ShieldAlert, Fingerprint, Search, CheckCircle2, AlertTriangle, ArrowRight, Hash } from 'lucide-react';
+import { ShieldAlert, Fingerprint, Search, CheckCircle2, AlertTriangle, ArrowRight, Hash, MessageCircle } from 'lucide-react';
 import StaggeredTitle from './StaggeredTitle';
 import Hasher from './Hasher';
+import InformeChat from './InformeChat';
 import {
     Dialog,
     DialogContent,
@@ -11,6 +12,22 @@ import {
 } from "@/components/ui/dialog";
 
 const tools = [
+    {
+        id: 'hasher',
+        icon: Hash,
+        title: "Hasheador Online",
+        subtitle: "Integridad de Datos",
+        color: "from-emerald-500 to-teal-600",
+        isHasher: true
+    },
+    {
+        id: 'chat',
+        icon: MessageCircle,
+        title: "Chat de WhatsApp",
+        subtitle: "Informe de Integridad",
+        color: "from-green-500 to-emerald-600",
+        isChat: true
+    },
     {
         id: 'evidence',
         icon: ShieldAlert,
@@ -47,14 +64,6 @@ const tools = [
             { text: "Links Directos: Nunca pongas claves tras un link de SMS. Usá siempre la App oficial.", icon: AlertTriangle }
         ]
     },
-    {
-        id: 'hasher',
-        icon: Hash,
-        title: "Hasheador Online",
-        subtitle: "Integridad de Datos",
-        color: "from-emerald-500 to-teal-600",
-        isHasher: true
-    }
 ];
 
 const ToolCard = ({ tool, onClick }: { tool: any, onClick: () => void }) => {
@@ -97,7 +106,7 @@ const ToolCard = ({ tool, onClick }: { tool: any, onClick: () => void }) => {
                 <p className="text-foreground/40 dark:text-white/40 text-xs md:text-sm font-bold uppercase tracking-widest mb-6 md:mb-8">{tool.subtitle}</p>
 
                 <div className="flex items-center gap-2 text-accent font-black text-[10px] uppercase tracking-[0.2em] group-hover:gap-4 transition-all">
-                    {tool.isHasher ? 'Abrir Herramienta' : 'Ver Instrucciones'} <ArrowRight size={14} />
+                    {tool.isHasher || tool.isChat ? 'Abrir Herramienta' : 'Ver Instrucciones'} <ArrowRight size={14} />
                 </div>
             </div>
         </button>
@@ -131,7 +140,7 @@ export default function Toolkit() {
                     </p>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 md:gap-6">
                     {tools.map((tool) => (
                         <ToolCard
                             key={tool.id}
@@ -143,28 +152,30 @@ export default function Toolkit() {
 
                 {/* Dialog for Tool Content */}
                 <Dialog open={!!activeToolId} onOpenChange={(open) => !open && setActiveToolId(null)}>
-                    <DialogContent className="max-w-5xl w-[95vw] md:w-full max-h-[90vh] overflow-y-auto rounded-[1.5rem] md:rounded-[2rem] border-foreground/10 bg-card/95 backdrop-blur-2xl shadow-2xl p-0">
+                    <DialogContent className="max-w-5xl w-[95vw] md:w-full max-h-[90vh] overflow-y-auto overflow-x-hidden rounded-[1.5rem] md:rounded-[2rem] border-foreground/10 bg-card/95 backdrop-blur-2xl shadow-2xl p-0">
                         <div className="relative">
                             {/* Background Decoration */}
                             <div className={`absolute -right-20 -bottom-20 w-80 h-80 bg-gradient-to-br ${activeTool?.color} opacity-10 blur-[80px] pointer-events-none`} />
 
                             <div className="p-6 md:p-12 relative z-10">
-                                {activeTool?.isHasher ? (
+                                {activeTool?.isHasher || activeTool?.isChat ? (
                                     <div className="space-y-12">
                                         <div className="space-y-4">
                                             <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/10 border border-accent/20`}>
-                                                <span className="text-[10px] font-bold text-accent uppercase tracking-widest">Utilidad Criptográfica de Marco Rossi</span>
+                                                <span className="text-[10px] font-bold text-accent uppercase tracking-widest">{activeTool?.isChat ? 'Prueba digital · Marco Rossi' : 'Utilidad Criptográfica de Marco Rossi'}</span>
                                             </div>
                                             <DialogHeader className="text-left space-y-2">
                                                 <DialogTitle className="text-3xl md:text-5xl font-black text-foreground font-montserrat leading-tight translate-z-0">
-                                                    Hasheador Online
+                                                    {activeTool?.isChat ? 'Informe de chat de WhatsApp' : 'Hasheador Online'}
                                                 </DialogTitle>
                                                 <DialogDescription className="text-foreground/40 text-xl font-medium italic">
-                                                    Privacidad 100% Client-Side
+                                                    {activeTool?.isChat
+                                                        ? 'Tu chat no sale de tu dispositivo'
+                                                        : 'Privacidad 100% Client-Side'}
                                                 </DialogDescription>
                                             </DialogHeader>
                                         </div>
-                                        <Hasher />
+                                        {activeTool?.isChat ? <InformeChat /> : <Hasher />}
                                     </div>
                                 ) : (
                                     <div className="flex flex-col md:flex-row gap-8 md:gap-12 text-left">

@@ -19,7 +19,7 @@ export const pagesMeta = {
     path: '/herramientas',
     title: 'Herramientas para clientes — Estudio Dr. Marco Rossi',
     description:
-      'Kit de herramientas tácticas de uso inmediato: preservación de evidencia digital, check de contratos para influencers, detección de phishing y hasher criptográfico.',
+      'Herramientas gratuitas para preservar prueba digital: informe PDF de integridad (hash) de archivos y de chats de WhatsApp con sello de tiempo, más guías de evidencia, contratos de influencers y phishing.',
   },
   sobreMi: {
     path: '/sobre-mi',

@@ -2,6 +2,8 @@ import React, { useState, useRef } from 'react';
 import { Copy, FileText, FileDown, Upload, ShieldCheck, Loader2, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import { bytesDeTexto, huella, todasLasHuellas, type Algoritmo } from '@/lib/huellas';
+import { pedirSello, type Sello } from '@/lib/sello';
+import { BotonTsr, SelloOpcion } from './SelloOpcion';
 
 type Algorithm = Algoritmo;
 
@@ -15,6 +17,9 @@ export default function Hasher() {
     const [fileHash, setFileHash] = useState('');
     const [isCalculating, setIsCalculating] = useState(false);
     const [generando, setGenerando] = useState<'text' | 'file' | null>(null);
+    const [conSello, setConSello] = useState(true);
+    // Último sello de cada bloque, para ofrecer el .tsr junto al PDF.
+    const [sellos, setSellos] = useState<Partial<Record<'text' | 'file', { sello: Sello; nombre: string }>>>({});
 
     const hashText = async () => {
         if (!text.trim()) {
@@ -93,7 +98,8 @@ export default function Hasher() {
                 todasLasHuellas(datos),
                 import('@/lib/informeIntegridad'),
             ]);
-            await descargarInforme({
+            const sello = conSello ? await pedirSello(huellas['SHA-256']) : null;
+            const base = await descargarInforme({
                 tipo: type === 'text' ? 'texto' : 'archivo',
                 nombre: type === 'file' ? file!.name : undefined,
                 bytes: datos.byteLength,
@@ -102,8 +108,13 @@ export default function Hasher() {
                 texto: type === 'text' ? text : undefined,
                 huellas,
                 fecha: new Date(),
+                sello,
+                selloPedido: conSello,
             });
-            toast.success("Informe PDF descargado.");
+            setSellos((prev) => ({ ...prev, [type]: sello ? { sello, nombre: `${base}.tsr` } : undefined }));
+            if (sello) toast.success("Informe PDF descargado. Guardá también el sello (.tsr).");
+            else if (conSello) toast.warning("Informe descargado, pero sin sello de tiempo: el servicio no respondió. Probá de nuevo en un rato.");
+            else toast.success("Informe PDF descargado.");
         } catch (err) {
             console.error(err);
             toast.error("No pudimos generar el informe. Probá de nuevo.");
@@ -127,7 +138,7 @@ export default function Hasher() {
                             <label className="text-xs font-bold text-foreground/40 uppercase tracking-widest pl-1">Introduce el texto</label>
                             <textarea
                                 value={text}
-                                onChange={(e) => { setText(e.target.value); setTextHash(''); }}
+                                onChange={(e) => { setText(e.target.value); setTextHash(''); setSellos((prev) => ({ ...prev, text: undefined })); }}
                                 placeholder="Pegá o escribí tu texto aquí..."
                                 className="w-full h-32 bg-foreground/5 border border-foreground/10 rounded-2xl p-4 text-foreground focus:ring-2 focus:ring-accent outline-none transition-all resize-none font-mono text-sm"
                             />
@@ -159,7 +170,7 @@ export default function Hasher() {
                             <div className="mt-6 animate-in fade-in slide-in-from-top-2 duration-300">
                                 <div className="flex items-center justify-between mb-2 px-1">
                                     <span className="text-[10px] font-black text-accent uppercase tracking-widest">Resultado Hexadecimal:</span>
-                                    <div className="flex gap-4">
+                                    <div className="flex flex-wrap justify-end gap-x-4 gap-y-1">
                                         <button
                                             onClick={() => copyToClipboard(textHash)}
                                             className="text-foreground/40 hover:text-accent transition-colors flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest"
@@ -173,6 +184,7 @@ export default function Hasher() {
                                         >
                                             {generando === 'text' ? <Loader2 size={12} className="animate-spin" /> : <FileDown size={12} />} Informe PDF
                                         </button>
+                                        {sellos.text && <BotonTsr sello={sellos.text.sello} nombre={sellos.text.nombre} />}
                                     </div>
                                 </div>
                                 <div className="bg-foreground/5 border border-foreground/10 rounded-2xl p-4 break-all font-mono text-sm text-foreground/80 relative">
@@ -214,7 +226,7 @@ export default function Hasher() {
                                 <input
                                     type="file"
                                     className="hidden"
-                                    onChange={(e) => { setFile(e.target.files?.[0] || null); setFileHash(''); }}
+                                    onChange={(e) => { setFile(e.target.files?.[0] || null); setFileHash(''); setSellos((prev) => ({ ...prev, file: undefined })); }}
                                 />
                             </label>
                         </div>
@@ -251,7 +263,7 @@ export default function Hasher() {
                             <div className="mt-6 animate-in fade-in slide-in-from-top-2 duration-300">
                                 <div className="flex items-center justify-between mb-2 px-1">
                                     <span className="text-[10px] font-black text-accent uppercase tracking-widest">Hash del Archivo:</span>
-                                    <div className="flex gap-4">
+                                    <div className="flex flex-wrap justify-end gap-x-4 gap-y-1">
                                         <button
                                             onClick={() => copyToClipboard(fileHash)}
                                             className="text-foreground/40 hover:text-accent transition-colors flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest"
@@ -265,6 +277,7 @@ export default function Hasher() {
                                         >
                                             {generando === 'file' ? <Loader2 size={12} className="animate-spin" /> : <FileDown size={12} />} Informe PDF
                                         </button>
+                                        {sellos.file && <BotonTsr sello={sellos.file.sello} nombre={sellos.file.nombre} />}
                                     </div>
                                 </div>
                                 <div className="bg-foreground/5 border border-foreground/10 rounded-2xl p-4 break-all font-mono text-sm text-foreground/80 relative">
@@ -276,6 +289,8 @@ export default function Hasher() {
                 </div>
             </div>
 
+            <SelloOpcion activo={conSello} onChange={setConSello} />
+
             {/* Disclaimer & Information */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="p-8 rounded-[2rem] bg-accent/5 border border-accent/10 flex items-start gap-6">
@@ -285,7 +300,7 @@ export default function Hasher() {
                     <div className="space-y-1">
                         <p className="text-sm font-bold text-foreground">Privacidad Garantizada</p>
                         <p className="text-xs text-foreground/50 leading-relaxed">
-                            Procesamiento <strong>100% local</strong>. Tus datos no viajan por internet. Ideal para documentos confidenciales.
+                            Procesamiento <strong>100% local</strong>: tus archivos y textos no viajan por internet. Si pedís sello de tiempo, sale solo la huella. Ideal para documentos confidenciales.
                         </p>
                     </div>
                 </div>

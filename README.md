@@ -46,6 +46,12 @@ El sitio corre en la VPS del estudio (Hostinger):
 - También sirve `/api/notas` (navegación dentro del sitio) y `/sitemap-notas.xml` (anunciado en `robots.txt`). Caddy manda `/notas*` y ese sitemap al servidor.
 - Nada se escribe en disco: el vigía compara `static/` y `server/` contra el manifiesto del deploy.
 
+## 🔏 Hasheador e informes de integridad (/herramientas)
+
+- Todo se calcula en el navegador: huellas ([src/lib/huellas.ts](src/lib/huellas.ts), MD5 propio en [src/lib/md5.ts](src/lib/md5.ts)), chats de WhatsApp exportados ([src/lib/chatWhatsapp.ts](src/lib/chatWhatsapp.ts), .zip o archivos sueltos) y el PDF con jsPDF ([src/lib/informeIntegridad.ts](src/lib/informeIntegridad.ts), se carga solo al pedir el informe).
+- **Sello de tiempo** (opcional, activado por defecto): [api/sello-tiempo.ts](api/sello-tiempo.ts) recibe solo el SHA-256, pide un sello RFC 3161 a Sectigo (HTTPS) o DigiCert y lo verifica con `openssl ts -verify` antes de devolverlo. Necesita `openssl` y los certificados raíz del sistema en la VPS. Límite: 20 sellos por hora por IP y 300 en total. No guarda nada.
+- El PDF trae los comandos para verificar el sello y un anexo con el `.tsr` en base64; la herramienta además ofrece bajar el `.tsr`.
+
 ## 🛡️ Vigía (monitoreo por Telegram)
 
 Código en [vigia/](vigia/). Corre en la VPS y escribe al chat del estudio con el bot del sitio (@Estudio_Rossi_Bot). Se publica con `npm run deploy:vps`.

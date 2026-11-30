@@ -16,6 +16,7 @@ import calWebhook, { config as calWebhookConfig } from '../api/cal-webhook';
 import contact from '../api/contact';
 import cronTelegramReminders from '../api/cron-telegram-reminders';
 import cspReport from '../api/csp-report';
+import selloTiempo from '../api/sello-tiempo';
 import { readFileSync } from 'node:fs';
 import { apiNotas, paginaNotas, sitemapNotas } from './notas';
 
@@ -28,6 +29,7 @@ const RUTAS: Record<string, Ruta> = {
   '/api/contact': { handler: contact },
   '/api/cron-telegram-reminders': { handler: cronTelegramReminders },
   '/api/csp-report': { handler: cspReport },
+  '/api/sello-tiempo': { handler: selloTiempo },
 };
 
 // El vigía (vigia/) escribe acá la hora de su última revisión. /api/health la
