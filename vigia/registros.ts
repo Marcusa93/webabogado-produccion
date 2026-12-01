@@ -52,7 +52,8 @@ const CATEGORIAS: [RegExp, string][] = [
   [/\[(contact|cal-webhook)\] MR System/, 'carga de consultas en MR System'],
   [/\[(contact|cal-webhook)\] Telegram|\[cron-tg-reminders\] TG /, 'avisos por Telegram'],
   [/\[cal-webhook\] .*(send failed|exception)/i, 'mails de reservas'],
-  [/\[cron-tg-reminders\]/, 'recordatorios de turnos'],
+  // El resumen de cada corrida ("[cron-tg-reminders] {...}") no es una falla.
+  [/\[cron-tg-reminders\] (?!\{)/, 'recordatorios de turnos'],
   [/Missing|not set|no configurad/i, 'claves faltantes en la VPS'],
   [/\[server\]|\[cal-webhook\] Failed to read body/, 'errores internos de la API'],
 ];
