@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sellá tu prueba</title>
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <header>
+    <img src="iconos/icono-48.png" alt="" width="36" height="36">
+    <div>
+      <strong>Sellá tu prueba</strong>
+      <span>Estudio Marco Rossi</span>
+    </div>
+  </header>
+
+  <main>
+    <section id="sin-pestana" class="aviso" hidden>
+      Tocá el ícono de la extensión en la pestaña que querés capturar.
+    </section>
+
+    <section id="pestana" class="tarjeta">
+      <p class="rotulo">Pestaña</p>
+      <p id="titulo" class="titulo">…</p>
+      <p id="url" class="chico"></p>
+    </section>
+
+    <button id="capturar" class="boton primario" type="button">Capturar lo que se ve</button>
+    <p class="ayuda">
+      También con <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>. Para un chat largo: subí hasta el primer mensaje que te
+      importa, capturá, bajá un poco y volvé a capturar hasta el final. Sumá el perfil de la persona (abrilo y capturalo).
+    </p>
+    <p id="error" class="error" hidden></p>
+
+    <section id="capturas" hidden>
+      <p class="rotulo"><span id="cantidad"></span></p>
+      <ol id="lista"></ol>
+    </section>
+
+    <section id="cierre" hidden>
+      <details>
+        <summary>Tus datos (opcional, solo van al PDF)</summary>
+        <label>Tu nombre <input id="nombre" autocomplete="name" maxlength="120"></label>
+        <label>Conversación o cuenta <input id="contraparte" maxlength="300" placeholder="Ej.: chat con Juan Pérez (facebook.com/…)"></label>
+        <label>Detalle <textarea id="detalle" maxlength="300" rows="3"></textarea></label>
+      </details>
+      <button id="sellar" class="boton verde" type="button">Sellar y descargar</button>
+      <p id="estado" class="estado" hidden></p>
+    </section>
+
+    <section id="resultado" class="tarjeta exito" hidden>
+      <p class="rotulo">Listo</p>
+      <p id="resumen" class="titulo"></p>
+      <p id="detalle-resultado" class="chico"></p>
+      <div class="acciones">
+        <button id="otra-vez-zip" class="boton chico-boton" type="button">Bajar el .zip de nuevo</button>
+        <button id="otra-vez-pdf" class="boton chico-boton" type="button">Bajar el PDF de nuevo</button>
+      </div>
+      <div id="tsr" class="acciones"></div>
+      <button id="nueva" class="enlace" type="button">Empezar otra captura</button>
+    </section>
+
+    <p class="privacidad">
+      Las capturas quedan en tu computadora. Al estudio solo llega la huella del paquete, para sellarlo. Si cerrás este
+      panel antes de sellar, se pierden.
+    </p>
+  </main>
+  <script type="module" src="panel.js"></script>
+</body>
+</html>

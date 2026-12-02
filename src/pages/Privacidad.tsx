@@ -9,7 +9,7 @@ import { openConsentPreferences } from '@/lib/consent';
 
 const { title: PAGE_TITLE, description: PAGE_DESCRIPTION } = pagesMeta.privacidad;
 
-const LAST_UPDATED = '29 de noviembre de 2026';
+const LAST_UPDATED = '2 de diciembre de 2026';
 
 export default function Privacidad() {
   useEffect(() => {
@@ -319,14 +319,41 @@ export default function Privacidad() {
               </button>
             </Section>
 
-            <Section title="9. Menores de edad" number="09">
+            <Section title="9. Herramientas gratuitas y extensión para Chrome" number="09" id="herramientas">
+              <p>
+                <strong>Sellá tu prueba</strong> (en /herramientas) calcula la huella digital de fotos, archivos, textos y
+                chats en tu dispositivo: el contenido no se sube a internet. Si pedís sellar y registrar el informe, nos
+                llega solo la huella SHA-256 y el tipo de informe, que enviamos a Sectigo y DigiCert para los sellos de
+                tiempo y guardamos en el registro de informes (número, huella, tipo, fecha y sellos), sin nombres de
+                archivos ni datos tuyos. La declaración de obtención que completes va solo al PDF.
+              </p>
+              <p>
+                En el modo <strong>Página web</strong>, nuestro servidor abre el link que pegás, sin iniciar sesión, y
+                arma el paquete con la captura. El paquete queda en el servidor 30 minutos para que lo descargues y
+                después se borra.
+              </p>
+              <p>
+                La <strong>extensión «Sellá tu prueba» para Chrome</strong> captura, solo cuando vos lo pedís, la pestaña
+                en la que la abriste (con el permiso «pestaña activa»): una imagen de lo que se ve y una copia de la
+                página. Todo queda en tu computadora. A nuestro servidor solo le manda la huella SHA-256 del paquete,
+                para sellarlo y registrarlo como en la web. No lee otras pestañas, no guarda historial, no usa cookies
+                propias ni comparte datos con terceros, salvo la huella con Sectigo y DigiCert.
+              </p>
+              <p>
+                <strong>Antes de transferir, chequeá</strong> revisa el CBU, CVU y CUIT en tu dispositivo. De un link, nos
+                llega solo el dominio, que consultamos en NIC Argentina o en el registro que corresponda y en la lista de
+                alertas de la CNV. No guardamos lo que consultás.
+              </p>
+            </Section>
+
+            <Section title="10. Menores de edad" number="10">
               <p>
                 El Sitio no está dirigido a menores de 18 años. Si sos menor, no nos envíes
                 datos personales sin la autorización expresa de tu representante legal.
               </p>
             </Section>
 
-            <Section title="10. Seguridad" number="10">
+            <Section title="11. Seguridad" number="11">
               <p>
                 Implementamos medidas técnicas y organizativas razonables para proteger tus
                 datos: comunicaciones cifradas (HTTPS), validación de mails (SPF, DKIM, DMARC),
@@ -340,7 +367,7 @@ export default function Privacidad() {
               </p>
             </Section>
 
-            <Section title="11. Cambios a esta política" number="11">
+            <Section title="12. Cambios a esta política" number="12">
               <p>
                 Podemos actualizar esta política periódicamente. La versión vigente es siempre
                 la publicada en esta página, identificada por la fecha de "Última
@@ -351,7 +378,7 @@ export default function Privacidad() {
               </p>
             </Section>
 
-            <Section title="12. Reclamos ante la autoridad de control" number="12">
+            <Section title="13. Reclamos ante la autoridad de control" number="13">
               <p>
                 Si considerás que el tratamiento de tus datos personales no se ajusta a la
                 normativa, tenés derecho a presentar un reclamo ante la <strong>Agencia de
@@ -408,14 +435,16 @@ export default function Privacidad() {
 function Section({
   title,
   number,
+  id,
   children,
 }: {
   title: string;
   number: string;
+  id?: string;
   children: React.ReactNode;
 }) {
   return (
-    <section className="space-y-4">
+    <section id={id} className="space-y-4 scroll-mt-28">
       <header className="flex items-baseline gap-4 pb-3 border-b border-foreground/10">
         <span className="text-xs font-black tracking-[0.2em] text-accent uppercase font-montserrat">
           {number}

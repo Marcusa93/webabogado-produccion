@@ -46,3 +46,5 @@ pnpm-lock.yaml
 *.njsproj
 *.sln
 *.sw?
+dist-extension/
+dist-extension.zip

@@ -60,7 +60,34 @@ export interface DatosInformeWeb extends Comunes {
   };
 }
 
-type Datos = DatosInforme | DatosInformeChat | DatosInformeWeb;
+/** Una captura hecha con la extensión de Chrome (extension/), en el navegador de la persona. */
+export interface CapturaNavegador {
+  archivo: string;
+  hora: string;
+  url: string;
+  titulo: string;
+  ventana: string;
+  desplazamiento: number;
+  altoPagina: number;
+  sha256: string;
+  bytes: number;
+  vista: { jpeg: Uint8Array; ancho: number; alto: number } | null;
+}
+
+/** Paquete de capturas de la extensión «Sellá tu prueba» (sesión de quien genera el informe). */
+export interface DatosInformeNavegador extends Comunes {
+  navegador: {
+    sha256: string;
+    huellas: Record<Algoritmo, string>;
+    bytes: number;
+    base: string;
+    capturas: CapturaNavegador[];
+    paginas: { archivo: string; url: string; hora: string; sha256: string; bytes: number }[];
+    entorno: { extension: string; userAgent: string; zonaHoraria: string; idioma: string };
+  };
+}
+
+type Datos = DatosInforme | DatosInformeChat | DatosInformeWeb | DatosInformeNavegador;
 
 const ZONA = 'America/Argentina/Tucuman';
 const SITIO = 'www.marcorossi.com.ar';
@@ -141,6 +168,7 @@ export function numeroLocal(fecha: Date, sha256: string): string {
 /** Nombre base de los archivos que se descargan (sin extensión). */
 export function nombreBase(d: Datos): string {
   if ('web' in d) return d.web.base;
+  if ('navegador' in d) return d.navegador.base;
   if ('chat' in d) {
     const base = d.chat.tipo === 'zip' ? limpiarNombre(d.chat.contenedor.nombre) : 'chat-whatsapp';
     return `Informe-integridad-${base}-${fechaClave(d.fecha)}`;
@@ -152,6 +180,7 @@ export function nombreBase(d: Datos): string {
 /** La huella que se sella y que identifica al informe. */
 export function huellaPrincipal(d: Datos): string {
   if ('web' in d) return d.web.sha256;
+  if ('navegador' in d) return d.navegador.sha256;
   if ('chat' in d) return d.chat.tipo === 'zip' ? d.chat.contenedor.huellas['SHA-256'] : d.chat.huellaConjunto;
   return d.huellas['SHA-256'];
 }
@@ -913,9 +942,152 @@ export async function generarInformeWeb(d: DatosInformeWeb): Promise<jsPDF> {
   return h.doc;
 }
 
+// --- Informe de capturas hechas con la extensión, en el navegador de la persona -------------
+
+const horaCorta = (iso: string) =>
+  new Date(iso).toLocaleTimeString('es-AR', { timeZone: ZONA, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+
+export async function generarInformeNavegador(d: DatosInformeNavegador): Promise<jsPDF> {
+  const x = d.navegador;
+  const sha256 = x.sha256;
+  const numero = numeroDe(d, sha256);
+  const base = nombreBase(d);
+  const sellos = sellosDe(d);
+  const nombreZip = `${base}.zip`;
+  const primera = x.capturas[0];
+  const ultima = x.capturas[x.capturas.length - 1];
+  const h = await nuevaHoja(numero, { titulo: 'Informe de captura desde el navegador', asunto: primera?.url ?? '' });
+  const doc = h.doc;
+
+  h.titulo(
+    'Informe de captura desde el navegador',
+    'Capturas hechas con la extensión «Sellá tu prueba» en el navegador de quien genera el informe, con su sesión ' +
+      'iniciada. Las capturas no salieron de su computadora: al estudio solo llegó la huella del paquete .zip, que es la ' +
+      'que se selló y registró.',
+  );
+  h.verificacionOnline(d.registro, true);
+
+  h.seccion('Qué se capturó', 30);
+  const urls = [...new Set(x.capturas.map((c) => c.url))];
+  h.fila(urls.length > 1 ? 'Páginas' : 'Página', urls.join('\n'));
+  if (primera?.titulo) h.fila('Título', primera.titulo);
+  if (primera && ultima) {
+    h.fila(
+      'Capturas',
+      `${x.capturas.length} ${x.capturas.length === 1 ? 'captura' : 'capturas'}, ` +
+        (x.capturas.length > 1
+          ? `del ${fechaLarga(new Date(primera.hora))} al ${horaCorta(ultima.hora)}`
+          : `el ${fechaLarga(new Date(primera.hora))}`) +
+        ' (hora de Argentina, reloj de la computadora)',
+    );
+  }
+  if (x.paginas.length) h.fila('Páginas guardadas', `${x.paginas.length} en formato MHTML, con su código e imágenes`);
+
+  h.seccion('Cómo se hizo', 36);
+  h.fila('Herramienta', `Extensión «Sellá tu prueba» ${x.entorno.extension}, del Estudio Marco Rossi`);
+  h.fila('Navegador', x.entorno.userAgent);
+  h.fila('Zona e idioma', `${x.entorno.zonaHoraria} · ${x.entorno.idioma}`);
+  h.fila('Sesión', 'La de quien genera el informe: su cuenta, en su navegador.');
+
+  h.declaracion(d.declaracion);
+  h.fecha(d.fecha, sellos, true, 'la huella SHA-256 del paquete .zip', 'Hora de la computadora');
+
+  h.seccion('Capturas', 30);
+  x.capturas.forEach((c, i) => {
+    const v = c.vista;
+    const natural = v ? (v.alto * UTIL) / v.ancho : 0;
+    // Las apaisadas (lo normal en una computadora) van de a dos por hoja; las verticales, una.
+    const alto = v ? Math.min(natural, v.ancho > v.alto ? 92 : ABAJO - ARRIBA - 34) : 0;
+    const ancho = v ? (v.ancho * alto) / v.alto : 0;
+    h.lugar(alto + 18);
+    doc.setFont('helvetica', 'bold').setFontSize(9.5).setTextColor(...NAVY);
+    doc.text(latino(`Captura ${i + 1} · ${horaCorta(c.hora)} · ${c.archivo}`), MARGEN, h.y + 3.5);
+    h.y += 6;
+    if (v) {
+      const xImg = MARGEN + (UTIL - ancho) / 2;
+      doc.addImage(v.jpeg, 'JPEG', xImg, h.y, ancho, alto, `captura-${i}`, 'MEDIUM');
+      doc.setDrawColor(210, 216, 224).setLineWidth(0.3).rect(xImg, h.y, ancho, alto);
+      h.y += alto + 1.5;
+    }
+    h.parrafo(
+      `${c.url} · ventana de ${c.ventana} píxeles · desplazada ${miles(c.desplazamiento)} de ${miles(c.altoPagina)} px`,
+      { tamano: 8, color: GRIS, despues: 0.5 },
+    );
+    doc.setFont('courier', 'normal').setFontSize(7.5).setTextColor(...GRIS);
+    h.lugar(4);
+    doc.text(`SHA-256 ${c.sha256}`, MARGEN, h.y + 2.5);
+    h.y += 7;
+  });
+  h.parrafo(
+    'Las imágenes del informe son copias reducidas, de referencia. Las originales, en tamaño completo, están en el paquete.',
+    { tamano: 8.5, color: GRIS },
+  );
+
+  h.seccion('Contenido del paquete', 30);
+  h.parrafo(`${nombreZip} · ${tamano(x.bytes)}. Además trae datos.json (todo lo de este informe, en datos) y LEEME.txt.`, {
+    tamano: 9,
+    color: GRIS,
+    despues: 2.5,
+  });
+  const archivos = [
+    ...x.capturas.map((c) => ({ nombre: c.archivo, detalle: `Captura, ${horaCorta(c.hora)}`, bytes: c.bytes, sha256: c.sha256 })),
+    ...x.paginas.map((p) => ({ nombre: p.archivo, detalle: `Página guardada (${p.url.slice(0, 60)})`, bytes: p.bytes, sha256: p.sha256 })),
+  ];
+  archivos.forEach((a) => {
+    doc.setFont('helvetica', 'normal').setFontSize(8.5);
+    const alto = interlinea(8.5) + interlinea(8) + 2.5;
+    h.lugar(alto);
+    doc.setTextColor(...NAVY).text(latino(`${a.nombre} · ${a.detalle}`), MARGEN, h.y + interlinea(8.5) * 0.75);
+    doc.setFontSize(8).setTextColor(...GRIS).text(tamano(a.bytes, false), ANCHO - MARGEN, h.y + interlinea(8.5) * 0.75, { align: 'right' });
+    doc.setFont('courier', 'normal').setFontSize(8).setTextColor(...NAVY);
+    doc.text(a.sha256, MARGEN + 4, h.y + interlinea(8.5) + interlinea(8) * 0.75);
+    h.y += alto;
+    doc.setDrawColor(228, 232, 238).setLineWidth(0.2).line(MARGEN, h.y - 1, ANCHO - MARGEN, h.y - 1);
+  });
+  h.y += 2;
+
+  h.seccion('Huellas del paquete .zip', 22);
+  h.huellas(x.huellas);
+
+  h.seccion('Cómo verificarlo', 62);
+  h.parrafo(
+    `Si el paquete ${nombreZip} da la misma huella que este informe, es idéntico bit a bit, con todo lo que contiene. ` +
+      'Cada archivo de adentro se puede comparar con las huellas del punto anterior.',
+    { despues: 3 },
+  );
+  h.caja([`certutil -hashfile "${nombreZip}" SHA256`], { etiqueta: 'En Windows (símbolo del sistema)', tamano: 8.5 });
+  h.caja([`shasum -a 256 "${nombreZip}"`], { etiqueta: 'En Mac o Linux (terminal)', tamano: 8.5 });
+  h.parrafo(`O cargando el paquete en ${SITIO}/verificar, que tampoco lo sube a internet.`, { tamano: 9.5 });
+  h.verificarSellos(sellos, sha256, base);
+
+  h.seccion('Alcance', 40);
+  h.parrafo(
+    'Este informe deja constancia de que el paquete existía ' +
+      (sellos.length ? 'a la hora de los sellos de tiempo ' : 'en el momento indicado ') +
+      'y de que no cambió desde entonces. Las capturas las hizo quien genera el informe, en su navegador y con su sesión: ' +
+      'el estudio no las vio ni las verificó. No acredita quién publicó el contenido, ni que sea verdadero, ni que no se ' +
+      'haya modificado lo que se veía en la pantalla antes de capturarlo. Para que tenga más fuerza en un juicio, lo ' +
+      'recomendable es un acta notarial de constatación o una pericia informática. Fue generado con una herramienta ' +
+      'gratuita y no constituye asesoramiento legal.',
+    { tamano: 9.5 },
+  );
+
+  h.llamado(numero);
+  h.anexoSellos(sellos, base);
+  h.pies();
+  return h.doc;
+}
+
 /** Arma el PDF y lo descarga. Devuelve el nombre base (sin extensión), para los .tsr. */
 export async function descargarInforme(d: Datos): Promise<string> {
-  const doc = 'web' in d ? await generarInformeWeb(d) : 'chat' in d ? await generarInformeChat(d) : await generarInforme(d);
+  const doc =
+    'web' in d
+      ? await generarInformeWeb(d)
+      : 'navegador' in d
+        ? await generarInformeNavegador(d)
+        : 'chat' in d
+          ? await generarInformeChat(d)
+          : await generarInforme(d);
   const base = nombreBase(d);
   doc.save(`${base}.pdf`);
   return base;

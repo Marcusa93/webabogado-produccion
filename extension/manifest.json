@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "Sellá tu prueba · Estudio Marco Rossi",
+  "short_name": "Sellá tu prueba",
+  "version": "1.0.0",
+  "description": "Capturá una página con tu sesión iniciada (Facebook, Instagram, mail), sellala con hora certificada y llevate un informe PDF.",
+  "homepage_url": "https://www.marcorossi.com.ar/herramientas",
+  "minimum_chrome_version": "116",
+  "icons": {
+    "16": "iconos/icono-16.png",
+    "32": "iconos/icono-32.png",
+    "48": "iconos/icono-48.png",
+    "128": "iconos/icono-128.png"
+  },
+  "action": {
+    "default_title": "Sellá tu prueba: capturar esta página",
+    "default_icon": {
+      "16": "iconos/icono-16.png",
+      "32": "iconos/icono-32.png"
+    }
+  },
+  "background": { "service_worker": "fondo.js", "type": "module" },
+  "side_panel": { "default_path": "panel.html" },
+  "permissions": ["activeTab", "pageCapture", "scripting", "sidePanel"],
+  "host_permissions": ["https://www.marcorossi.com.ar/*"],
+  "commands": {
+    "capturar": {
+      "suggested_key": { "default": "Alt+Shift+S" },
+      "description": "Capturar lo que se ve en la pestaña"
+    }
+  }
+}

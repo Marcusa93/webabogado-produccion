@@ -15,7 +15,7 @@ export interface VistaImagen {
 const ANCHO_MAX = 1400;
 const ALTO_MAX = 3200;
 
-export async function vistaParaInforme(archivo: File): Promise<VistaImagen | null> {
+export async function vistaParaInforme(archivo: Blob): Promise<VistaImagen | null> {
   try {
     const imagen = await createImageBitmap(archivo, { imageOrientation: 'from-image' });
     const escala = Math.min(1, ANCHO_MAX / imagen.width, ALTO_MAX / imagen.height);

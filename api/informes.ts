@@ -2,7 +2,7 @@
 // Sellos de tiempo y registro de los informes de integridad del hasheador de
 // /herramientas, y consulta para la página /verificar.
 //
-// POST { sha256, tipo: 'archivo' | 'texto' | 'chat' }
+// POST { sha256, tipo: 'archivo' | 'texto' | 'chat' | 'web' }
 //   Pide dos sellos RFC 3161 (Sectigo y DigiCert, server/sellos.ts), arma el
 //   número de informe (MR-AAAAMMDD-XXXXXXXX, al azar) y lo registra en MR
 //   System (ingesta-web, tipo informe_registrar).
@@ -20,8 +20,9 @@
 import { HUELLA, sellar, verificarSello, type Sello } from '../server/sellos';
 import { NUMERO, ipDe, limitador, registrarInforme, registro, type TipoInforme } from '../server/registroInformes';
 
-// Del navegador llegan huellas de archivos, textos y chats; «web» la arma /api/captura.
-const TIPOS = new Set<TipoInforme>(['archivo', 'texto', 'chat']);
+// Del navegador llegan huellas de archivos, textos y chats, y de la extensión de
+// Chrome (extension/), la del paquete de capturas («web», como /api/captura).
+const TIPOS = new Set<TipoInforme>(['archivo', 'texto', 'chat', 'web']);
 
 // Límites por IP: 20 informes sellados por hora (y 300 en total, para que nadie
 // use el servidor como sellador gratuito masivo) y 120 consultas por hora.
