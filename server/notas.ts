@@ -8,55 +8,35 @@
 // También sirve /api/notas (para cuando se entra navegando dentro del sitio)
 // y /sitemap-notas.xml (lo anuncia public/robots.txt).
 //
-// Nada se escribe en disco: el vigía compara los archivos publicados contra el
-// manifiesto del último deploy.
+// Lo común con las guías (caché, plantilla, respuestas) está en server/paginas.ts.
 
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { ServerResponse } from 'node:http';
-import { DIRECCION_SCHEMA, HORARIOS_SCHEMA } from '../src/data/estudio';
 import { META_NOTAS } from '../src/data/notas';
 import type { DatosIniciales, Nota, NotaResumen } from '../src/lib/notasTipos';
-
-const SITIO = 'https://www.marcorossi.com.ar';
-const ORIGEN =
-  process.env.MR_SYSTEM_NOTAS_URL?.trim() || 'https://ftxpilbvjfxfkjkrbrnl.supabase.co/functions/v1/web-notas-publicas';
-const DIR_SSR = process.env.SSR_DIR || join(dirname(fileURLToPath(import.meta.url)), 'ssr');
-const DIR_ESTATICO = process.env.STATIC_DIR || '/var/www/marcorossi-web/static';
-
-const FRESCO_MS = 60_000; // una nota recién publicada aparece en menos de un minuto
-const NO_EXISTE_MS = 20_000; // un 404 se recuerda poco: puede publicarse enseguida
-const VIEJO_MS = 60 * 60_000; // si MR System no responde, se sirve lo último que hubo
-const SLUG = /^[a-z0-9][a-z0-9-]{0,119}$/;
+import {
+  FRESCO_MS,
+  HTML,
+  NO_EXISTE_MS,
+  ORIGEN,
+  PROVEEDOR,
+  REVALIDAR,
+  SITIO,
+  SLUG,
+  armarHtml,
+  enviar,
+  enviarJson,
+  noDisponible,
+  noEncontrada,
+  obtenerRender,
+  pedir,
+} from './paginas';
 
 // ---------------------------------------------------------------------------
-// Datos de MR System, con caché
+// Datos de MR System (con caché: server/paginas.ts)
 // ---------------------------------------------------------------------------
-
-type Guardado<T> = { valor: T; en: number; vence: number };
-const cache = new Map<string, Guardado<unknown>>();
-
-async function pedir<T>(clave: string, url: string, leer: (status: number, json: any) => { valor: T; ttl: number }): Promise<T> {
-  const previo = cache.get(clave) as Guardado<T> | undefined;
-  if (previo && Date.now() < previo.vence) return previo.valor;
-  try {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 8000);
-    const r = await fetch(url, { signal: ctrl.signal, headers: { Accept: 'application/json' } }).finally(() => clearTimeout(timer));
-    if (r.status >= 500) throw new Error(`MR System ${r.status}`);
-    const { valor, ttl } = leer(r.status, await r.json().catch(() => ({})));
-    cache.set(clave, { valor, en: Date.now(), vence: Date.now() + ttl });
-    return valor;
-  } catch (e: any) {
-    if (previo && Date.now() - previo.en < VIEJO_MS) return previo.valor;
-    console.error(`[notas] ${clave}: ${e?.message || e}`);
-    throw e;
-  }
-}
 
 export const listaNotas = () =>
-  pedir<NotaResumen[]>('lista', ORIGEN, (_s, j) => ({ valor: Array.isArray(j?.notas) ? j.notas : [], ttl: FRESCO_MS }));
+  pedir<NotaResumen[]>('notas', ORIGEN, (_s, j) => ({ valor: Array.isArray(j?.notas) ? j.notas : [], ttl: FRESCO_MS }));
 
 export const notaPorSlug = (slug: string) =>
   pedir<Nota | null>(`nota:${slug}`, `${ORIGEN}?slug=${encodeURIComponent(slug)}`, (status, j) =>
@@ -71,61 +51,6 @@ function normalizar(n: any): Nota {
     fuentes: Array.isArray(n.fuentes) ? n.fuentes.filter((f: any) => f?.norma) : [],
   };
 }
-
-// ---------------------------------------------------------------------------
-// HTML: misma plantilla y el mismo React que el build
-// ---------------------------------------------------------------------------
-
-type Render = (url: string, datos?: DatosIniciales) => string;
-let renderizador: Promise<Render> | null = null;
-const obtenerRender = () =>
-  (renderizador ??= import(pathToFileURL(join(DIR_SSR, 'entry-server.mjs')).href).then((m) => m.render as Render));
-
-let plantilla: string | null = null;
-const obtenerPlantilla = () => (plantilla ??= readFileSync(join(DIR_SSR, 'plantilla.html'), 'utf8'));
-
-const attr = (v: string) => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const jsonSeguro = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
-
-function cambiar(html: string, patron: RegExp, nuevo: string): string {
-  return patron.test(html) ? html.replace(patron, () => nuevo) : html;
-}
-
-function armarHtml(opciones: { path: string; titulo: string; descripcion: string; jsonLd: object[]; cuerpo: string; datos: DatosIniciales; tipo?: string }): string {
-  const url = `${SITIO}${opciones.path}`;
-  const t = attr(opciones.titulo);
-  const d = attr(opciones.descripcion);
-  let html = obtenerPlantilla();
-  html = cambiar(html, /<title>[\s\S]*?<\/title>/, `<title>${t}</title>`);
-  html = cambiar(html, /<meta name="description"[\s\S]*?\/>/, `<meta name="description" content="${d}" />`);
-  html = cambiar(html, /<link rel="canonical"[^>]*\/>/, `<link rel="canonical" href="${url}" />`);
-  html = cambiar(html, /<meta property="og:type"[^>]*\/>/, `<meta property="og:type" content="${opciones.tipo ?? 'website'}" />`);
-  html = cambiar(html, /<meta property="og:url"[^>]*\/>/, `<meta property="og:url" content="${url}" />`);
-  html = cambiar(html, /<meta property="og:title"[^>]*\/>/, `<meta property="og:title" content="${t}" />`);
-  html = cambiar(html, /<meta property="og:description"[\s\S]*?\/>/, `<meta property="og:description" content="${d}" />`);
-  html = cambiar(html, /<meta name="twitter:url"[^>]*\/>/, `<meta name="twitter:url" content="${url}" />`);
-  html = cambiar(html, /<meta name="twitter:title"[^>]*\/>/, `<meta name="twitter:title" content="${t}" />`);
-  html = cambiar(html, /<meta name="twitter:description"[\s\S]*?\/>/, `<meta name="twitter:description" content="${d}" />`);
-  const ld = opciones.jsonLd.map((o) => `<script type="application/ld+json">${jsonSeguro(o)}</script>`).join('\n');
-  html = html.replace('</head>', () => `${ld}\n</head>`);
-  // data-prerendered: src/main.tsx hidrata este HTML en vez de montar de cero.
-  return html.replace(
-    /<div id="root"><\/div>/,
-    () =>
-      `<div id="root" data-prerendered="${attr(opciones.path)}">${opciones.cuerpo}</div>` +
-      `<script type="application/json" id="datos-iniciales">${jsonSeguro(opciones.datos)}</script>`,
-  );
-}
-
-const PROVEEDOR = {
-  '@type': 'LegalService',
-  name: 'Marco Rossi Abogado',
-  url: `${SITIO}/`,
-  telephone: '+54-9-381-300-7791',
-  email: 'estudio@marcorossi.com.ar',
-  address: DIRECCION_SCHEMA,
-  openingHoursSpecification: HORARIOS_SCHEMA,
-};
 
 function jsonLdNota(n: Nota): object[] {
   const url = `${SITIO}/notas/${n.slug}`;
@@ -165,30 +90,6 @@ function jsonLdNota(n: Nota): object[] {
   ];
 }
 
-// ---------------------------------------------------------------------------
-// Respuestas
-// ---------------------------------------------------------------------------
-
-function enviar(res: ServerResponse, status: number, tipo: string, cuerpo: string, cacheControl: string, soloCabeceras: boolean) {
-  res.statusCode = status;
-  res.setHeader('Content-Type', tipo);
-  res.setHeader('Cache-Control', cacheControl);
-  res.end(soloCabeceras ? undefined : cuerpo);
-}
-
-function noEncontrada(res: ServerResponse, soloCabeceras: boolean) {
-  let html = '<!doctype html><title>Página no encontrada</title><h1>Página no encontrada</h1>';
-  try {
-    html = readFileSync(join(DIR_ESTATICO, '404.html'), 'utf8');
-  } catch {
-    /* sin 404.html: texto mínimo */
-  }
-  enviar(res, 404, 'text/html; charset=utf-8', html, 'public, max-age=0, must-revalidate', soloCabeceras);
-}
-
-const HTML = 'text/html; charset=utf-8';
-const REVALIDAR = 'public, max-age=0, must-revalidate';
-
 /** GET /notas y /notas/:slug (ruta ya sin barra final). */
 export async function paginaNotas(res: ServerResponse, ruta: string, soloCabeceras: boolean): Promise<void> {
   const render = await obtenerRender();
@@ -220,7 +121,7 @@ export async function paginaNotas(res: ServerResponse, ruta: string, soloCabecer
   try {
     nota = await notaPorSlug(slug);
   } catch {
-    return enviar(res, 503, HTML, '<!doctype html><title>Volvé en un rato</title><p>No pudimos cargar la nota. Probá de nuevo en unos minutos.</p>', 'no-store', soloCabeceras);
+    return noDisponible(res, 'la nota', soloCabeceras);
   }
   if (!nota) return noEncontrada(res, soloCabeceras);
 
@@ -239,8 +140,7 @@ export async function paginaNotas(res: ServerResponse, ruta: string, soloCabecer
 
 /** GET /api/notas (lista) y /api/notas?slug=… (una nota) para la navegación dentro del sitio. */
 export async function apiNotas(res: ServerResponse, slug: string | null): Promise<void> {
-  const json = (status: number, cuerpo: unknown) =>
-    enviar(res, status, 'application/json; charset=utf-8', JSON.stringify(cuerpo), 'public, max-age=60', false);
+  const json = (status: number, cuerpo: unknown) => enviarJson(res, status, cuerpo);
   try {
     if (!slug) return json(200, { notas: await listaNotas() });
     if (!SLUG.test(slug)) return json(404, { error: 'No existe' });

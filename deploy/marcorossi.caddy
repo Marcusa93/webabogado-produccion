@@ -71,9 +71,11 @@
 		-Server
 	}
 
-	# Notas de MR System: las arma el servidor al vuelo (server/notas.ts), no salen del build.
-	@notas path /notas /notas/* /sitemap-notas.xml
-	handle @notas {
+	# Notas y guías de MR System: las arma el servidor al vuelo (server/notas.ts,
+	# server/guias.ts), no salen del build. Las guías escritas a mano también pasan
+	# por ahí (el servidor devuelve el HTML que pre-renderizó el build).
+	@mrsystem path /notas /notas/* /sitemap-notas.xml /guias /guias/* /sitemap-guias.xml
+	handle @mrsystem {
 		reverse_proxy 127.0.0.1:3160
 	}
 
@@ -102,7 +104,7 @@
 		}
 		header @media Cache-Control "public, max-age=604800"
 
-		@html path / *.html /areas/* /guias /guias/* /agendar /herramientas /verificar /sobre-mi /privacidad
+		@html path / *.html /areas/* /agendar /herramientas /verificar /sobre-mi /privacidad
 		header @html Cache-Control "public, max-age=0, must-revalidate"
 
 		# Cada ruta real tiene su index.html prerenderizado (vite-plugins/seoPrerender.ts).

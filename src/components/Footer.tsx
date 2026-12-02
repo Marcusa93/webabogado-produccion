@@ -1,6 +1,5 @@
 import { Linkedin, Instagram, Mail, MessageCircle, ArrowUp, MapPin } from 'lucide-react';
 import { OFICINA } from '@/data/estudio';
-import { guiasPublicadas } from '@/data/guias';
 import { Link } from 'react-router-dom';
 import logo from '@/assets/logo-white.svg';
 import { trackSocialClick, trackWhatsAppClick, trackEmailClick } from '@/lib/analytics';
@@ -75,13 +74,12 @@ export default function Footer() {
                   </Link>
                 </li>
               ))}
-              {guiasPublicadas().length > 0 && (
-                <li className="mt-2">
-                  <Link to="/guias" className="text-accent hover:text-white transition-colors text-base font-bold">
-                    Guías prácticas →
-                  </Link>
-                </li>
-              )}
+              {/* Siempre: además de las escritas a mano, están las guías de MR System (se publican sin build). */}
+              <li className="mt-2">
+                <Link to="/guias" className="text-accent hover:text-white transition-colors text-base font-bold">
+                  Guías prácticas →
+                </Link>
+              </li>
             </ul>
           </div>
 

@@ -1,12 +1,13 @@
 import { createContext, useContext, type ReactNode } from 'react';
 
 // Datos que el servidor ya consiguió al armar la página (por ejemplo, la nota
-// de /notas/:slug). Viajan en <script type="application/json" id="datos-iniciales">
+// de /notas/:slug o la guía de /guias/:slug). Viajan en <script type="application/json" id="datos-iniciales">
 // —un bloque de datos, no código: la CSP no lo bloquea— para que el navegador
 // arranque con lo mismo que renderizó el servidor y React pueda hidratar sin
 // volver a pedirlos.
 
 export type { NotaResumen, Nota, DatosIniciales } from './notasTipos';
+export type { GuiaResumen, GuiaCompleta, PaginaGuia, PublicoGuia } from './guiasTipos';
 import type { DatosIniciales } from './notasTipos';
 
 const Contexto = createContext<DatosIniciales>({});

@@ -19,6 +19,8 @@ export const pageRoutes: { path: string; page: PageKey }[] = [
   { path: '/sobre-mi', page: 'sobreMi' },
   { path: '/privacidad', page: 'privacidad' },
   { path: '/areas/:slug', page: 'area' },
+  // Guías: las escritas a mano (src/data/guias.ts) salen del build; las de MR System
+  // las arma el servidor al vuelo (server/guias.ts), que también sirve /guias.
   { path: '/guias', page: 'guias' },
   { path: '/guias/:slug', page: 'guia' },
   // Notas de MR System: no salen del build, las arma el servidor al vuelo (server/notas.ts).

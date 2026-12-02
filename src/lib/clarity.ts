@@ -48,6 +48,13 @@ export function trackClarityTag(key: string, value: string): void {
   window.clarity('set', key, value);
 }
 
+// Evento propio (por ejemplo, la descarga de una guía): Clarity lo muestra como
+// filtro de sesiones. Sin consentimiento Clarity no carga y esto no hace nada.
+export function trackClarityEvent(nombre: string): void {
+  if (typeof window === 'undefined' || !window.clarity) return;
+  window.clarity('event', nombre);
+}
+
 // Identifica al usuario (opcional, útil si tenemos auth).
 // CUIDADO: no pasar PII (nombres reales, emails). Usar IDs hasheados.
 export function identifyClarity(userId: string): void {

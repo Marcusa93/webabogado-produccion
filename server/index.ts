@@ -20,6 +20,7 @@ import cspReport from '../api/csp-report';
 import informes from '../api/informes';
 import { readFileSync } from 'node:fs';
 import { apiNotas, paginaNotas, sitemapNotas } from './notas';
+import { apiGuias, paginaGuias, sitemapGuias } from './guias';
 
 type Handler = (req: any, res: any) => unknown;
 interface Ruta { handler: Handler; bodyCrudo?: boolean }
@@ -102,16 +103,21 @@ const servidor = createServer(async (req, res) => {
 
   if (ruta === '/api/health') return responderJson(res, 200, { ok: true, vigia: segundosDesdeVigia() });
 
-  // Notas de MR System, armadas al vuelo (server/notas.ts). Caddy manda acá /notas* y /sitemap-notas.xml.
+  // Notas y guías de MR System, armadas al vuelo (server/notas.ts, server/guias.ts).
+  // Caddy manda acá /notas*, /guias*, /sitemap-notas.xml y /sitemap-guias.xml.
   if (req.method === 'GET' || req.method === 'HEAD') {
     const soloCabeceras = req.method === 'HEAD';
     const esNotas = ruta === '/notas' || ruta.startsWith('/notas/') || ruta === '/api/notas' || ruta === '/sitemap-notas.xml';
-    if (esNotas) {
+    const esGuias = ruta === '/guias' || ruta.startsWith('/guias/') || ruta === '/api/guias' || ruta === '/sitemap-guias.xml';
+    if (esNotas || esGuias) {
       const inicio = Date.now();
       res.on('finish', () => console.log(`${req.method} ${ruta} ${res.statusCode} ${Date.now() - inicio}ms`));
       try {
         if (ruta === '/api/notas') return await apiNotas(res, url.searchParams.get('slug'));
         if (ruta === '/sitemap-notas.xml') return await sitemapNotas(res, soloCabeceras);
+        if (ruta === '/api/guias') return await apiGuias(res, url.searchParams.get('slug'));
+        if (ruta === '/sitemap-guias.xml') return await sitemapGuias(res, soloCabeceras);
+        if (esGuias) return await paginaGuias(res, ruta, soloCabeceras);
         return await paginaNotas(res, ruta, soloCabeceras);
       } catch (e) {
         console.error(`[server] ${ruta}:`, e);

@@ -4,31 +4,38 @@ import { ChevronDown, MessageCircle } from 'lucide-react';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
 import BookingButton from '@/components/BookingButton';
+import GuiaDinamica from '@/components/GuiaDinamica';
 import { areas, areaPath } from '@/data/areas';
-import { guiaPath, guiasPublicadas } from '@/data/guias';
+import { guiaPath, guiasPublicadas, type Guia } from '@/data/guias';
 import { useWhatsappHref } from '@/lib/whatsapp';
 import { trackWhatsAppClick } from '@/lib/analytics';
 import { usePageMeta } from '@/hooks/usePageMeta';
-import NotFound from './NotFound';
 
 const fechaLarga = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
-/** /guias/:slug — una guía práctica. Solo existen las publicadas (src/data/guias.ts). */
+/**
+ * /guias/:slug — una guía práctica. Primero las escritas a mano y publicadas
+ * (src/data/guias.ts, salen del build); si el slug no es de ninguna, la guía para
+ * descargar de MR System (components/GuiaDinamica.tsx, la arma el servidor al vuelo).
+ * Si el slug existe en las dos, gana la escrita a mano.
+ */
 export default function GuiaPage() {
-  const { slug } = useParams();
-  const guia = guiasPublicadas().find((g) => g.slug === slug);
-  const area = guia ? areas.find((a) => a.slug === guia.area) : undefined;
+  const { slug = '' } = useParams();
+  const estatica = guiasPublicadas().find((g) => g.slug === slug);
+  return estatica ? <GuiaEstatica guia={estatica} /> : <GuiaDinamica slug={slug} />;
+}
 
-  usePageMeta(guia ? { title: guia.metaTitle, description: guia.metaDescription, path: guiaPath(guia.slug) } : null);
+function GuiaEstatica({ guia }: { guia: Guia }) {
+  const area = areas.find((a) => a.slug === guia.area);
 
-  const whatsappHref = useWhatsappHref(guia ? `Hola, leí la guía «${guia.titulo}» y quiero consultar mi caso.` : undefined);
+  usePageMeta({ title: guia.metaTitle, description: guia.metaDescription, path: guiaPath(guia.slug) });
+
+  const whatsappHref = useWhatsappHref(`Hola, leí la guía «${guia.titulo}» y quiero consultar mi caso.`);
 
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [slug]);
-
-  if (!guia) return <NotFound />;
+  }, [guia.slug]);
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
