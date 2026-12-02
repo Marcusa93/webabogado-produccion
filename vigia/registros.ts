@@ -73,7 +73,9 @@ export function procesarJournal(estado: Estado, entradas: Entrada[]): Novedades 
     const semana = semanaDe(estado, ms);
 
     if (unidad.startsWith('ssh')) {
-      const ok = mensaje.match(/^Accepted (\S+) for (\S+) from (\S+) port \d+ \S+(?:: \S+ (\S+))?/);
+      // «… port 50405 ssh2: ED25519 SHA256:…»: el protocolo va sin los dos puntos (con \S+ se los comía y la huella
+      // quedaba vacía, así que toda clave parecía desconocida).
+      const ok = mensaje.match(/^Accepted (\S+) for (\S+) from (\S+) port \d+ [^\s:]+(?:: \S+ (\S+))?/);
       if (ok) {
         semana.sshIngresos++;
         nov.ingresosSsh.push({ metodo: ok[1], usuario: ok[2], ip: ok[3], huella: ok[4] ?? '', ms });
