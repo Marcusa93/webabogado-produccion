@@ -57,6 +57,13 @@ El sitio corre en la VPS del estudio (Hostinger):
 - La **declaración de obtención** (quién, de qué celular, cómo) va solo al PDF; no se manda a ningún servidor.
 - El PDF trae los comandos para verificar cada sello y un anexo con los `.tsr` en base64.
 
+## 💸 «Antes de transferir, chequeá» (/herramientas)
+
+- Se pega un CBU, CVU, CUIT, alias o link ([src/components/AntesDeTransferir.tsx](src/components/AntesDeTransferir.tsx), lógica en [src/lib/antesDeTransferir.ts](src/lib/antesDeTransferir.ts)). CBU, CVU y CUIT se validan en el navegador (dígitos verificadores del BCRA y módulo 11); el banco sale de [src/data/bancos.ts](src/data/bancos.ts) (listas públicas del BCRA, agosto de 2026: revisar una vez por año).
+- De un link, solo el dominio va a [api/chequeo.ts](api/chequeo.ts): fecha de registro por RDAP (NIC Argentina e IANA) y si figura en las alertas de la CNV (planilla pública de «otras entidades», 12 h de caché). No devuelve datos del titular ni guarda lo consultado.
+- Deliberadamente afuera: Central de Deudores del BCRA (Ley 25.326 y aviso legal del BCRA), servicios de reputación de links con términos no comerciales, y alias (no se pueden resolver).
+- Link directo: `/herramientas#antes-de-transferir`.
+
 ## 🛡️ Vigía (monitoreo por Telegram)
 
 Código en [vigia/](vigia/). Corre en la VPS y escribe al chat del estudio con el bot del sitio (@Estudio_Rossi_Bot). Se publica con `npm run deploy:vps`.

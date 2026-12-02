@@ -13,6 +13,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import calSlots from '../api/cal-slots';
 import captura from '../api/captura';
+import chequeo from '../api/chequeo';
 import calWebhook, { config as calWebhookConfig } from '../api/cal-webhook';
 import contact from '../api/contact';
 import cronTelegramReminders from '../api/cron-telegram-reminders';
@@ -28,6 +29,7 @@ interface Ruta { handler: Handler; bodyCrudo?: boolean }
 const RUTAS: Record<string, Ruta> = {
   '/api/cal-slots': { handler: calSlots },
   '/api/captura': { handler: captura },
+  '/api/chequeo': { handler: chequeo },
   '/api/cal-webhook': { handler: calWebhook, bodyCrudo: calWebhookConfig?.api?.bodyParser === false },
   '/api/contact': { handler: contact },
   '/api/cron-telegram-reminders': { handler: cronTelegramReminders },

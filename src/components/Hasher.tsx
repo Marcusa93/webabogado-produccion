@@ -17,6 +17,7 @@ import { BotonesTsr, SelloOpcion, mensajeDeResultado } from './SelloOpcion';
 import DeclaracionCampos from './DeclaracionCampos';
 import GuiaOriginal from './GuiaOriginal';
 import { MODOS, type Modo } from '@/lib/modosSellar';
+import { vistaParaInforme } from '@/lib/vistaImagen';
 import DatosFotoPanel from './DatosFotoPanel';
 import InformeChat from './InformeChat';
 import CapturaWeb from './CapturaWeb';
@@ -179,7 +180,10 @@ export default function Hasher({ modoInicial = 'foto' }: { modoInicial?: Modo })
         todasLasHuellas(datos),
         import('@/lib/informeIntegridad'),
       ]);
-      const registro = conSello ? await registrarInforme(huellas['SHA-256'], type === 'text' ? 'texto' : 'archivo') : null;
+      const [registro, vista] = await Promise.all([
+        conSello ? registrarInforme(huellas['SHA-256'], type === 'text' ? 'texto' : 'archivo') : Promise.resolve(null),
+        type === 'file' && esImagen(file!) ? vistaParaInforme(file!) : Promise.resolve(null),
+      ]);
       const base = await descargarInforme({
         tipo: type === 'text' ? 'texto' : 'archivo',
         nombre: type === 'file' ? file!.name : undefined,
@@ -194,6 +198,7 @@ export default function Hasher({ modoInicial = 'foto' }: { modoInicial?: Modo })
         declaracion,
         foto: type === 'file' ? foto : null,
         incluirUbicacion,
+        vista,
       });
       setSellos((prev) => ({ ...prev, [type]: registro?.sellos.length ? { registro, base } : undefined }));
       const aviso = mensajeDeResultado(registro, conSello);

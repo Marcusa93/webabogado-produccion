@@ -39,6 +39,8 @@ export interface DatosInforme extends Comunes {
   foto?: DatosFoto | null;
   /** Mostrar la ubicación GPS de la foto en el informe. */
   incluirUbicacion?: boolean;
+  /** Copia reducida de la imagen, para mostrarla en el informe (src/lib/vistaImagen.ts). */
+  vista?: { jpeg: Uint8Array; ancho: number; alto: number } | null;
 }
 
 export interface DatosInformeChat extends Comunes {
@@ -351,6 +353,28 @@ class Hoja {
     );
   }
 
+  /** La imagen analizada, de referencia: entra en lo que queda de la hoja si alcanza, si no va a la siguiente. */
+  imagenDeReferencia(v: { jpeg: Uint8Array; ancho: number; alto: number }, nombre: string) {
+    const doc = this.doc;
+    const ALTO_MAXIMO = ABAJO - ARRIBA - 28;
+    const natural = (v.alto * UTIL) / v.ancho;
+    let alto = Math.min(natural, ALTO_MAXIMO);
+    const disponible = ABAJO - this.y - 30;
+    if (alto > disponible && disponible >= Math.min(alto, 110)) alto = disponible;
+    const ancho = (v.ancho * alto) / v.alto;
+    this.seccion('Cómo se ve', alto + 10);
+    const x = MARGEN + (UTIL - ancho) / 2;
+    doc.addImage(v.jpeg, 'JPEG', x, this.y, ancho, alto, 'imagen-analizada', 'MEDIUM');
+    doc.setDrawColor(210, 216, 224).setLineWidth(0.3);
+    doc.rect(x, this.y, ancho, alto);
+    this.y += alto + 2;
+    this.parrafo(
+      `Reproducción reducida de ${nombre}, solo como referencia. La huella digital y los sellos de tiempo corresponden ` +
+        'al archivo original, no a esta copia.',
+      { tamano: 8.5, color: GRIS },
+    );
+  }
+
   declaracion(d: Declaracion | null | undefined) {
     if (!hayDeclaracion(d)) return;
     this.seccion('Declaración de quien genera el informe', 24);
@@ -576,6 +600,7 @@ export async function generarInforme(d: DatosInforme): Promise<jsPDF> {
   }
 
   if (esArchivo && d.foto) h.datosFoto(d.foto, d.incluirUbicacion);
+  if (esArchivo && d.vista) h.imagenDeReferencia(d.vista, d.nombre ?? 'la imagen');
   h.declaracion(d.declaracion);
   h.fecha(d.fecha, sellos, d.registroPedido, `la huella SHA-256 ${esArchivo ? 'del archivo' : 'del texto'}`);
 

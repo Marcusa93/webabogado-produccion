@@ -1,17 +1,18 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-    AlertTriangle,
     ArrowRight,
     BookOpen,
     CheckCircle2,
     Fingerprint,
     QrCode,
     Search,
+    ShieldCheck,
     ShieldAlert,
     Stamp,
 } from 'lucide-react';
 import Hasher from './Hasher';
+import AntesDeTransferir from './AntesDeTransferir';
 import { MODOS, type Modo } from '@/lib/modosSellar';
 import {
     Dialog,
@@ -21,10 +22,11 @@ import {
     DialogDescription,
 } from "@/components/ui/dialog";
 
-// /herramientas: una sola herramienta, «Sellá tu prueba» (foto, archivo, texto o
-// chat de WhatsApp, con informe PDF, sellos de tiempo y registro), y guías
-// rápidas. Se puede abrir directo con #sellar, #sellar-chat, #sellar-web,
-// #sellar-archivo, #sellar-texto o #sellar-foto (para links de redes, QR y la guía en PDF).
+// /herramientas: dos herramientas, «Sellá tu prueba» (foto, chat de WhatsApp,
+// página web, archivo o texto, con informe PDF, sellos de tiempo y registro) y
+// «Antes de transferir, chequeá» (CBU, CVU, CUIT, alias o link), y guías rápidas.
+// Links directos (para redes, QR y la guía en PDF): #sellar, #sellar-chat,
+// #sellar-web, #sellar-archivo, #sellar-texto, #sellar-foto y #antes-de-transferir.
 
 type Guia = {
     id: string;
@@ -63,24 +65,38 @@ const guias: Guia[] = [
             { text: "Propiedad Intelectual: Asegurá que el contenido siga siendo tuyo tras la campaña.", icon: CheckCircle2 }
         ]
     },
-    {
-        id: 'phishing',
-        icon: Search,
-        title: "Detectá una estafa",
-        subtitle: "Phishing por mail, SMS o WhatsApp",
-        color: "from-amber-500 to-orange-600",
-        content: [
-            { text: "Remitente: Verificá si el mail termina en @banco.com.ar o en dominios genéricos.", icon: AlertTriangle },
-            { text: "Urgencia Artificial: Desconfiá de avisos de bloqueo que te piden acción inmediata.", icon: AlertTriangle },
-            { text: "Links Directos: Nunca pongas claves tras un link de SMS. Usá siempre la App oficial.", icon: AlertTriangle }
-        ]
-    },
 ];
 
 /** Guía con capturas para mandar a clientes y colegas (public/, se rearma desde entregables/guia-informe). */
 const GUIA_PDF = '/guia-sella-tu-prueba.pdf';
 
 const HASH_SELLAR = /^#sellar(?:-(foto|chat|web|archivo|texto))?$/;
+const HASH_ANTES = '#antes-de-transferir';
+
+/** Segunda herramienta: chequear un dato antes de mandar plata. */
+const AntesCard = ({ onAbrir }: { onAbrir: () => void }) => (
+    <div className="mt-6 relative overflow-hidden rounded-[1.5rem] md:rounded-[2rem] bg-card border border-foreground/10 shadow-soft p-6 md:p-8">
+        <div className="absolute -top-20 -right-10 w-64 h-64 bg-amber-500/10 rounded-full blur-[80px] pointer-events-none" />
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center gap-6">
+            <div className="w-12 h-12 md:w-14 md:h-14 rounded-xl md:rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white shadow-lg shrink-0">
+                <ShieldCheck size={26} />
+            </div>
+            <div className="flex-1">
+                <h3 className="text-2xl md:text-3xl font-black font-montserrat tracking-tight text-foreground">Antes de transferir, chequeá</h3>
+                <p className="text-sm md:text-base text-foreground/60 leading-relaxed mt-1">
+                    Pegá el CBU, CVU, CUIT, alias o link que te pasaron: te marcamos las señales de estafa. Gratis y sin guardar nada.
+                </p>
+            </div>
+            <button
+                type="button"
+                onClick={onAbrir}
+                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#0a1929] font-black text-xs uppercase tracking-widest transition-colors shrink-0"
+            >
+                <Search size={16} /> Chequear
+            </button>
+        </div>
+    </div>
+);
 
 /** Tarjeta principal: la herramienta, con un botón por cada cosa que se puede sellar. */
 const SellarCard = ({ onAbrir }: { onAbrir: (modo: Modo) => void }) => (
@@ -201,7 +217,7 @@ const GuiaCard = ({ guia, onClick }: { guia: Guia, onClick: () => void }) => {
 };
 
 export default function Toolkit() {
-    // 'sellar' es la herramienta; el resto, el id de una guía.
+    // 'sellar' y 'antes' son las herramientas; el resto, el id de una guía.
     const [abierto, setAbierto] = useState<string | null>(null);
     const [modo, setModo] = useState<Modo>('foto');
 
@@ -210,11 +226,12 @@ export default function Toolkit() {
         setAbierto('sellar');
     }, []);
 
-    // Links directos: /herramientas#sellar, #sellar-chat, etc.
+    // Links directos: /herramientas#sellar, #sellar-chat, #antes-de-transferir, etc.
     useEffect(() => {
         const leerHash = () => {
             const m = window.location.hash.match(HASH_SELLAR);
             if (m) abrirSellar((m[1] as Modo | undefined) ?? 'foto');
+            else if (window.location.hash === HASH_ANTES) setAbierto('antes');
         };
         leerHash();
         window.addEventListener('hashchange', leerHash);
@@ -224,7 +241,7 @@ export default function Toolkit() {
     const cerrar = () => {
         setAbierto(null);
         // Que el link directo no vuelva a abrir la herramienta al recargar.
-        if (HASH_SELLAR.test(window.location.hash)) {
+        if (HASH_SELLAR.test(window.location.hash) || window.location.hash === HASH_ANTES) {
             history.replaceState(null, '', window.location.pathname + window.location.search);
         }
     };
@@ -240,9 +257,10 @@ export default function Toolkit() {
 
             <div className="section-container relative z-10">
                 <SellarCard onAbrir={abrirSellar} />
+                <AntesCard onAbrir={() => setAbierto('antes')} />
 
                 <p className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground/45 mt-12 md:mt-16 mb-5">Guías rápidas</p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-6">
                     {guias.map((g) => (
                         <GuiaCard key={g.id} guia={g} onClick={() => setAbierto(g.id)} />
                     ))}
@@ -271,6 +289,23 @@ export default function Toolkit() {
                                             </DialogHeader>
                                         </div>
                                         <Hasher modoInicial={modo} />
+                                    </div>
+                                ) : abierto === 'antes' ? (
+                                    <div className="space-y-10">
+                                        <div className="space-y-4">
+                                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20">
+                                                <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300 uppercase tracking-widest">Gratis · Antes de transferir</span>
+                                            </div>
+                                            <DialogHeader className="text-left space-y-2">
+                                                <DialogTitle className="text-3xl md:text-5xl font-black text-foreground font-montserrat leading-tight">
+                                                    Antes de transferir, chequeá
+                                                </DialogTitle>
+                                                <DialogDescription className="text-foreground/40 text-xl font-medium italic">
+                                                    Pegá el CBU, CVU, CUIT, alias o link que te pasaron.
+                                                </DialogDescription>
+                                            </DialogHeader>
+                                        </div>
+                                        <AntesDeTransferir onSellar={() => abrirSellar('foto')} />
                                     </div>
                                 ) : (
                                     <div className="flex flex-col md:flex-row gap-8 md:gap-12 text-left">
