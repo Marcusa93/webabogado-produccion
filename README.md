@@ -57,6 +57,13 @@ El sitio corre en la VPS del estudio (Hostinger):
 - La **declaración de obtención** (quién, de qué celular, cómo) va solo al PDF; no se manda a ningún servidor.
 - El PDF trae los comandos para verificar cada sello y un anexo con los `.tsr` en base64.
 
+## 🧩 Extensión de Chrome «Sellá tu prueba» (extension/)
+
+- Captura con la sesión iniciada de la persona (Facebook, Instagram, mail): panel lateral, «Capturar lo que se ve» (PNG) las veces que haga falta, cada página en MHTML, y «Sellar y descargar» arma el .zip, calcula la huella en la computadora y manda SOLO la huella a `/api/informes` (tipo `web`). El PDF sale del mismo generador que la web (`generarInformeNavegador` en [src/lib/informeIntegridad.ts](src/lib/informeIntegridad.ts)).
+- Permisos: `activeTab`, `pageCapture`, `scripting`, `sidePanel`; host solo `www.marcorossi.com.ar`. Atajo Alt+Shift+S.
+- `npm run build:extension` → `dist-extension/` (para cargar descomprimida) y `dist-extension.zip` (para la Chrome Web Store). Para publicar una versión nueva, subir el número en [extension/manifest.json](extension/manifest.json).
+- Política de privacidad: `/privacidad#herramientas`.
+
 ## 💸 «Antes de transferir, chequeá» (/herramientas)
 
 - Se pega un CBU, CVU, CUIT, alias o link ([src/components/AntesDeTransferir.tsx](src/components/AntesDeTransferir.tsx), lógica en [src/lib/antesDeTransferir.ts](src/lib/antesDeTransferir.ts)). CBU, CVU y CUIT se validan en el navegador (dígitos verificadores del BCRA y módulo 11); el banco sale de [src/data/bancos.ts](src/data/bancos.ts) (listas públicas del BCRA, agosto de 2026: revisar una vez por año).
