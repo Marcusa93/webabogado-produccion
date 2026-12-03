@@ -1,7 +1,7 @@
 // /api/chequeo — «Antes de transferir, chequeá» (/herramientas).
 //
 // GET ?dominio=<link o dominio>
-//   → { ok, dominio, registrable, creado (ISO) | null, dias | null, rdap: boolean,
+//   → { ok, dominio, registrable, creado (ISO) | null, inexistente, dias | null, rdap: boolean,
 //       cnv: { fecha } | null }
 //
 // Lo único que hace en el servidor es lo que el navegador no puede por la
@@ -63,6 +63,20 @@ async function pedirJson(url: string, ms = 8_000): Promise<any | null> {
 
 // --- RDAP ------------------------------------------------------------------------------------
 
+// Como pedirJson, pero distingue «no existe» (404) de «no se pudo consultar».
+async function pedirRdap(url: string, ms = 8_000): Promise<{ estado: number; datos: { events?: unknown } | null }> {
+  const ctrl = new AbortController();
+  const reloj = setTimeout(() => ctrl.abort(), ms);
+  try {
+    const r = await fetch(url, { signal: ctrl.signal, headers: { Accept: 'application/rdap+json, application/json' } });
+    return { estado: r.status, datos: r.ok ? ((await r.json()) as { events?: unknown }) : null };
+  } catch {
+    return { estado: 0, datos: null };
+  } finally {
+    clearTimeout(reloj);
+  }
+}
+
 let arranque: { mapa: Map<string, string>; hasta: number } | null = null;
 
 async function baseRdap(tld: string): Promise<string | null> {
@@ -81,16 +95,17 @@ async function baseRdap(tld: string): Promise<string | null> {
   return arranque?.mapa.get(tld) ?? null;
 }
 
-async function fechaDeRegistro(dominio: string): Promise<{ rdap: boolean; creado: string | null }> {
+async function fechaDeRegistro(dominio: string): Promise<{ rdap: boolean; creado: string | null; inexistente: boolean }> {
   const base = await baseRdap(dominio.split('.').pop()!);
-  if (!base) return { rdap: false, creado: null };
-  const d = await pedirJson(`${base}domain/${encodeURIComponent(dominio)}`);
-  if (!d) return { rdap: false, creado: null };
+  if (!base) return { rdap: false, creado: null, inexistente: false };
+  const { estado, datos: d } = await pedirRdap(`${base}domain/${encodeURIComponent(dominio)}`);
+  if (estado === 404) return { rdap: true, creado: null, inexistente: true };
+  if (!d) return { rdap: false, creado: null, inexistente: false };
   const evento = (Array.isArray(d.events) ? d.events : []).find(
     (e: any) => typeof e?.eventAction === 'string' && e.eventAction.toLowerCase() === 'registration',
   );
   const fecha = evento?.eventDate && !Number.isNaN(Date.parse(evento.eventDate)) ? new Date(evento.eventDate).toISOString() : null;
-  return { rdap: true, creado: fecha };
+  return { rdap: true, creado: fecha, inexistente: false };
 }
 
 // --- Lista de alertas de la CNV ---------------------------------------------------------------
@@ -171,6 +186,7 @@ export default async function handler(req: any, res: any) {
     registrable: dominio,
     rdap: registro.rdap,
     creado: registro.creado,
+    inexistente: registro.inexistente,
     dias: registro.creado ? Math.floor((Date.now() - Date.parse(registro.creado)) / 86_400_000) : null,
     cnv: alertas?.has(dominio) ? { fecha: alertas.get(dominio) || null } : null,
     cnvDisponible: alertas !== null,

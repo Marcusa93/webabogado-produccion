@@ -232,6 +232,8 @@ export function revisarLink(texto: string): Resultado {
 export interface Chequeo {
   registrable: string;
   creado: string | null;
+  /** El registro respondió que el dominio no existe (RDAP 404). */
+  inexistente?: boolean;
   dias: number | null;
   rdap: boolean;
   cnv: { fecha: string | null } | null;
@@ -257,6 +259,12 @@ export function sumarChequeo(r: Resultado, c: Chequeo): Resultado {
     } else {
       senales.push({ nivel: 'info', texto: `El sitio existe desde ${new Date(c.creado).getFullYear()}. Que sea viejo no garantiza que esta página sea legítima.` });
     }
+  } else if (c.inexistente) {
+    datos.push(['Registrado', 'No figura registrado']);
+    senales.push({
+      nivel: 'atencion',
+      texto: 'Ese dominio no figura registrado: el link no abre ningún sitio o está mal copiado. Revisalo letra por letra.',
+    });
   } else if (!c.rdap) {
     datos.push(['Registrado', 'No se pudo consultar']);
   }
