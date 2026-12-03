@@ -139,7 +139,7 @@ export async function armarResumen(opciones: { semanaActual: boolean; completo: 
       `  · Ingresos a la VPS (con clave): ${num(s.sshIngresos)}\n` +
       `  · Escaneos de bots buscando fallas (404 tipo /wp-admin): ${num(s.escaneos)}\n` +
       `  · Bloqueos de la política de seguridad: ${num(Object.values(s.csp).reduce((x, y) => x + y, 0))}` +
-      (s.cspExtensiones ? ` (+${num(s.cspExtensiones)} de extensiones de navegador, sin importancia)` : '') +
+      (s.cspExtensiones ? ` (+${num(s.cspExtensiones)} de extensiones o del navegador de Instagram/Facebook, sin importancia)` : '') +
       (Object.keys(s.csp).length ? `\n${lista(top(s.csp, 3))}` : ''),
   );
 

@@ -59,6 +59,7 @@ const CATEGORIAS: [RegExp, string][] = [
 ];
 
 const IGNORAR = /Invalid signature|Honeypot|\[cal-slots\]/;
+const INYECTADO_POR_APP = /^https:\/\/connect\.facebook\.net\/[^/]+\/pcm\.js/;
 
 export interface Novedades {
   errores: { categoria: string; linea: string }[];
@@ -107,7 +108,9 @@ export function procesarJournal(estado: Estado, entradas: Entrada[]): Novedades 
     }
     const csp = mensaje.match(/^\[csp\] (\S+) (\S+) en/);
     if (csp) {
-      if (/^(chrome|moz|safari|safari-web|ms-browser)-extension|^about|^(blob|data)$/.test(csp[2])) semana.cspExtensiones++;
+      // Extensiones del visitante y scripts que inyecta el navegador interno de Instagram/Facebook
+      // (connect.facebook.net/…/pcm.js, Private Click Measurement de Meta al abrir un link desde la app).
+      if (/^(chrome|moz|safari|safari-web|ms-browser)-extension|^about|^(blob|data)$/.test(csp[2]) || INYECTADO_POR_APP.test(csp[2])) semana.cspExtensiones++;
       else {
         const origen = csp[2].replace(/^(https?:\/\/[^/]+).*$/, '$1');
         sumar(semana.csp, `${csp[1]} → ${origen}`);
