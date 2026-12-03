@@ -1,5 +1,5 @@
-// PDF de una nota que la persona firma y presenta (reclamo al banco, pedido sobre
-// sus datos personales…). Se arma en el navegador: los datos no salen del
+// PDF de una nota que la persona firma y presenta (por ahora, el pedido sobre
+// sus datos personales). Se arma en el navegador: los datos no salen del
 // dispositivo. La nota va sin marca del estudio; la última hoja, «Cómo
 // presentar la nota», es para la persona y lleva el logo y el contacto.
 

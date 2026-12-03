@@ -6,16 +6,11 @@ import {
     CheckCircle2,
     Database,
     Fingerprint,
-    KeyRound,
     QrCode,
-    Search,
-    ShieldCheck,
     ShieldAlert,
     Stamp,
 } from 'lucide-react';
 import Hasher from './Hasher';
-import AntesDeTransferir from './AntesDeTransferir';
-import CuentaHackeada from './CuentaHackeada';
 import DatosPersonales from './DatosPersonales';
 import { DATOS_PUBLICADO } from '@/lib/datosPersonales';
 import { MODOS, type Modo } from '@/lib/modosSellar';
@@ -27,12 +22,12 @@ import {
     DialogDescription,
 } from "@/components/ui/dialog";
 
-// /herramientas: dos herramientas, «Sellá tu prueba» (foto, chat de WhatsApp,
-// página web, archivo o texto, con informe PDF, sellos de tiempo y registro) y
-// «Antes de transferir, chequeá» (CBU, CVU, CUIT, alias o link), y guías rápidas.
+// /herramientas: «Sellá tu prueba» (foto o video, chat de WhatsApp, página web,
+// archivo o texto, con informe PDF, sellos de tiempo y registro), la nota «Tus
+// datos personales» y guías rápidas.
 // Links directos (para redes, QR y la guía en PDF): #sellar, #sellar-chat,
-// #sellar-web, #sellar-archivo, #sellar-texto, #sellar-foto, #sellar-video, #antes-de-transferir,
-// #me-hackearon y #tus-datos (este último, solo cuando la nota esté publicada o con ?vista-previa).
+// #sellar-web, #sellar-archivo, #sellar-texto, #sellar-foto, #sellar-video y
+// #tus-datos (este último, solo cuando la nota esté publicada o con ?vista-previa).
 
 type Guia = {
     id: string;
@@ -75,14 +70,12 @@ const guias: Guia[] = [
 
 /** Guía con capturas para mandar a clientes y colegas (public/, se rearma desde entregables/guia-informe). */
 // ?v= cambia con cada versión de la guía: el PDF tiene una semana de caché.
-const GUIA_PDF = '/guia-sella-tu-prueba.pdf?v=2';
+const GUIA_PDF = '/guia-sella-tu-prueba.pdf?v=3';
 
 // #sellar-video abre el mismo modo que #sellar-foto («Foto o video»).
 const HASH_SELLAR = /^#sellar(?:-(foto|video|chat|web|archivo|texto))?$/;
-const HASH_ANTES = '#antes-de-transferir';
-const HASH_HACKEO = '#me-hackearon';
 const HASH_DATOS = '#tus-datos';
-const HASHES_HERRAMIENTAS: Record<string, string> = { [HASH_ANTES]: 'antes', [HASH_HACKEO]: 'hackeo', [HASH_DATOS]: 'datos' };
+const HASHES_HERRAMIENTAS: Record<string, string> = { [HASH_DATOS]: 'datos' };
 
 /** Herramienta secundaria: tarjeta horizontal con ícono, texto y un botón. */
 const TarjetaHerramienta = ({
@@ -95,7 +88,7 @@ const TarjetaHerramienta = ({
     accion,
     onAbrir,
 }: {
-    icono: typeof Search;
+    icono: typeof Stamp;
     color: string;
     brillo: string;
     boton: string;
@@ -120,31 +113,6 @@ const TarjetaHerramienta = ({
                 className={`inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl ${boton} font-black text-xs uppercase tracking-widest transition-colors shrink-0`}
             >
                 <ArrowRight size={16} /> {accion}
-            </button>
-        </div>
-    </div>
-);
-
-/** Segunda herramienta: chequear un dato antes de mandar plata. */
-const AntesCard = ({ onAbrir }: { onAbrir: () => void }) => (
-    <div className="mt-6 relative overflow-hidden rounded-[1.5rem] md:rounded-[2rem] bg-card border border-foreground/10 shadow-soft p-6 md:p-8">
-        <div className="absolute -top-20 -right-10 w-64 h-64 bg-amber-500/10 rounded-full blur-[80px] pointer-events-none" />
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center gap-6">
-            <div className="w-12 h-12 md:w-14 md:h-14 rounded-xl md:rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white shadow-lg shrink-0">
-                <ShieldCheck size={26} />
-            </div>
-            <div className="flex-1">
-                <h3 className="text-2xl md:text-3xl font-black font-montserrat tracking-tight text-foreground">Antes de transferir, chequeá</h3>
-                <p className="text-sm md:text-base text-foreground/60 leading-relaxed mt-1">
-                    Pegá el CBU, CVU, CUIT, alias o link que te pasaron: te marcamos las señales de estafa. Gratis y sin guardar nada.
-                </p>
-            </div>
-            <button
-                type="button"
-                onClick={onAbrir}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#0a1929] font-black text-xs uppercase tracking-widest transition-colors shrink-0"
-            >
-                <Search size={16} /> Chequear
             </button>
         </div>
     </div>
@@ -269,7 +237,7 @@ const GuiaCard = ({ guia, onClick }: { guia: Guia, onClick: () => void }) => {
 };
 
 export default function Toolkit() {
-    // 'sellar', 'antes', 'hackeo' y 'datos' son las herramientas; el resto, el id de una guía.
+    // 'sellar' y 'datos' son las herramientas; el resto, el id de una guía.
     const [abierto, setAbierto] = useState<string | null>(null);
     const [modo, setModo] = useState<Modo>('foto');
     // La nota de datos personales se muestra cuando Marco valide el texto, o con ?vista-previa.
@@ -283,7 +251,7 @@ export default function Toolkit() {
         setAbierto('sellar');
     }, []);
 
-    // Links directos: /herramientas#sellar, #sellar-chat, #antes-de-transferir, etc.
+    // Links directos: /herramientas#sellar, #sellar-chat, #tus-datos, etc.
     useEffect(() => {
         const leerHash = () => {
             const hash = window.location.hash;
@@ -316,17 +284,6 @@ export default function Toolkit() {
 
             <div className="section-container relative z-10">
                 <SellarCard onAbrir={abrirSellar} />
-                <AntesCard onAbrir={() => setAbierto('antes')} />
-                <TarjetaHerramienta
-                    icono={KeyRound}
-                    color="from-rose-500 to-red-600"
-                    brillo="bg-rose-500/10"
-                    boton="bg-rose-600 hover:bg-rose-500 text-white"
-                    titulo="Me hackearon la cuenta"
-                    texto="WhatsApp, Instagram, Facebook, Mercado Pago y más: qué hacer ya, cómo recuperarla con los links oficiales y cómo guardar la prueba."
-                    accion="Ver qué hacer"
-                    onAbrir={() => setAbierto('hackeo')}
-                />
                 {conDatos && (
                     <TarjetaHerramienta
                         icono={Database}
@@ -371,40 +328,6 @@ export default function Toolkit() {
                                             </DialogHeader>
                                         </div>
                                         <Hasher modoInicial={modo} />
-                                    </div>
-                                ) : abierto === 'antes' ? (
-                                    <div className="space-y-10">
-                                        <div className="space-y-4">
-                                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20">
-                                                <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300 uppercase tracking-widest">Gratis · Antes de transferir</span>
-                                            </div>
-                                            <DialogHeader className="text-left space-y-2">
-                                                <DialogTitle className="text-3xl md:text-5xl font-black text-foreground font-montserrat leading-tight">
-                                                    Antes de transferir, chequeá
-                                                </DialogTitle>
-                                                <DialogDescription className="text-foreground/40 text-xl font-medium italic">
-                                                    Pegá el CBU, CVU, CUIT, alias o link que te pasaron.
-                                                </DialogDescription>
-                                            </DialogHeader>
-                                        </div>
-                                        <AntesDeTransferir onSellar={() => abrirSellar('foto')} />
-                                    </div>
-                                ) : abierto === 'hackeo' ? (
-                                    <div className="space-y-10">
-                                        <div className="space-y-4">
-                                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/10 border border-rose-500/20">
-                                                <span className="text-[10px] font-bold text-rose-700 dark:text-rose-300 uppercase tracking-widest">Gratis · Paso a paso</span>
-                                            </div>
-                                            <DialogHeader className="text-left space-y-2">
-                                                <DialogTitle className="text-3xl md:text-5xl font-black text-foreground font-montserrat leading-tight">
-                                                    Me hackearon la cuenta
-                                                </DialogTitle>
-                                                <DialogDescription className="text-foreground/40 text-xl font-medium italic">
-                                                    Qué hacer ya, cómo recuperarla y cómo guardar la prueba.
-                                                </DialogDescription>
-                                            </DialogHeader>
-                                        </div>
-                                        <CuentaHackeada onSellar={() => abrirSellar('foto')} />
                                     </div>
                                 ) : abierto === 'datos' ? (
                                     <div className="space-y-10">

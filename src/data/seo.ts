@@ -28,7 +28,7 @@ export const pagesMeta = {
     path: '/herramientas',
     title: 'Herramientas para clientes — Estudio Dr. Marco Rossi',
     description:
-      'Sellá tu prueba gratis: fotos, videos, chats de WhatsApp, páginas web y archivos con huella digital (hash SHA-256), dos sellos de tiempo e informe PDF verificable con QR. Qué hacer si te hackean una cuenta, notas de reclamo al banco y de datos personales, y guías de evidencia, contratos y estafas.',
+      'Sellá tu prueba gratis: fotos, videos, chats de WhatsApp, páginas web y archivos con huella digital (hash SHA-256), dos sellos de tiempo e informe PDF verificable con QR. Nota para que una empresa corrija o borre tus datos personales y guías de evidencia y contratos.',
   },
   sobreMi: {
     path: '/sobre-mi',

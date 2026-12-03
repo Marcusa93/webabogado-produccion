@@ -342,15 +342,8 @@ export default function Privacidad() {
                 propias ni comparte datos con terceros, salvo la huella con Sectigo y DigiCert.
               </p>
               <p>
-                <strong>Antes de transferir, chequeá</strong> revisa el CBU, CVU y CUIT en tu dispositivo. De un link, nos
-                llega solo el dominio, que consultamos en NIC Argentina o en el registro que corresponda y en la lista de
-                alertas de la CNV. No guardamos lo que consultás. Si compartís un resultado, lo manda tu celular o
-                WhatsApp: no pasa por el estudio.
-              </p>
-              <p>
-                <strong>Me hackearon la cuenta</strong> no pide ni guarda ningún dato: solo muestra los pasos y los links
-                oficiales de cada plataforma. Las notas en PDF que se arman en /herramientas (por ejemplo, el reclamo a tu
-                banco o billetera) se generan en tu dispositivo, y no recibimos los datos que cargás en ellas.
+                La nota <strong>Tus datos personales</strong> se arma en PDF en tu dispositivo: no recibimos los datos que
+                cargás en ella.
               </p>
             </Section>
 

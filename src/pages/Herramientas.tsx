@@ -59,10 +59,8 @@ export default function Herramientas() {
             <p className="text-base md:text-lg text-foreground/70 leading-relaxed font-medium max-w-2xl">
               Utilidades de uso inmediato que cualquiera puede aplicar antes de llamar al
               estudio: «Sellá tu prueba», para fotos, videos, chats de WhatsApp, páginas web y archivos,
-              con sello de tiempo de terceros e informe PDF verificable; «Antes de transferir,
-              chequeá», con nota de reclamo para tu banco; qué hacer si te hackean una cuenta; una nota
-              para que una empresa corrija o borre tus datos, y guías rápidas de evidencia, contratos y
-              estafas.
+              con sello de tiempo de terceros e informe PDF verificable; una nota para que una empresa
+              corrija o borre tus datos, y guías rápidas de evidencia y contratos.
             </p>
           </div>
         </header>
