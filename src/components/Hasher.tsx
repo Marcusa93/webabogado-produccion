@@ -13,12 +13,14 @@ import { bytesDeTexto, huella, todasLasHuellas, type Algoritmo } from '@/lib/hue
 import { registrarInforme, type Registro } from '@/lib/registro';
 import { DECLARACION_VACIA } from '@/lib/declaracion';
 import { esImagen, leerDatosFoto, type DatosFoto } from '@/lib/datosFoto';
+import { esVideo, leerDatosVideo, type DatosVideo } from '@/lib/datosVideo';
 import { BotonesTsr, SelloOpcion, mensajeDeResultado } from './SelloOpcion';
 import DeclaracionCampos from './DeclaracionCampos';
 import GuiaOriginal from './GuiaOriginal';
 import { MODOS, type Modo } from '@/lib/modosSellar';
-import { vistaParaInforme } from '@/lib/vistaImagen';
+import { vistaDeVideo, vistaParaInforme } from '@/lib/vistaImagen';
 import DatosFotoPanel from './DatosFotoPanel';
+import DatosVideoPanel from './DatosVideoPanel';
 import InformeChat from './InformeChat';
 import CapturaWeb from './CapturaWeb';
 import ConsultaPrueba from './ConsultaPrueba';
@@ -110,6 +112,8 @@ export default function Hasher({ modoInicial = 'foto' }: { modoInicial?: Modo })
 
   const [foto, setFoto] = useState<DatosFoto | null>(null);
   const [leyendoFoto, setLeyendoFoto] = useState(false);
+  const [video, setVideo] = useState<DatosVideo | null>(null);
+  const [leyendoVideo, setLeyendoVideo] = useState(false);
   const [incluirUbicacion, setIncluirUbicacion] = useState(false);
 
   const [generando, setGenerando] = useState<'text' | 'file' | null>(null);
@@ -122,8 +126,8 @@ export default function Hasher({ modoInicial = 'foto' }: { modoInicial?: Modo })
 
   const elegirModo = (nuevo: Modo) => {
     if (nuevo === modo) return;
-    // Entre foto y archivo se conserva lo cargado; si el archivo no es una imagen, se descarta.
-    if (nuevo === 'foto' && file && !esImagen(file)) cargarArchivo(null);
+    // Entre foto y archivo se conserva lo cargado; si el archivo no es una imagen ni un video, se descarta.
+    if (nuevo === 'foto' && file && !esImagen(file) && !esVideo(file)) cargarArchivo(null);
     setModo(nuevo);
   };
 
@@ -146,11 +150,12 @@ export default function Hasher({ modoInicial = 'foto' }: { modoInicial?: Modo })
     }
   };
 
-  // Al elegir un archivo: huella enseguida y, si es una imagen, sus datos internos.
+  // Al elegir un archivo: huella enseguida y, si es una imagen o un video, sus datos internos.
   const cargarArchivo = (archivo: File | null) => {
     setFile(archivo);
     setFileHash('');
     setFoto(null);
+    setVideo(null);
     setIncluirUbicacion(false);
     setSellos((prev) => ({ ...prev, file: undefined }));
     setInformes((prev) => ({ ...prev, file: undefined }));
@@ -161,6 +166,11 @@ export default function Hasher({ modoInicial = 'foto' }: { modoInicial?: Modo })
       leerDatosFoto(archivo)
         .then(setFoto)
         .finally(() => setLeyendoFoto(false));
+    } else if (esVideo(archivo)) {
+      setLeyendoVideo(true);
+      leerDatosVideo(archivo)
+        .then(setVideo)
+        .finally(() => setLeyendoVideo(false));
     }
   };
 
@@ -192,7 +202,7 @@ export default function Hasher({ modoInicial = 'foto' }: { modoInicial?: Modo })
       ]);
       const [registro, vista] = await Promise.all([
         conSello ? registrarInforme(huellas['SHA-256'], type === 'text' ? 'texto' : 'archivo') : Promise.resolve(null),
-        type === 'file' && esImagen(file!) ? vistaParaInforme(file!) : Promise.resolve(null),
+        type !== 'file' ? null : esImagen(file!) ? vistaParaInforme(file!) : esVideo(file!) ? vistaDeVideo(file!) : null,
       ]);
       const base = await descargarInforme({
         tipo: type === 'text' ? 'texto' : 'archivo',
@@ -207,6 +217,7 @@ export default function Hasher({ modoInicial = 'foto' }: { modoInicial?: Modo })
         registroPedido: conSello,
         declaracion,
         foto: type === 'file' ? foto : null,
+        video: type === 'file' ? video : null,
         incluirUbicacion,
         vista,
       });
@@ -323,7 +334,7 @@ export default function Hasher({ modoInicial = 'foto' }: { modoInicial?: Modo })
                   <Upload className="w-8 h-8 text-foreground/20 group-hover:text-accent transition-all mb-2" />
                 )}
                 <p className="text-xs text-foreground/50 font-bold uppercase tracking-widest">
-                  {esFoto ? 'Cargá la foto o la captura' : 'Cargá el archivo'}
+                  {esFoto ? 'Cargá la foto, el video o la captura' : 'Cargá el archivo'}
                 </p>
                 <p className="text-[10px] text-foreground/40 mt-1">Hasta 100 MB · no se sube a internet</p>
               </>
@@ -331,7 +342,7 @@ export default function Hasher({ modoInicial = 'foto' }: { modoInicial?: Modo })
             <input
               type="file"
               className="hidden"
-              accept={esFoto ? 'image/*,.heic,.heif' : undefined}
+              accept={esFoto ? 'image/*,video/*,.heic,.heif,.mov,.mp4' : undefined}
               onChange={(e) => {
                 cargarArchivo(e.target.files?.[0] || null);
                 e.target.value = '';
@@ -341,13 +352,24 @@ export default function Hasher({ modoInicial = 'foto' }: { modoInicial?: Modo })
 
           {esFoto && !file && (
             <p className="text-xs text-foreground/55 leading-relaxed">
-              Usá la foto original de la galería: las que se reenvían por WhatsApp o redes pierden la fecha, el celular y la
-              ubicación. En iPhone, el selector de fotos a veces convierte la imagen y le quita la ubicación; para cargar el
-              original sin cambios, guardala antes en Archivos y elegila desde ahí.
+              Usá la foto o el video original de la galería: los que se reenvían por WhatsApp o redes pierden la fecha, el
+              celular y la ubicación. En iPhone, el selector de fotos a veces convierte el archivo y le quita la ubicación;
+              para cargar el original sin cambios, guardalo antes en Archivos y elegilo desde ahí. Un video de un minuto
+              suele pesar entre 60 y 130 MB: si pasa de 100 MB, recortalo en otro archivo y certificá también el original
+              completo con un escribano o un perito.
             </p>
           )}
 
-          {file && (esImagen(file) || esFoto) && (
+          {file && esVideo(file) && (
+            <DatosVideoPanel
+              datos={video}
+              leyendo={leyendoVideo}
+              incluirUbicacion={incluirUbicacion}
+              onIncluirUbicacion={setIncluirUbicacion}
+            />
+          )}
+
+          {file && !esVideo(file) && (esImagen(file) || esFoto) && (
             <DatosFotoPanel
               datos={foto}
               leyendo={leyendoFoto}
@@ -387,13 +409,13 @@ export default function Hasher({ modoInicial = 'foto' }: { modoInicial?: Modo })
           )}
           {fileHash && !isCalculating && (
             <Resultado
-              etiqueta={`Huella ${fileAlgo} ${esImagen(file!) ? 'de la imagen' : 'del archivo'}`}
+              etiqueta={`Huella ${fileAlgo} ${esImagen(file!) ? 'de la imagen' : esVideo(file!) ? 'del video' : 'del archivo'}`}
               valor={fileHash}
               generando={generando === 'file'}
               onInforme={() => downloadReport('file')}
               sellos={sellos.file}
               informe={informes.file}
-              origen={esFoto ? 'sellar-foto' : 'sellar-archivo'}
+              origen={!esFoto ? 'sellar-archivo' : esVideo(file!) ? 'sellar-video' : 'sellar-foto'}
             />
           )}
         </div>

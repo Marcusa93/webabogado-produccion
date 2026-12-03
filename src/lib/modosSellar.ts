@@ -7,9 +7,9 @@ import { Camera, File as IconoArchivo, Globe, MessageCircle, Type } from 'lucide
 export type Modo = 'foto' | 'archivo' | 'texto' | 'chat' | 'web';
 
 export const MODOS: { id: Modo; icono: typeof Camera; titulo: string; detalle: string }[] = [
-  { id: 'foto', icono: Camera, titulo: 'Foto o captura', detalle: 'Con fecha, celular y ubicación' },
+  { id: 'foto', icono: Camera, titulo: 'Foto o video', detalle: 'Con fecha, celular y ubicación' },
   { id: 'chat', icono: MessageCircle, titulo: 'Chat de WhatsApp', detalle: 'Completo, con fotos y audios' },
   { id: 'web', icono: Globe, titulo: 'Página web', detalle: 'Pegás el link y la capturamos' },
-  { id: 'archivo', icono: IconoArchivo, titulo: 'Archivo', detalle: 'PDF, audio, video, documento' },
+  { id: 'archivo', icono: IconoArchivo, titulo: 'Archivo', detalle: 'PDF, audio, documento' },
   { id: 'texto', icono: Type, titulo: 'Texto', detalle: 'Un mensaje o publicación' },
 ];

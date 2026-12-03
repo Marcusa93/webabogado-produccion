@@ -12,6 +12,7 @@ import { ALGORITMOS, type Algoritmo } from '@/lib/huellas';
 import { nombreTsr, urlDeVerificacion, type Registro, type Sello } from '@/lib/registro';
 import { hayDeclaracion, type Declaracion } from '@/lib/declaracion';
 import { AVISO_COPIA, etiquetaFecha, textoUbicacion, urlMapa, type DatosFoto } from '@/lib/datosFoto';
+import { filasVideo, type DatosVideo } from '@/lib/datosVideo';
 import type { ChatLeido } from '@/lib/chatWhatsapp';
 import { avisosDeCaptura, type DatosCaptura } from '@/lib/captura';
 
@@ -39,8 +40,13 @@ export interface DatosInforme extends Comunes {
   foto?: DatosFoto | null;
   /** Mostrar la ubicación GPS de la foto en el informe. */
   incluirUbicacion?: boolean;
-  /** Copia reducida de la imagen, para mostrarla en el informe (src/lib/vistaImagen.ts). */
-  vista?: { jpeg: Uint8Array; ancho: number; alto: number } | null;
+  /** Datos internos, si el archivo es un video (src/lib/datosVideo.ts). */
+  video?: DatosVideo | null;
+  /**
+   * Copia reducida de la imagen, o un cuadro del video (con su segundo), para mostrarla en el
+   * informe (src/lib/vistaImagen.ts).
+   */
+  vista?: { jpeg: Uint8Array; ancho: number; alto: number; segundo?: number } | null;
 }
 
 export interface DatosInformeChat extends Comunes {
@@ -386,8 +392,37 @@ class Hoja {
     );
   }
 
+  /** Datos internos del video, con sus avisos. */
+  datosVideo(v: DatosVideo, incluirUbicacion: boolean | undefined) {
+    this.seccion('Datos internos del video', 24);
+    for (const [etiqueta, valor] of filasVideo(v)) this.fila(etiqueta, valor);
+    if (v.gps) {
+      if (incluirUbicacion) {
+        this.fila('Ubicación (GPS)', `${textoUbicacion(v.gps)} (latitud, longitud)`);
+        this.doc.setFont('helvetica', 'normal').setFontSize(8.5).setTextColor(...ACENTO);
+        this.lugar(5);
+        this.doc.textWithLink('Ver en el mapa (OpenStreetMap)', MARGEN + 46, this.y + 2.5, { url: urlMapa(v.gps) });
+        this.y += 5;
+      } else {
+        this.fila('Ubicación (GPS)', 'El video tiene ubicación; quien generó el informe eligió no incluirla.');
+      }
+    }
+    this.y += 1;
+    const avisos = v.avisos.filter((a) => !a.texto.startsWith('Tiene la ubicación'));
+    if (!filasVideo(v).length && !avisos.length) this.parrafo('El video no trae datos de grabación.', { tamano: 9.5 });
+    for (const a of avisos) this.parrafo(`• ${a.texto}`, { tamano: 9, despues: 0.8 });
+    this.y += 1.5;
+    this.parrafo(
+      'Los datos internos los escribe el celular o la cámara y se pueden editar con programas comunes antes de generar ' +
+        'el informe: suman como indicio, no prueban por sí solos. Algunos celulares guardan la fecha del archivo con la ' +
+        'hora local en lugar de UTC. Como la huella del archivo los incluye, desde el sello ya no pueden cambiarse sin ' +
+        `que se note. ${AVISO_COPIA}`,
+      { tamano: 8.5, color: GRIS },
+    );
+  }
+
   /** La imagen analizada, de referencia: entra en lo que queda de la hoja si alcanza, si no va a la siguiente. */
-  imagenDeReferencia(v: { jpeg: Uint8Array; ancho: number; alto: number }, nombre: string) {
+  imagenDeReferencia(v: { jpeg: Uint8Array; ancho: number; alto: number }, nombre: string, leyenda?: string) {
     const doc = this.doc;
     const ALTO_MAXIMO = ABAJO - ARRIBA - 28;
     const natural = (v.alto * UTIL) / v.ancho;
@@ -402,8 +437,8 @@ class Hoja {
     doc.rect(x, this.y, ancho, alto);
     this.y += alto + 2;
     this.parrafo(
-      `Reproducción reducida de ${nombre}, solo como referencia. La huella digital y los sellos de tiempo corresponden ` +
-        'al archivo original, no a esta copia.',
+      `${leyenda ?? `Reproducción reducida de ${nombre}`}, solo como referencia. La huella digital y los sellos de ` +
+        'tiempo corresponden al archivo original, no a esta copia.',
       { tamano: 8.5, color: GRIS },
     );
   }
@@ -603,7 +638,13 @@ export async function generarInforme(d: DatosInforme): Promise<jsPDF> {
   });
 
   h.titulo(
-    !esArchivo ? 'Informe de integridad de texto' : d.foto ? 'Informe de integridad de foto' : 'Informe de integridad de archivo',
+    !esArchivo
+      ? 'Informe de integridad de texto'
+      : d.foto
+        ? 'Informe de integridad de foto'
+        : d.video
+          ? 'Informe de integridad de video'
+          : 'Informe de integridad de archivo',
     'Huella digital (hash) calculada en el dispositivo de quien generó este informe. ' +
       (esArchivo ? 'El archivo no se subió a internet.' : 'El texto no se envió a internet.'),
   );
@@ -633,7 +674,17 @@ export async function generarInforme(d: DatosInforme): Promise<jsPDF> {
   }
 
   if (esArchivo && d.foto) h.datosFoto(d.foto, d.incluirUbicacion);
-  if (esArchivo && d.vista) h.imagenDeReferencia(d.vista, d.nombre ?? 'la imagen');
+  if (esArchivo && d.video) h.datosVideo(d.video, d.incluirUbicacion);
+  if (esArchivo && d.vista) {
+    const segundo = d.vista.segundo;
+    h.imagenDeReferencia(
+      d.vista,
+      d.nombre ?? 'la imagen',
+      segundo !== undefined
+        ? `Un cuadro de ${d.nombre ?? 'el video'} (segundo ${segundo.toLocaleString('es-AR', { maximumFractionDigits: 1 })}), reducido`
+        : undefined,
+    );
+  }
   h.declaracion(d.declaracion);
   h.fecha(d.fecha, sellos, d.registroPedido, `la huella SHA-256 ${esArchivo ? 'del archivo' : 'del texto'}`);
 

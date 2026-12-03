@@ -4,7 +4,9 @@ import {
     ArrowRight,
     BookOpen,
     CheckCircle2,
+    Database,
     Fingerprint,
+    KeyRound,
     QrCode,
     Search,
     ShieldCheck,
@@ -13,6 +15,9 @@ import {
 } from 'lucide-react';
 import Hasher from './Hasher';
 import AntesDeTransferir from './AntesDeTransferir';
+import CuentaHackeada from './CuentaHackeada';
+import DatosPersonales from './DatosPersonales';
+import { DATOS_PUBLICADO } from '@/lib/datosPersonales';
 import { MODOS, type Modo } from '@/lib/modosSellar';
 import {
     Dialog,
@@ -26,7 +31,8 @@ import {
 // página web, archivo o texto, con informe PDF, sellos de tiempo y registro) y
 // «Antes de transferir, chequeá» (CBU, CVU, CUIT, alias o link), y guías rápidas.
 // Links directos (para redes, QR y la guía en PDF): #sellar, #sellar-chat,
-// #sellar-web, #sellar-archivo, #sellar-texto, #sellar-foto y #antes-de-transferir.
+// #sellar-web, #sellar-archivo, #sellar-texto, #sellar-foto, #sellar-video, #antes-de-transferir,
+// #me-hackearon y #tus-datos (este último, solo cuando la nota esté publicada o con ?vista-previa).
 
 type Guia = {
     id: string;
@@ -71,8 +77,53 @@ const guias: Guia[] = [
 // ?v= cambia con cada versión de la guía: el PDF tiene una semana de caché.
 const GUIA_PDF = '/guia-sella-tu-prueba.pdf?v=2';
 
-const HASH_SELLAR = /^#sellar(?:-(foto|chat|web|archivo|texto))?$/;
+// #sellar-video abre el mismo modo que #sellar-foto («Foto o video»).
+const HASH_SELLAR = /^#sellar(?:-(foto|video|chat|web|archivo|texto))?$/;
 const HASH_ANTES = '#antes-de-transferir';
+const HASH_HACKEO = '#me-hackearon';
+const HASH_DATOS = '#tus-datos';
+const HASHES_HERRAMIENTAS: Record<string, string> = { [HASH_ANTES]: 'antes', [HASH_HACKEO]: 'hackeo', [HASH_DATOS]: 'datos' };
+
+/** Herramienta secundaria: tarjeta horizontal con ícono, texto y un botón. */
+const TarjetaHerramienta = ({
+    icono: Icono,
+    color,
+    brillo,
+    boton,
+    titulo,
+    texto,
+    accion,
+    onAbrir,
+}: {
+    icono: typeof Search;
+    color: string;
+    brillo: string;
+    boton: string;
+    titulo: string;
+    texto: string;
+    accion: string;
+    onAbrir: () => void;
+}) => (
+    <div className="mt-6 relative overflow-hidden rounded-[1.5rem] md:rounded-[2rem] bg-card border border-foreground/10 shadow-soft p-6 md:p-8">
+        <div className={`absolute -top-20 -right-10 w-64 h-64 ${brillo} rounded-full blur-[80px] pointer-events-none`} />
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center gap-6">
+            <div className={`w-12 h-12 md:w-14 md:h-14 rounded-xl md:rounded-2xl bg-gradient-to-br ${color} flex items-center justify-center text-white shadow-lg shrink-0`}>
+                <Icono size={26} />
+            </div>
+            <div className="flex-1">
+                <h3 className="text-2xl md:text-3xl font-black font-montserrat tracking-tight text-foreground">{titulo}</h3>
+                <p className="text-sm md:text-base text-foreground/60 leading-relaxed mt-1">{texto}</p>
+            </div>
+            <button
+                type="button"
+                onClick={onAbrir}
+                className={`inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl ${boton} font-black text-xs uppercase tracking-widest transition-colors shrink-0`}
+            >
+                <ArrowRight size={16} /> {accion}
+            </button>
+        </div>
+    </div>
+);
 
 /** Segunda herramienta: chequear un dato antes de mandar plata. */
 const AntesCard = ({ onAbrir }: { onAbrir: () => void }) => (
@@ -117,7 +168,7 @@ const SellarCard = ({ onAbrir }: { onAbrir: (modo: Modo) => void }) => (
                     Sellá tu prueba
                 </h3>
                 <p className="text-xs md:text-sm font-bold uppercase tracking-widest text-emerald-300/90 mb-5">
-                    Fotos, capturas, chats y archivos
+                    Fotos, videos, chats y archivos
                 </p>
                 <p className="text-white/70 text-sm md:text-base leading-relaxed max-w-xl mb-7">
                     Calcula la huella digital, la sella con la hora exacta de dos certificadoras internacionales
@@ -218,9 +269,14 @@ const GuiaCard = ({ guia, onClick }: { guia: Guia, onClick: () => void }) => {
 };
 
 export default function Toolkit() {
-    // 'sellar' y 'antes' son las herramientas; el resto, el id de una guía.
+    // 'sellar', 'antes', 'hackeo' y 'datos' son las herramientas; el resto, el id de una guía.
     const [abierto, setAbierto] = useState<string | null>(null);
     const [modo, setModo] = useState<Modo>('foto');
+    // La nota de datos personales se muestra cuando Marco valide el texto, o con ?vista-previa.
+    const [conDatos, setConDatos] = useState(DATOS_PUBLICADO);
+    useEffect(() => {
+        if (new URLSearchParams(window.location.search).has('vista-previa')) setConDatos(true);
+    }, []);
 
     const abrirSellar = useCallback((m: Modo) => {
         setModo(m);
@@ -230,9 +286,11 @@ export default function Toolkit() {
     // Links directos: /herramientas#sellar, #sellar-chat, #antes-de-transferir, etc.
     useEffect(() => {
         const leerHash = () => {
-            const m = window.location.hash.match(HASH_SELLAR);
-            if (m) abrirSellar((m[1] as Modo | undefined) ?? 'foto');
-            else if (window.location.hash === HASH_ANTES) setAbierto('antes');
+            const hash = window.location.hash;
+            const m = hash.match(HASH_SELLAR);
+            if (m) abrirSellar(m[1] === 'video' ? 'foto' : ((m[1] as Modo | undefined) ?? 'foto'));
+            else if (hash === HASH_DATOS && !DATOS_PUBLICADO && !new URLSearchParams(window.location.search).has('vista-previa')) return;
+            else if (HASHES_HERRAMIENTAS[hash]) setAbierto(HASHES_HERRAMIENTAS[hash]);
         };
         leerHash();
         window.addEventListener('hashchange', leerHash);
@@ -242,7 +300,7 @@ export default function Toolkit() {
     const cerrar = () => {
         setAbierto(null);
         // Que el link directo no vuelva a abrir la herramienta al recargar.
-        if (HASH_SELLAR.test(window.location.hash) || window.location.hash === HASH_ANTES) {
+        if (HASH_SELLAR.test(window.location.hash) || HASHES_HERRAMIENTAS[window.location.hash]) {
             history.replaceState(null, '', window.location.pathname + window.location.search);
         }
     };
@@ -259,6 +317,28 @@ export default function Toolkit() {
             <div className="section-container relative z-10">
                 <SellarCard onAbrir={abrirSellar} />
                 <AntesCard onAbrir={() => setAbierto('antes')} />
+                <TarjetaHerramienta
+                    icono={KeyRound}
+                    color="from-rose-500 to-red-600"
+                    brillo="bg-rose-500/10"
+                    boton="bg-rose-600 hover:bg-rose-500 text-white"
+                    titulo="Me hackearon la cuenta"
+                    texto="WhatsApp, Instagram, Facebook, Mercado Pago y más: qué hacer ya, cómo recuperarla con los links oficiales y cómo guardar la prueba."
+                    accion="Ver qué hacer"
+                    onAbrir={() => setAbierto('hackeo')}
+                />
+                {conDatos && (
+                    <TarjetaHerramienta
+                        icono={Database}
+                        color="from-sky-500 to-indigo-600"
+                        brillo="bg-sky-500/10"
+                        boton="bg-sky-600 hover:bg-sky-500 text-white"
+                        titulo="Tus datos: que te borren de esa base"
+                        texto="Pedile a una empresa qué datos tuyos tiene, que los corrija o los borre, que te saque de sus listas o que deje de informar una deuda vieja."
+                        accion="Armar la nota"
+                        onAbrir={() => setAbierto('datos')}
+                    />
+                )}
 
                 <p className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground/45 mt-12 md:mt-16 mb-5">Guías rápidas</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-6">
@@ -269,7 +349,8 @@ export default function Toolkit() {
 
                 <Dialog open={!!abierto} onOpenChange={(open) => !open && cerrar()}>
                     <DialogContent className="max-w-5xl w-[95vw] md:w-full max-h-[90vh] overflow-y-auto overflow-x-hidden rounded-[1.5rem] md:rounded-[2rem] border-foreground/10 bg-card/95 backdrop-blur-2xl shadow-2xl p-0">
-                        <div className="relative">
+                        {/* overflow-hidden: el adorno de fondo sobresale y, sin recortarlo, scrollIntoView corre la ventana de costado. */}
+                        <div className="relative overflow-hidden">
                             {/* Background Decoration */}
                             <div className={`absolute -right-20 -bottom-20 w-80 h-80 bg-gradient-to-br ${guia?.color ?? 'from-emerald-500 to-teal-600'} opacity-10 blur-[80px] pointer-events-none`} />
 
@@ -307,6 +388,40 @@ export default function Toolkit() {
                                             </DialogHeader>
                                         </div>
                                         <AntesDeTransferir onSellar={() => abrirSellar('foto')} />
+                                    </div>
+                                ) : abierto === 'hackeo' ? (
+                                    <div className="space-y-10">
+                                        <div className="space-y-4">
+                                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/10 border border-rose-500/20">
+                                                <span className="text-[10px] font-bold text-rose-700 dark:text-rose-300 uppercase tracking-widest">Gratis · Paso a paso</span>
+                                            </div>
+                                            <DialogHeader className="text-left space-y-2">
+                                                <DialogTitle className="text-3xl md:text-5xl font-black text-foreground font-montserrat leading-tight">
+                                                    Me hackearon la cuenta
+                                                </DialogTitle>
+                                                <DialogDescription className="text-foreground/40 text-xl font-medium italic">
+                                                    Qué hacer ya, cómo recuperarla y cómo guardar la prueba.
+                                                </DialogDescription>
+                                            </DialogHeader>
+                                        </div>
+                                        <CuentaHackeada onSellar={() => abrirSellar('foto')} />
+                                    </div>
+                                ) : abierto === 'datos' ? (
+                                    <div className="space-y-10">
+                                        <div className="space-y-4">
+                                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-500/20">
+                                                <span className="text-[10px] font-bold text-sky-700 dark:text-sky-300 uppercase tracking-widest">Gratis · Ley 25.326</span>
+                                            </div>
+                                            <DialogHeader className="text-left space-y-2">
+                                                <DialogTitle className="text-3xl md:text-5xl font-black text-foreground font-montserrat leading-tight">
+                                                    Tus datos personales
+                                                </DialogTitle>
+                                                <DialogDescription className="text-foreground/40 text-xl font-medium italic">
+                                                    Pedí qué datos tuyos tienen, que los corrijan o que los borren.
+                                                </DialogDescription>
+                                            </DialogHeader>
+                                        </div>
+                                        <DatosPersonales />
                                     </div>
                                 ) : (
                                     <div className="flex flex-col md:flex-row gap-8 md:gap-12 text-left">

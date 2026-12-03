@@ -66,6 +66,10 @@ const CANALES: [RegExp, string][] = [
   [/^FB_IMG_\d{10,}/i, 'Facebook'],
   [/^received_\d{10,}/i, 'Messenger'],
   [/^signal-\d{4}-\d{2}-\d{2}/i, 'Signal'],
+  // Videos
+  [/^VID-\d{8}-WA\d+/i, 'WhatsApp'],
+  [/^(WhatsApp Video|Video de WhatsApp|Vídeo do WhatsApp) \d{4}-\d{2}-\d{2}/i, 'WhatsApp'],
+  [/^video_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}/i, 'Telegram'],
 ];
 
 export const canalPorNombre = (nombre: string) => CANALES.find(([re]) => re.test(nombre))?.[1];

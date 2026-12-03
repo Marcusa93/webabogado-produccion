@@ -10,6 +10,7 @@ import {
   type Resultado,
 } from '@/lib/antesDeTransferir';
 import { trackEvent } from '@/lib/analytics';
+import { compartir as compartirTexto } from '@/lib/compartir';
 import { RECLAMO_PUBLICADO } from '@/lib/reclamoBanco';
 
 // El formulario de la nota de reclamo se baja recién cuando alguien lo abre.
@@ -47,19 +48,8 @@ async function consultarDominio(dominio: string): Promise<Chequeo | null> {
   }
 }
 
-// En el celular abre el menú de compartir del sistema; en la computadora, WhatsApp Web.
-async function compartir(texto: string, que: 'resultado' | 'herramienta') {
-  trackEvent('compartir', { herramienta: 'antes-de-transferir', que });
-  if (typeof navigator.share === 'function') {
-    try {
-      await navigator.share({ text: texto });
-      return;
-    } catch (e) {
-      if ((e as DOMException)?.name === 'AbortError') return;
-    }
-  }
-  window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank', 'noopener,noreferrer');
-}
+const compartir = (texto: string, que: 'resultado' | 'herramienta') =>
+  compartirTexto(texto, 'antes-de-transferir', que);
 
 function Tarjeta({ r }: { r: Resultado }) {
   const alertas = r.senales.filter((s) => s.nivel === 'alerta').length;

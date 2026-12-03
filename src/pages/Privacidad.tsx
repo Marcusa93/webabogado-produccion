@@ -321,8 +321,9 @@ export default function Privacidad() {
 
             <Section title="9. Herramientas gratuitas y extensión para el navegador" number="09" id="herramientas">
               <p>
-                <strong>Sellá tu prueba</strong> (en /herramientas) calcula la huella digital de fotos, archivos, textos y
-                chats en tu dispositivo: el contenido no se sube a internet. Si pedís sellar y registrar el informe, nos
+                <strong>Sellá tu prueba</strong> (en /herramientas) calcula la huella digital de fotos, videos, archivos,
+                textos y chats en tu dispositivo: el contenido no se sube a internet. Los datos internos de la foto o el
+                video (fecha, celular, ubicación) también se leen en tu dispositivo. Si pedís sellar y registrar el informe, nos
                 llega solo la huella SHA-256 y el tipo de informe, que enviamos a Sectigo y DigiCert para los sellos de
                 tiempo y guardamos en el registro de informes (número, huella, tipo, fecha y sellos), sin nombres de
                 archivos ni datos tuyos. La declaración de obtención que completes va solo al PDF.
@@ -344,8 +345,12 @@ export default function Privacidad() {
                 <strong>Antes de transferir, chequeá</strong> revisa el CBU, CVU y CUIT en tu dispositivo. De un link, nos
                 llega solo el dominio, que consultamos en NIC Argentina o en el registro que corresponda y en la lista de
                 alertas de la CNV. No guardamos lo que consultás. Si compartís un resultado, lo manda tu celular o
-                WhatsApp: no pasa por el estudio. La nota de reclamo para tu banco o billetera se arma en tu dispositivo, y
-                no recibimos los datos que cargás en ella.
+                WhatsApp: no pasa por el estudio.
+              </p>
+              <p>
+                <strong>Me hackearon la cuenta</strong> no pide ni guarda ningún dato: solo muestra los pasos y los links
+                oficiales de cada plataforma. Las notas en PDF que se arman en /herramientas (por ejemplo, el reclamo a tu
+                banco o billetera) se generan en tu dispositivo, y no recibimos los datos que cargás en ellas.
               </p>
             </Section>
 
