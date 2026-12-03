@@ -68,7 +68,8 @@ const guias: Guia[] = [
 ];
 
 /** Guía con capturas para mandar a clientes y colegas (public/, se rearma desde entregables/guia-informe). */
-const GUIA_PDF = '/guia-sella-tu-prueba.pdf';
+// ?v= cambia con cada versión de la guía: el PDF tiene una semana de caché.
+const GUIA_PDF = '/guia-sella-tu-prueba.pdf?v=2';
 
 const HASH_SELLAR = /^#sellar(?:-(foto|chat|web|archivo|texto))?$/;
 const HASH_ANTES = '#antes-de-transferir';
