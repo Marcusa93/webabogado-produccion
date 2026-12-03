@@ -60,7 +60,8 @@ export default function Herramientas() {
               Utilidades de uso inmediato que cualquiera puede aplicar antes de llamar al
               estudio: «Sellá tu prueba», para fotos, videos, chats de WhatsApp, páginas web y archivos,
               con sello de tiempo de terceros e informe PDF verificable; «Antes de transferir,
-              chequeá»; qué hacer si te hackean una cuenta, y guías rápidas de evidencia, contratos y
+              chequeá», con nota de reclamo para tu banco; qué hacer si te hackean una cuenta; una nota
+              para que una empresa corrija o borre tus datos, y guías rápidas de evidencia, contratos y
               estafas.
             </p>
           </div>

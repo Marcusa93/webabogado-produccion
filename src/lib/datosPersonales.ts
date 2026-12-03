@@ -21,7 +21,7 @@ import type { jsPDF } from 'jspdf';
 import { enumerar, fechaDeNota, generarNota, nombreDeNota, punto, type Bloque } from './notaPdf';
 
 /** false hasta que Marco valide el texto: se ve solo con ?vista-previa en la dirección. */
-export const DATOS_PUBLICADO = false;
+export const DATOS_PUBLICADO = true;
 
 export type Pedido = 'acceso' | 'supresion' | 'rectificacion' | 'publicidad' | 'deuda';
 

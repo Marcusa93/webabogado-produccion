@@ -18,7 +18,7 @@ import { enumerar, fechaDeNota, generarNota, nombreDeNota, punto, UTIL, type Blo
 export { fechaDeNota };
 
 /** false hasta que Marco valide el texto: se ve solo con ?vista-previa en la dirección. */
-export const RECLAMO_PUBLICADO = false;
+export const RECLAMO_PUBLICADO = true;
 
 export type QuePaso = 'transferencias' | 'prestamo' | 'tarjeta' | 'dolares' | 'datos';
 

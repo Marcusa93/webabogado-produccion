@@ -77,7 +77,7 @@ El sitio corre en la VPS del estudio (Hostinger):
 - Deliberadamente afuera: Central de Deudores del BCRA (Ley 25.326 y aviso legal del BCRA), servicios de reputación de links con términos no comerciales, y alias (no se pueden resolver).
 - Link directo: `/herramientas#antes-de-transferir`.
 - «Mandáselo a alguien» (resultado) y «Pasásela a tu familia» (herramienta): menú de compartir del celular o WhatsApp Web, con link `utm_source=compartido` ([src/lib/compartir.ts](src/lib/compartir.ts), que usan todas las herramientas).
-- **Nota de reclamo al banco o la billetera** ([src/components/ReclamoBanco.tsx](src/components/ReclamoBanco.tsx), texto en [src/lib/reclamoBanco.ts](src/lib/reclamoBanco.ts), PDF con el armador común de notas [src/lib/notaPdf.ts](src/lib/notaPdf.ts)): se arma en el navegador y cita solo normas verificadas (TO «Protección de los usuarios de servicios financieros» del BCRA, puntos 3.1.3 y 3.1.6; Ley 24.240, art. 53). Oculta hasta que Marco valide el texto (`RECLAMO_PUBLICADO`); mientras tanto se ve con `/herramientas?vista-previa#antes-de-transferir`.
+- **Nota de reclamo al banco o la billetera** ([src/components/ReclamoBanco.tsx](src/components/ReclamoBanco.tsx), texto en [src/lib/reclamoBanco.ts](src/lib/reclamoBanco.ts), PDF con el armador común de notas [src/lib/notaPdf.ts](src/lib/notaPdf.ts)): se arma en el navegador y cita solo normas verificadas (TO «Protección de los usuarios de servicios financieros» del BCRA, puntos 3.1.3 y 3.1.6; Ley 24.240, art. 53). Publicada el 03/12/2026 (`RECLAMO_PUBLICADO`; en `false` se oculta y se ve solo con `/herramientas?vista-previa#antes-de-transferir`).
 
 ## 🔑 «Me hackearon la cuenta» (/herramientas#me-hackearon)
 
@@ -85,10 +85,10 @@ El sitio corre en la VPS del estudio (Hostinger):
 - Pasos: qué hacer ya (con aviso para los contactos, para compartir), recuperar (se oculta si la persona todavía entra), asegurar, guardar la prueba (lleva a «Sellá tu prueba») y denunciar (Código Penal, arts. 153 bis y 173 inc. 16; canal nacional de delitos informáticos y UFECI). Cierra con «¿Te sacaron plata o te están extorsionando?» (origen `cuenta-hackeada`).
 - No pide ni guarda datos. Eventos: `cuenta_hackeada`, `cuenta_hackeada_enlace`.
 
-## 🗂️ «Tus datos personales» (/herramientas#tus-datos, oculta)
+## 🗂️ «Tus datos personales» (/herramientas#tus-datos)
 
 - Nota para pedirle a una empresa, cobranza o base de datos acceso, supresión, rectificación, salir de sus listas de publicidad o dejar de informar una deuda vieja (Ley 25.326, arts. 14, 16, 26 y 27; Decreto 1558/2001). Formulario en [src/components/DatosPersonales.tsx](src/components/DatosPersonales.tsx), texto en [src/lib/datosPersonales.ts](src/lib/datosPersonales.ts), PDF con [src/lib/notaPdf.ts](src/lib/notaPdf.ts). Incluye el Registro No Llame y la denuncia ante la AAIP en las instrucciones.
-- Oculta hasta que Marco valide el texto (`DATOS_PUBLICADO`); mientras tanto se ve con `/herramientas?vista-previa#tus-datos`.
+- Publicada el 03/12/2026 (`DATOS_PUBLICADO`; en `false` se oculta y se ve solo con `/herramientas?vista-previa#tus-datos`).
 
 ## 🛡️ Vigía (monitoreo por Telegram)
 
