@@ -14,8 +14,11 @@ import { vistaParaInforme } from '@/lib/vistaImagen';
 import { descargarTsr, urlDeVerificacion, type Registro, type Sello } from '@/lib/registro';
 import { DECLARACION_VACIA } from '@/lib/declaracion';
 import { generarInformeNavegador, type CapturaNavegador } from '@/lib/informeIntegridad';
+import { WHATSAPP_NUMBER } from '@/data/estudio';
 
 const API = 'https://www.marcorossi.com.ar/api/informes';
+// Con utm: el turno llega a MR System marcado como venido de la extensión.
+const TURNO = 'https://www.marcorossi.com.ar/agendar?utm_source=extension&utm_medium=panel&utm_campaign=sella-tu-prueba';
 const ZONA = 'America/Argentina/Tucuman';
 
 interface Captura extends Omit<CapturaNavegador, 'archivo' | 'vista'> {
@@ -90,7 +93,7 @@ async function mostrarPestana() {
   if (!Number.isFinite(tabId) || tabId <= 0) {
     $('sin-pestana').hidden = false;
     $('pestana').hidden = true;
-    ($('capturar') as HTMLButtonElement).disabled = true;
+    for (const id of ['capturar', 'subir', 'bajar']) ($(id) as HTMLButtonElement).disabled = true;
     return;
   }
   try {
@@ -99,7 +102,7 @@ async function mostrarPestana() {
     $('url').textContent = tab.url || '';
   } catch {
     $('titulo').textContent = 'La pestaña se cerró';
-    ($('capturar') as HTMLButtonElement).disabled = true;
+    for (const id of ['capturar', 'subir', 'bajar']) ($(id) as HTMLButtonElement).disabled = true;
   }
 }
 
@@ -109,50 +112,202 @@ chrome.tabs.onUpdated.addListener((id, cambio) => {
 
 // --- Capturar ----------------------------------------------------------------------------------
 
+type Direccion = 'arriba' | 'abajo';
+
+// Variable del mundo aislado de la extensión en la página (la comparten todas las
+// llamadas a executeScript mientras la página no cambie): el panel que se va
+// desplazando en la captura automática. Así no se toca el DOM de la página.
+interface ConPanel {
+  __sellaDesliza?: Element | null;
+}
+
+async function leerPagina(enPanel: boolean) {
+  const [{ result }] = await chrome.scripting.executeScript({
+    target: { tabId },
+    args: [enPanel],
+    func: (enPanel: boolean) => {
+      const panel = enPanel ? (window as unknown as ConPanel).__sellaDesliza : null;
+      const el = panel && panel.isConnected ? panel : null;
+      return {
+        url: location.href,
+        titulo: document.title,
+        desplazamiento: Math.round(el ? el.scrollTop : window.scrollY),
+        altoPagina: el ? el.scrollHeight : Math.max(document.documentElement.scrollHeight, document.body?.scrollHeight ?? 0),
+        ventana: `${window.innerWidth}×${window.innerHeight}`,
+        contenedor: Boolean(el),
+      };
+    },
+  });
+  if (!result) throw new Error('No se pudo leer la página.');
+  return result;
+}
+
+// Una captura de lo que se ve, con sus datos. La página entera (MHTML) se
+// guarda una vez por dirección.
+async function capturaUna(automatica?: Direccion) {
+  const tab = await chrome.tabs.get(tabId);
+  if (!tab.url || !/^https?:/.test(tab.url)) throw new Error('chrome://');
+  const { contenedor, ...info } = await leerPagina(Boolean(automatica));
+  const png = desdeDataUrl(await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' }));
+  const momento = new Date().toISOString();
+  capturas.push({
+    ...info,
+    ...(contenedor ? { contenedor } : {}),
+    ...(automatica ? { automatica } : {}),
+    hora: momento,
+    sha256: await huella('SHA-256', png),
+    bytes: png.length,
+    png,
+  });
+  if (!paginas.some((p) => p.url === info.url)) {
+    try {
+      const blob = await chrome.pageCapture.saveAsMHTML({ tabId });
+      if (blob) {
+        const contenido = new Uint8Array(await blob.arrayBuffer());
+        paginas.push({ url: info.url, hora: momento, sha256: await huella('SHA-256', contenido), bytes: contenido.length, contenido });
+      }
+    } catch {
+      /* sin MHTML: quedan las capturas */
+    }
+  }
+  dibujar();
+}
+
+function bloquear(si: boolean) {
+  for (const id of ['capturar', 'subir', 'bajar', 'sellar']) ($(id) as HTMLButtonElement).disabled = si;
+}
+
 async function capturar() {
   if (ocupado || !Number.isFinite(tabId)) return;
   ocupado = true;
   mostrarError();
-  const boton = $('capturar') as HTMLButtonElement;
-  boton.disabled = true;
+  bloquear(true);
+  const boton = $('capturar');
   boton.textContent = 'Capturando…';
   try {
-    const tab = await chrome.tabs.get(tabId);
-    if (!tab.url || !/^https?:/.test(tab.url)) throw new Error('chrome://');
-    const [{ result: info }] = await chrome.scripting.executeScript({
-      target: { tabId },
-      func: () => ({
-        url: location.href,
-        titulo: document.title,
-        desplazamiento: Math.round(window.scrollY),
-        altoPagina: Math.max(document.documentElement.scrollHeight, document.body?.scrollHeight ?? 0),
-        ventana: `${window.innerWidth}×${window.innerHeight}`,
-      }),
-    });
-    if (!info) throw new Error('No se pudo leer la página.');
-    const png = desdeDataUrl(await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' }));
-    const momento = new Date().toISOString();
-    capturas.push({ ...info, hora: momento, sha256: await huella('SHA-256', png), bytes: png.length, png });
-
-    // La página entera (con su código e imágenes), una vez por dirección.
-    if (!paginas.some((p) => p.url === info.url)) {
-      try {
-        const blob = await chrome.pageCapture.saveAsMHTML({ tabId });
-        if (blob) {
-          const contenido = new Uint8Array(await blob.arrayBuffer());
-          paginas.push({ url: info.url, hora: momento, sha256: await huella('SHA-256', contenido), bytes: contenido.length, contenido });
-        }
-      } catch {
-        /* sin MHTML: quedan las capturas */
-      }
-    }
-    dibujar();
+    await capturaUna();
   } catch (e) {
     mostrarError(mensajeDe(e));
   } finally {
     ocupado = false;
-    boton.disabled = false;
+    bloquear(false);
     boton.textContent = 'Capturar lo que se ve';
+  }
+}
+
+// --- Captura automática ------------------------------------------------------------------------
+//
+// Para un chat largo (Messenger, WhatsApp Web, mensajes de Instagram…) o una
+// página larga: busca el panel que se desplaza en el medio de la pantalla (si no
+// hay, usa la página), y va capturando, desplazando un 80 % de lo visible y
+// esperando a que cargue. Arriba, los chats cargan los mensajes anteriores al
+// llegar al borde: por eso, si no se movió, espera y prueba de nuevo antes de
+// darlo por terminado. chrome.tabs.captureVisibleTab admite dos capturas por
+// segundo; acá nunca hay menos de 0,9 s entre una y otra.
+
+const MAX_AUTOMATICAS = 60;
+const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
+let detener = false;
+
+async function elegirPanel(): Promise<boolean> {
+  const [{ result }] = await chrome.scripting.executeScript({
+    target: { tabId },
+    func: () => {
+      const desplazable = (el: Element) => {
+        const s = getComputedStyle(el);
+        return /(auto|scroll|overlay)/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 40 && el.clientHeight > 150;
+      };
+      let mejor: Element | null = null;
+      for (const [fx, fy] of [
+        [0.5, 0.5],
+        [0.65, 0.55],
+        [0.5, 0.75],
+        [0.35, 0.5],
+      ] as const) {
+        let el = document.elementFromPoint(window.innerWidth * fx, window.innerHeight * fy);
+        while (el && el !== document.body && el !== document.documentElement) {
+          if (desplazable(el)) {
+            if (!mejor || el.clientWidth * el.clientHeight > mejor.clientWidth * mejor.clientHeight) mejor = el;
+            break;
+          }
+          el = el.parentElement;
+        }
+      }
+      (window as unknown as ConPanel).__sellaDesliza = mejor;
+      return Boolean(mejor);
+    },
+  });
+  return Boolean(result);
+}
+
+async function desplazar(direccion: Direccion) {
+  const [{ result }] = await chrome.scripting.executeScript({
+    target: { tabId },
+    args: [direccion],
+    func: (direccion: string) => {
+      const w = window as unknown as ConPanel;
+      if (w.__sellaDesliza && !w.__sellaDesliza.isConnected) return { perdido: true, antes: 0, despues: 0, alto: 0 };
+      const pagina = document.scrollingElement ?? document.documentElement;
+      const el = w.__sellaDesliza ?? pagina;
+      const visible = el === pagina ? window.innerHeight : el.clientHeight;
+      const antes = el.scrollTop;
+      const paso = Math.max(100, Math.round(visible * 0.8));
+      el.scrollTo({ top: antes + (direccion === 'arriba' ? -paso : paso), behavior: 'instant' as ScrollBehavior });
+      return { perdido: false, antes, despues: el.scrollTop, alto: el.scrollHeight };
+    },
+  });
+  return result ?? { perdido: true, antes: 0, despues: 0, alto: 0 };
+}
+
+async function automatica(direccion: Direccion) {
+  if (ocupado || !Number.isFinite(tabId)) return;
+  ocupado = true;
+  detener = false;
+  mostrarError();
+  bloquear(true);
+  $('detener').hidden = false;
+  let hechas = 0;
+  let final = '';
+  try {
+    await elegirPanel();
+    for (;;) {
+      if (detener) {
+        final = `Detenida: ${hechas === 1 ? '1 captura' : `${hechas} capturas`}.`;
+        break;
+      }
+      if (hechas >= MAX_AUTOMATICAS) {
+        final = `Llegó al tope de ${MAX_AUTOMATICAS} capturas por tanda. Si falta, tocá de nuevo para seguir desde acá.`;
+        break;
+      }
+      estado(`Capturando la pantalla ${hechas + 1}…`);
+      await capturaUna(direccion);
+      hechas++;
+      let movio = false;
+      for (let intento = 0; intento < 4 && !detener; intento++) {
+        let m = await desplazar(direccion);
+        if (m.perdido) {
+          await elegirPanel();
+          m = await desplazar(direccion);
+        }
+        await esperar(intento === 0 ? 900 : 1500);
+        if (m.despues !== m.antes) {
+          movio = true;
+          break;
+        }
+        estado(direccion === 'arriba' ? 'Esperando que cargue lo anterior…' : 'Esperando que cargue lo siguiente…');
+      }
+      if (!movio && !detener) {
+        final = `${direccion === 'arriba' ? 'Llegó al principio' : 'Llegó al final'}: ${hechas === 1 ? '1 captura' : `${hechas} capturas`}.`;
+        break;
+      }
+    }
+  } catch (e) {
+    mostrarError(mensajeDe(e));
+  } finally {
+    ocupado = false;
+    bloquear(false);
+    $('detener').hidden = true;
+    estado(final);
   }
 }
 
@@ -217,7 +372,7 @@ async function registrar(sha256: string): Promise<Registro | null> {
 
 const LEEME = (urls: string[], desde: string, hasta: string) => `CAPTURA DESDE EL NAVEGADOR — «Sellá tu prueba» · Estudio Marco Rossi (www.marcorossi.com.ar)
 
-Hecha con la extensión para Chrome, en el navegador de quien la generó y con su sesión iniciada.
+Hecha con la extensión para el navegador, en la computadora de quien la generó y con su sesión iniciada.
 Páginas: ${urls.join('\n         ')}
 Capturas entre ${desde} y ${hasta} (hora UTC, según el reloj de la computadora).
 
@@ -245,9 +400,7 @@ async function sellar() {
   if (ocupado || !capturas.length) return;
   ocupado = true;
   mostrarError();
-  const boton = $('sellar') as HTMLButtonElement;
-  boton.disabled = true;
-  ($('capturar') as HTMLButtonElement).disabled = true;
+  bloquear(true);
   try {
     estado('Armando el paquete…');
     const lista = capturas.map((c, i) => ({ ...c, archivo: `captura-${dos(i + 1)}.png` }));
@@ -263,7 +416,7 @@ async function sellar() {
     for (const p of pags) archivos[p.archivo] = p.contenido;
     const datos = {
       version: 1,
-      herramienta: 'Sellá tu prueba · extensión para Chrome · Estudio Marco Rossi (www.marcorossi.com.ar)',
+      herramienta: 'Sellá tu prueba · extensión para el navegador · Estudio Marco Rossi (www.marcorossi.com.ar)',
       creado: new Date().toISOString(),
       sesion: 'La de quien hizo las capturas, en su propio navegador.',
       entorno,
@@ -329,8 +482,7 @@ async function sellar() {
     mostrarError('No se pudo armar el paquete. Probá de nuevo.');
   } finally {
     ocupado = false;
-    boton.disabled = false;
-    ($('capturar') as HTMLButtonElement).disabled = false;
+    bloquear(false);
   }
 }
 
@@ -338,6 +490,7 @@ function mostrarResultado(registro: Registro | null, base: string) {
   $('cierre').hidden = true;
   $('capturas').hidden = true;
   $('resultado').hidden = false;
+  $('consulta').hidden = false;
   const sellos = registro?.sellos ?? [];
   $('resumen').textContent = registro?.numero ? `Informe N.º ${registro.numero}` : 'Paquete e informe descargados';
   $('detalle-resultado').textContent =
@@ -346,6 +499,11 @@ function mostrarResultado(registro: Registro | null, base: string) {
       : 'No se pudieron pedir los sellos de tiempo: el informe vale con la hora de la computadora. ') +
     (registro?.numero ? `Verificable en ${urlDeVerificacion(registro.numero).replace('https://', '')}. ` : '') +
     `Guardá juntos ${base}.zip y el PDF: el .zip es la prueba.`;
+  const texto =
+    `Hola, sellé una prueba con la extensión «Sellá tu prueba»${registro?.numero ? ` (informe ${registro.numero})` : ''} ` +
+    'y quiero consultar mi caso.';
+  ($('whatsapp') as HTMLAnchorElement).href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(texto)}`;
+  ($('turno') as HTMLAnchorElement).href = TURNO;
   const tsr = $('tsr');
   tsr.replaceChildren(
     ...sellos.map((s) => {
@@ -364,6 +522,7 @@ function reiniciar() {
   paginas = [];
   ultimo = null;
   $('resultado').hidden = true;
+  $('consulta').hidden = true;
   ($('nombre') as HTMLInputElement).value = '';
   ($('contraparte') as HTMLInputElement).value = '';
   ($('detalle') as HTMLTextAreaElement).value = '';
@@ -373,6 +532,12 @@ function reiniciar() {
 // --- Arranque ----------------------------------------------------------------------------------
 
 $('capturar').addEventListener('click', () => void capturar());
+$('subir').addEventListener('click', () => void automatica('arriba'));
+$('bajar').addEventListener('click', () => void automatica('abajo'));
+$('detener').addEventListener('click', () => {
+  detener = true;
+  estado('Deteniendo…');
+});
 $('sellar').addEventListener('click', () => void sellar());
 $('nueva').addEventListener('click', reiniciar);
 $('otra-vez-zip').addEventListener('click', () => ultimo && bajar(new Blob([ultimo.zip], { type: 'application/zip' }), `${ultimo.base}.zip`));

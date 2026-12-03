@@ -80,3 +80,12 @@ input, textarea {
 }
 .acciones { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .enlace { margin-top: 10px; border: 0; background: none; padding: 0; color: var(--acento); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }
+.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 4px 0 8px; }
+.dos .boton { width: 100%; }
+.boton.rojo { width: 100%; margin-bottom: 8px; background: var(--rojo); }
+a.boton { display: inline-block; text-decoration: none; text-align: center; }
+.tarjeta.oscura { background: var(--navy); border-color: var(--navy); }
+.tarjeta.oscura .titulo { color: #fff; font-size: 15px; font-weight: 800; }
+.tarjeta.oscura .chico { color: #c9d5de; font-size: 12px; word-break: normal; margin-top: 4px; }
+.boton.verde-claro { background: #34d399; color: var(--navy); }
+.boton.borde-claro { background: transparent; color: #fff; border: 1px solid rgba(255, 255, 255, 0.35); }

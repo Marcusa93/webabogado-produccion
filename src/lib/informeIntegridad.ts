@@ -60,7 +60,7 @@ export interface DatosInformeWeb extends Comunes {
   };
 }
 
-/** Una captura hecha con la extensión de Chrome (extension/), en el navegador de la persona. */
+/** Una captura hecha con la extensión para el navegador (extension/), en la computadora de la persona. */
 export interface CapturaNavegador {
   archivo: string;
   hora: string;
@@ -72,6 +72,10 @@ export interface CapturaNavegador {
   sha256: string;
   bytes: number;
   vista: { jpeg: Uint8Array; ancho: number; alto: number } | null;
+  /** El desplazamiento es el de un panel de la página (la conversación), no el de la página entera. */
+  contenedor?: boolean;
+  /** Hecha por la captura automática, subiendo o bajando. */
+  automatica?: 'arriba' | 'abajo';
 }
 
 /** Paquete de capturas de la extensión «Sellá tu prueba» (sesión de quien genera el informe). */
@@ -982,6 +986,16 @@ export async function generarInformeNavegador(d: DatosInformeNavegador): Promise
     );
   }
   if (x.paginas.length) h.fila('Páginas guardadas', `${x.paginas.length} en formato MHTML, con su código e imágenes`);
+  const sentidos = new Set(x.capturas.map((c) => c.automatica).filter(Boolean));
+  if (sentidos.size) {
+    const verbo = sentidos.size > 1 ? 'fue recorriendo' : sentidos.has('arriba') ? 'fue subiendo por' : 'fue bajando por';
+    h.fila(
+      'Modo',
+      `Automático: la extensión ${verbo} la conversación o la página y capturó cada pantalla, con una parte ` +
+        'superpuesta entre una y la siguiente para no perder nada.' +
+        (sentidos.has('arriba') ? ' Al subir, cada captura muestra lo anterior a la previa: la primera es la más reciente.' : ''),
+    );
+  }
 
   h.seccion('Cómo se hizo', 36);
   h.fila('Herramienta', `Extensión «Sellá tu prueba» ${x.entorno.extension}, del Estudio Marco Rossi`);
@@ -1001,7 +1015,7 @@ export async function generarInformeNavegador(d: DatosInformeNavegador): Promise
     const ancho = v ? (v.ancho * alto) / v.alto : 0;
     h.lugar(alto + 18);
     doc.setFont('helvetica', 'bold').setFontSize(9.5).setTextColor(...NAVY);
-    doc.text(latino(`Captura ${i + 1} · ${horaCorta(c.hora)} · ${c.archivo}`), MARGEN, h.y + 3.5);
+    doc.text(latino(`Captura ${i + 1} · ${horaCorta(c.hora)} · ${c.archivo}${c.automatica ? ' · automática' : ''}`), MARGEN, h.y + 3.5);
     h.y += 6;
     if (v) {
       const xImg = MARGEN + (UTIL - ancho) / 2;
@@ -1010,7 +1024,8 @@ export async function generarInformeNavegador(d: DatosInformeNavegador): Promise
       h.y += alto + 1.5;
     }
     h.parrafo(
-      `${c.url} · ventana de ${c.ventana} píxeles · desplazada ${miles(c.desplazamiento)} de ${miles(c.altoPagina)} px`,
+      `${c.url} · ventana de ${c.ventana} píxeles · desplazada ${miles(c.desplazamiento)} de ${miles(c.altoPagina)} px` +
+        (c.contenedor ? ' dentro del panel desplazable (la conversación)' : ''),
       { tamano: 8, color: GRIS, despues: 0.5 },
     );
     doc.setFont('courier', 'normal').setFontSize(7.5).setTextColor(...GRIS);

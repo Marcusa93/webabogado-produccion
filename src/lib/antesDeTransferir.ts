@@ -310,3 +310,33 @@ export function revisar(texto: string): Resultado {
     senales: [{ nivel: 'atencion', texto: 'Pegá un CBU o CVU (22 números), un CUIT o CUIL (11 números), un alias o un link.' }],
   };
 }
+
+// --- Compartir ----------------------------------------------------------------------------------
+
+// Link con utm para saber cuántas visitas llegan por lo que comparte la gente.
+export const ENLACE_PARA_COMPARTIR =
+  'https://www.marcorossi.com.ar/herramientas?utm_source=compartido&utm_medium=antes-de-transferir#antes-de-transferir';
+
+export const TEXTO_HERRAMIENTA =
+  'Antes de transferir plata, chequeá el CBU, CVU, CUIT o link en esta herramienta gratis del Estudio Marco Rossi. ' +
+  `Detecta números inválidos, links falsos y sitios recién creados: ${ENLACE_PARA_COMPARTIR}`;
+
+// El mensaje que se manda por WhatsApp (o lo que elija la persona) con el resultado de un chequeo.
+export function textoParaCompartir(r: Resultado, enlace = ENLACE_PARA_COMPARTIR): string {
+  const lineas = [`Chequeé esto en «Antes de transferir, chequeá»: ${r.titulo}.`];
+  for (const [k, v] of r.datos) lineas.push(`${k}: ${v}`);
+  const alertas = r.senales.filter((s) => s.nivel === 'alerta');
+  const atencion = r.senales.filter((s) => s.nivel === 'atencion');
+  lineas.push('');
+  if (alertas.length) {
+    lineas.push(`Ojo: da ${alertas.length === 1 ? 'una alerta' : `${alertas.length} alertas`}.`);
+    for (const s of [...alertas, ...atencion]) lineas.push(`- ${s.texto}`);
+  } else if (atencion.length) {
+    lineas.push('Hay algo para revisar:');
+    for (const s of atencion) lineas.push(`- ${s.texto}`);
+  } else {
+    lineas.push('No da alertas, pero eso no garantiza que sea seguro: antes de confirmar, fijate a nombre de quién está la cuenta.');
+  }
+  lineas.push('', `Chequealo vos también, es gratis: ${enlace}`);
+  return lineas.join('\n');
+}

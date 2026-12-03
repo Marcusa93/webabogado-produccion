@@ -55,11 +55,16 @@ El sitio corre en la VPS del estudio (Hostinger):
 - **Sellar y registrar** (opcional, activado por defecto): [api/informes.ts](api/informes.ts) recibe solo el SHA-256 y el tipo, pide dos sellos RFC 3161 en paralelo (Sectigo por HTTPS y DigiCert, [server/sellos.ts](server/sellos.ts)), verifica cada uno con `openssl ts -verify` y registra el informe en MR System (`ingesta-web`, tipo `informe_registrar`, tabla `informes_integridad`: número, huella, tipo, fecha y sellos; nada de nombres ni contenido). Necesita `openssl` y los certificados raíz del sistema en la VPS. Límites: 20 informes por hora por IP y 300 en total.
 - **Verificación online**: el PDF lleva un QR a [/verificar](src/pages/Verificar.tsx)`?n=MR-…` (noindex, fuera del sitemap). La página consulta el registro con `GET /api/informes?n=`, vuelve a verificar los sellos con OpenSSL, deja bajar los `.tsr` y comparar un archivo en el navegador. Sin número, busca por la huella de un archivo (`?sha256=`).
 - La **declaración de obtención** (quién, de qué celular, cómo) va solo al PDF; no se manda a ningún servidor.
+- Al terminar de sellar (cualquier modo) aparece «¿Es para un caso?» ([src/components/ConsultaPrueba.tsx](src/components/ConsultaPrueba.tsx)): turno y WhatsApp con origen `sellar-foto`, `sellar-archivo`, `sellar-texto`, `sellar-chat` o `sellar-web`, que llega a MR System con el turno.
 - El PDF trae los comandos para verificar cada sello y un anexo con los `.tsr` en base64.
 
-## 🧩 Extensión de Chrome «Sellá tu prueba» (extension/)
+## 🧩 Extensión «Sellá tu prueba» para Chrome y Edge (extension/)
 
 - Captura con la sesión iniciada de la persona (Facebook, Instagram, mail): panel lateral, «Capturar lo que se ve» (PNG) las veces que haga falta, cada página en MHTML, y «Sellar y descargar» arma el .zip, calcula la huella en la computadora y manda SOLO la huella a `/api/informes` (tipo `web`). El PDF sale del mismo generador que la web (`generarInformeNavegador` en [src/lib/informeIntegridad.ts](src/lib/informeIntegridad.ts)).
+- **Captura automática** («Subir capturando» / «Bajar capturando»): busca el panel que se desplaza en el medio de la pantalla (la conversación) o usa la página, captura, desplaza un 80 % y espera a que cargue; arriba reintenta hasta 4 veces porque los chats cargan los mensajes anteriores al llegar al borde. Tope de 60 capturas por tanda y botón «Detener». Cada captura lleva `automatica` y `contenedor` en datos.json y en el PDF.
+- Al sellar muestra «¿Es para un caso?» con turno (`/agendar?utm_source=extension`) y WhatsApp.
+- `captureVisibleTab` necesita el permiso `activeTab`, que da el clic en el ícono: para probarla con Playwright en páginas locales hay que darle `<all_urls>` a una copia de prueba, nunca al paquete publicado.
+- La ficha de Edge no puede mencionar otros navegadores: los textos de la extensión dicen «extensión para el navegador».
 - Permisos: `activeTab`, `pageCapture`, `scripting`, `sidePanel`; host solo `www.marcorossi.com.ar`. Atajo Alt+Shift+S.
 - `npm run build:extension` → `dist-extension/` (para cargar descomprimida) y `dist-extension.zip` (para la Chrome Web Store). Para publicar una versión nueva, subir el número en [extension/manifest.json](extension/manifest.json).
 - Política de privacidad: `/privacidad#herramientas`.
@@ -70,6 +75,8 @@ El sitio corre en la VPS del estudio (Hostinger):
 - De un link, solo el dominio va a [api/chequeo.ts](api/chequeo.ts): fecha de registro por RDAP (NIC Argentina e IANA) y si figura en las alertas de la CNV (planilla pública de «otras entidades», 12 h de caché). No devuelve datos del titular ni guarda lo consultado.
 - Deliberadamente afuera: Central de Deudores del BCRA (Ley 25.326 y aviso legal del BCRA), servicios de reputación de links con términos no comerciales, y alias (no se pueden resolver).
 - Link directo: `/herramientas#antes-de-transferir`.
+- «Mandáselo a alguien» (resultado) y «Pasásela a tu familia» (herramienta): menú de compartir del celular o WhatsApp Web, con link `utm_source=compartido`.
+- **Nota de reclamo al banco o la billetera** ([src/components/ReclamoBanco.tsx](src/components/ReclamoBanco.tsx), texto y PDF en [src/lib/reclamoBanco.ts](src/lib/reclamoBanco.ts)): se arma en el navegador y cita solo normas verificadas (TO «Protección de los usuarios de servicios financieros» del BCRA, puntos 3.1.3 y 3.1.6; Ley 24.240, art. 53). Oculta hasta que Marco valide el texto (`RECLAMO_PUBLICADO`); mientras tanto se ve con `/herramientas?vista-previa#antes-de-transferir`.
 
 ## 🛡️ Vigía (monitoreo por Telegram)
 

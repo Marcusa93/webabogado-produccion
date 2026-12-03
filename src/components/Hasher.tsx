@@ -21,6 +21,7 @@ import { vistaParaInforme } from '@/lib/vistaImagen';
 import DatosFotoPanel from './DatosFotoPanel';
 import InformeChat from './InformeChat';
 import CapturaWeb from './CapturaWeb';
+import ConsultaPrueba from './ConsultaPrueba';
 
 // «Sellá tu prueba» (/herramientas): la persona elige qué quiere sellar (foto,
 // archivo, texto o chat de WhatsApp) y sale un informe PDF de integridad. Todo
@@ -41,12 +42,17 @@ function Resultado({
   generando,
   onInforme,
   sellos,
+  informe,
+  origen,
 }: {
   etiqueta: string;
   valor: string;
   generando: boolean;
   onInforme: () => void;
   sellos?: { registro: Registro; base: string };
+  /** Número del informe ya descargado (null si salió sin registro); undefined si todavía no se descargó. */
+  informe?: string | null;
+  origen: string;
 }) {
   return (
     <div className="space-y-4 animate-in fade-in slide-in-from-top-2 duration-300">
@@ -84,6 +90,7 @@ function Resultado({
           </div>
         )}
       </div>
+      {informe !== undefined && <ConsultaPrueba origen={origen} numero={informe} />}
     </div>
   );
 }
@@ -109,6 +116,8 @@ export default function Hasher({ modoInicial = 'foto' }: { modoInicial?: Modo })
   const [conSello, setConSello] = useState(true);
   // Último informe sellado de cada bloque, para ofrecer los .tsr junto al PDF.
   const [sellos, setSellos] = useState<Partial<Record<'text' | 'file', { registro: Registro; base: string }>>>({});
+  // Número de informe de lo último descargado en cada bloque (null: sin registro), para la tarjeta de consulta.
+  const [informes, setInformes] = useState<Partial<Record<'text' | 'file', string | null>>>({});
   const [declaracion, setDeclaracion] = useState(DECLARACION_VACIA);
 
   const elegirModo = (nuevo: Modo) => {
@@ -144,6 +153,7 @@ export default function Hasher({ modoInicial = 'foto' }: { modoInicial?: Modo })
     setFoto(null);
     setIncluirUbicacion(false);
     setSellos((prev) => ({ ...prev, file: undefined }));
+    setInformes((prev) => ({ ...prev, file: undefined }));
     if (!archivo) return;
     void calcularHuella(archivo, fileAlgo);
     if (esImagen(archivo)) {
@@ -201,6 +211,7 @@ export default function Hasher({ modoInicial = 'foto' }: { modoInicial?: Modo })
         vista,
       });
       setSellos((prev) => ({ ...prev, [type]: registro?.sellos.length ? { registro, base } : undefined }));
+      setInformes((prev) => ({ ...prev, [type]: registro?.numero ?? null }));
       const aviso = mensajeDeResultado(registro, conSello);
       toast[aviso.tipo](aviso.texto);
     } catch (err) {
@@ -284,6 +295,8 @@ export default function Hasher({ modoInicial = 'foto' }: { modoInicial?: Modo })
               generando={generando === 'text'}
               onInforme={() => downloadReport('text')}
               sellos={sellos.text}
+              informe={informes.text}
+              origen="sellar-texto"
             />
           )}
         </div>
@@ -379,6 +392,8 @@ export default function Hasher({ modoInicial = 'foto' }: { modoInicial?: Modo })
               generando={generando === 'file'}
               onInforme={() => downloadReport('file')}
               sellos={sellos.file}
+              informe={informes.file}
+              origen={esFoto ? 'sellar-foto' : 'sellar-archivo'}
             />
           )}
         </div>

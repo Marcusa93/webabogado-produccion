@@ -5,6 +5,7 @@ import { leerChat, MAX_BYTES_CHAT, type ChatLeido } from '@/lib/chatWhatsapp';
 import { registrarInforme, type Registro } from '@/lib/registro';
 import { DECLARACION_VACIA } from '@/lib/declaracion';
 import { BotonesTsr, SelloOpcion, mensajeDeResultado } from './SelloOpcion';
+import ConsultaPrueba from './ConsultaPrueba';
 import DeclaracionCampos from './DeclaracionCampos';
 
 // Informe de integridad de un chat de WhatsApp exportado: la persona carga el
@@ -34,12 +35,15 @@ export default function InformeChat() {
   const [conSello, setConSello] = useState(true);
   const [generando, setGenerando] = useState(false);
   const [sellos, setSellos] = useState<{ registro: Registro; base: string } | null>(null);
+  // Número del último informe descargado (null: sin registro); undefined hasta que se descarga.
+  const [informe, setInforme] = useState<string | null | undefined>(undefined);
   const [declaracion, setDeclaracion] = useState(DECLARACION_VACIA);
 
   const cargar = async (lista: File[]) => {
     if (!lista.length) return;
     setChat(null);
     setSellos(null);
+    setInforme(undefined);
     setError('');
     setLeyendo(true);
     setAvance(null);
@@ -64,6 +68,7 @@ export default function InformeChat() {
       ]);
       const base = await descargarInforme({ chat, fecha: new Date(), registro, registroPedido: conSello, declaracion });
       setSellos(registro?.sellos.length ? { registro, base } : null);
+      setInforme(registro?.numero ?? null);
       const aviso = mensajeDeResultado(registro, conSello);
       toast[aviso.tipo](aviso.texto);
     } catch (e) {
@@ -244,6 +249,7 @@ export default function InformeChat() {
               </div>
             )}
           </div>
+          {informe !== undefined && <ConsultaPrueba origen="sellar-chat" numero={informe} />}
         </div>
       )}
 

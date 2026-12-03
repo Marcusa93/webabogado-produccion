@@ -9,7 +9,7 @@ import { openConsentPreferences } from '@/lib/consent';
 
 const { title: PAGE_TITLE, description: PAGE_DESCRIPTION } = pagesMeta.privacidad;
 
-const LAST_UPDATED = '2 de diciembre de 2026';
+const LAST_UPDATED = '3 de diciembre de 2026';
 
 export default function Privacidad() {
   useEffect(() => {
@@ -319,7 +319,7 @@ export default function Privacidad() {
               </button>
             </Section>
 
-            <Section title="9. Herramientas gratuitas y extensión para Chrome" number="09" id="herramientas">
+            <Section title="9. Herramientas gratuitas y extensión para el navegador" number="09" id="herramientas">
               <p>
                 <strong>Sellá tu prueba</strong> (en /herramientas) calcula la huella digital de fotos, archivos, textos y
                 chats en tu dispositivo: el contenido no se sube a internet. Si pedís sellar y registrar el informe, nos
@@ -333,16 +333,19 @@ export default function Privacidad() {
                 después se borra.
               </p>
               <p>
-                La <strong>extensión «Sellá tu prueba» para Chrome</strong> captura, solo cuando vos lo pedís, la pestaña
-                en la que la abriste (con el permiso «pestaña activa»): una imagen de lo que se ve y una copia de la
-                página. Todo queda en tu computadora. A nuestro servidor solo le manda la huella SHA-256 del paquete,
+                La <strong>extensión «Sellá tu prueba»</strong> (para Chrome y Edge) captura, solo cuando vos lo pedís,
+                la pestaña en la que la abriste (con el permiso «pestaña activa»): una imagen de lo que se ve y una copia
+                de la página. En la captura automática, además, desplaza la conversación o la página para capturar cada
+                pantalla. Todo queda en tu computadora. A nuestro servidor solo le manda la huella SHA-256 del paquete,
                 para sellarlo y registrarlo como en la web. No lee otras pestañas, no guarda historial, no usa cookies
                 propias ni comparte datos con terceros, salvo la huella con Sectigo y DigiCert.
               </p>
               <p>
                 <strong>Antes de transferir, chequeá</strong> revisa el CBU, CVU y CUIT en tu dispositivo. De un link, nos
                 llega solo el dominio, que consultamos en NIC Argentina o en el registro que corresponda y en la lista de
-                alertas de la CNV. No guardamos lo que consultás.
+                alertas de la CNV. No guardamos lo que consultás. Si compartís un resultado, lo manda tu celular o
+                WhatsApp: no pasa por el estudio. La nota de reclamo para tu banco o billetera se arma en tu dispositivo, y
+                no recibimos los datos que cargás en ella.
               </p>
             </Section>
 

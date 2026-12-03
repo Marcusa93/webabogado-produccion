@@ -1,6 +1,19 @@
-import { useState } from 'react';
-import { AlertTriangle, CheckCircle2, Info, Loader2, MessageCircle, Search, Stamp, XCircle } from 'lucide-react';
-import { revisar, sumarChequeo, type Chequeo, type Nivel, type Resultado } from '@/lib/antesDeTransferir';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { AlertTriangle, CheckCircle2, FileText, Info, Loader2, MessageCircle, Search, Share2, Stamp, XCircle } from 'lucide-react';
+import {
+  TEXTO_HERRAMIENTA,
+  revisar,
+  sumarChequeo,
+  textoParaCompartir,
+  type Chequeo,
+  type Nivel,
+  type Resultado,
+} from '@/lib/antesDeTransferir';
+import { trackEvent } from '@/lib/analytics';
+import { RECLAMO_PUBLICADO } from '@/lib/reclamoBanco';
+
+// El formulario de la nota de reclamo se baja recién cuando alguien lo abre.
+const ReclamoBanco = lazy(() => import('./ReclamoBanco'));
 import { useWhatsappHref } from '@/lib/whatsapp';
 import BookingButton from './BookingButton';
 
@@ -32,6 +45,20 @@ async function consultarDominio(dominio: string): Promise<Chequeo | null> {
   } catch {
     return null;
   }
+}
+
+// En el celular abre el menú de compartir del sistema; en la computadora, WhatsApp Web.
+async function compartir(texto: string, que: 'resultado' | 'herramienta') {
+  trackEvent('compartir', { herramienta: 'antes-de-transferir', que });
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ text: texto });
+      return;
+    } catch (e) {
+      if ((e as DOMException)?.name === 'AbortError') return;
+    }
+  }
+  window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank', 'noopener,noreferrer');
 }
 
 function Tarjeta({ r }: { r: Resultado }) {
@@ -70,6 +97,13 @@ function Tarjeta({ r }: { r: Resultado }) {
           );
         })}
       </ul>
+      <button
+        type="button"
+        onClick={() => void compartir(textoParaCompartir(r), 'resultado')}
+        className="inline-flex items-center gap-2 text-accent hover:underline font-black text-xs uppercase tracking-widest"
+      >
+        <Share2 size={14} /> Mandáselo a alguien
+      </button>
     </div>
   );
 }
@@ -79,6 +113,18 @@ export default function AntesDeTransferir({ onSellar }: { onSellar?: () => void 
   const [consultando, setConsultando] = useState(false);
   const [resultados, setResultados] = useState<Resultado[]>([]);
   const whatsapp = useWhatsappHref('Hola, usé «Antes de transferir» de la web y quiero consultar por una posible estafa.');
+  // La nota de reclamo se ve publicada o, mientras el estudio revisa el texto, con ?vista-previa en la dirección.
+  const [conReclamo, setConReclamo] = useState(RECLAMO_PUBLICADO);
+  const [reclamoAbierto, setReclamoAbierto] = useState(false);
+  const reclamoRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has('vista-previa')) setConReclamo(true);
+  }, []);
+  const abrirReclamo = () => {
+    setReclamoAbierto(true);
+    trackEvent('reclamo_banco_abierto', { herramienta: 'antes-de-transferir' });
+    setTimeout(() => reclamoRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  };
 
   const chequear = async () => {
     const t = texto.trim();
@@ -126,6 +172,13 @@ export default function AntesDeTransferir({ onSellar }: { onSellar?: () => void 
         <p className="text-xs text-foreground/50 leading-relaxed">
           El CBU, el CVU y el CUIT se revisan en tu dispositivo. De un link solo consultamos el dominio. No guardamos nada.
         </p>
+        <button
+          type="button"
+          onClick={() => void compartir(TEXTO_HERRAMIENTA, 'herramienta')}
+          className="inline-flex items-center gap-2 text-xs text-foreground/60 hover:text-accent font-bold"
+        >
+          <Share2 size={13} className="text-accent" /> Pasásela a tu familia: las estafas les llegan sobre todo a los más grandes.
+        </button>
       </div>
 
       {resultados.length > 0 && (
@@ -186,6 +239,15 @@ export default function AntesDeTransferir({ onSellar }: { onSellar?: () => void 
             </li>
             <li>
               <b className="text-white">3. Hacé la denuncia penal</b> y el reclamo formal ante tu banco o billetera.
+              {conReclamo && (
+                <button
+                  type="button"
+                  onClick={abrirReclamo}
+                  className="mt-2 flex items-center gap-2 text-emerald-300 hover:text-emerald-200 font-black text-xs uppercase tracking-widest"
+                >
+                  <FileText size={14} /> Armá la nota de reclamo
+                </button>
+              )}
             </li>
             <li>
               <b className="text-white">4. Consultanos:</b> te decimos qué conviene hacer con tu caso.
@@ -208,6 +270,14 @@ export default function AntesDeTransferir({ onSellar }: { onSellar?: () => void 
           </div>
         </div>
       </div>
+
+      {conReclamo && reclamoAbierto && (
+        <div ref={reclamoRef} className="scroll-mt-6">
+          <Suspense fallback={<Loader2 size={18} className="animate-spin text-accent" />}>
+            <ReclamoBanco />
+          </Suspense>
+        </div>
+      )}
 
       <p className="text-[11px] text-foreground/45 leading-relaxed">
         Fuentes: BCRA (formato del CBU y el CVU, y lista de entidades financieras de agosto de 2026), NIC Argentina e IANA

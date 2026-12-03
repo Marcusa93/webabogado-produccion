@@ -28,9 +28,23 @@
 
     <button id="capturar" class="boton primario" type="button">Capturar lo que se ve</button>
     <p class="ayuda">
-      También con <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>. Para un chat largo: subí hasta el primer mensaje que te
-      importa, capturá, bajá un poco y volvé a capturar hasta el final. Sumá el perfil de la persona (abrilo y capturalo).
+      También con <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>. Sumá el perfil de la persona: abrilo y capturalo.
     </p>
+
+    <section class="tarjeta">
+      <p class="rotulo">Chat o página larga</p>
+      <div class="dos">
+        <button id="subir" class="boton chico-boton" type="button">Subir capturando</button>
+        <button id="bajar" class="boton chico-boton" type="button">Bajar capturando</button>
+      </div>
+      <button id="detener" class="boton rojo" type="button" hidden>Detener</button>
+      <p class="ayuda">
+        En un chat, abrilo en el último mensaje y tocá «Subir capturando»: va solo hasta el principio de la conversación
+        y captura cada pantalla. En una página o un perfil, empezá arriba y tocá «Bajar capturando». Lo podés detener
+        cuando quieras.
+      </p>
+    </section>
+
     <p id="error" class="error" hidden></p>
 
     <section id="capturas" hidden>
@@ -46,8 +60,8 @@
         <label>Detalle <textarea id="detalle" maxlength="300" rows="3"></textarea></label>
       </details>
       <button id="sellar" class="boton verde" type="button">Sellar y descargar</button>
-      <p id="estado" class="estado" hidden></p>
     </section>
+    <p id="estado" class="estado" hidden></p>
 
     <section id="resultado" class="tarjeta exito" hidden>
       <p class="rotulo">Listo</p>
@@ -59,6 +73,18 @@
       </div>
       <div id="tsr" class="acciones"></div>
       <button id="nueva" class="enlace" type="button">Empezar otra captura</button>
+    </section>
+
+    <section id="consulta" class="tarjeta oscura" hidden>
+      <p class="titulo">¿Es para un caso?</p>
+      <p class="chico">
+        Te decimos qué hacer con esta prueba: si alcanza así o conviene un acta notarial o una pericia, y qué plazos
+        corren en tu caso.
+      </p>
+      <div class="acciones">
+        <a id="turno" class="boton verde-claro" href="https://www.marcorossi.com.ar/agendar" target="_blank" rel="noopener">Consulta gratis · 20 min</a>
+        <a id="whatsapp" class="boton borde-claro" href="https://www.marcorossi.com.ar/herramientas" target="_blank" rel="noopener">WhatsApp</a>
+      </div>
     </section>
 
     <p class="privacidad">

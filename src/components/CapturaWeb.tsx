@@ -16,6 +16,7 @@ import { avisosDeCaptura, capturarPagina, type CapturaSellada } from '@/lib/capt
 import { DECLARACION_VACIA } from '@/lib/declaracion';
 import { urlDeVerificacion } from '@/lib/registro';
 import { BotonesTsr, mensajeDeResultado } from './SelloOpcion';
+import ConsultaPrueba from './ConsultaPrueba';
 import DeclaracionCampos from './DeclaracionCampos';
 
 // «Sellá tu prueba», modo «Página web»: la persona pega un link, el servidor del
@@ -61,6 +62,7 @@ export default function CapturaWeb() {
   const [error, setError] = useState('');
   const [captura, setCaptura] = useState<CapturaSellada | null>(null);
   const [zipBajado, setZipBajado] = useState(false);
+  const [pdfBajado, setPdfBajado] = useState(false);
   const [generando, setGenerando] = useState(false);
   const [declaracion, setDeclaracion] = useState(DECLARACION_VACIA);
 
@@ -82,6 +84,7 @@ export default function CapturaWeb() {
     setError('');
     setCaptura(null);
     setZipBajado(false);
+    setPdfBajado(false);
     setCapturando(true);
     setDescarga(null);
     try {
@@ -121,6 +124,7 @@ export default function CapturaWeb() {
         registroPedido: true,
         declaracion,
       });
+      setPdfBajado(true);
       if (!zipBajado) toast.info('Bajá también el paquete .zip: es la prueba, y el estudio no se queda con una copia.');
     } catch (e) {
       console.error(e);
@@ -332,6 +336,7 @@ export default function CapturaWeb() {
               )}
             </div>
           </div>
+          {(zipBajado || pdfBajado) && <ConsultaPrueba origen="sellar-web" numero={captura.registro.numero} />}
         </div>
       )}
 
