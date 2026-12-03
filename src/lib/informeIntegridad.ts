@@ -1144,8 +1144,11 @@ export async function generarInformeNavegador(d: DatosInformeNavegador): Promise
   return h.doc;
 }
 
-/** Arma el PDF y lo descarga. Devuelve el nombre base (sin extensión), para los .tsr. */
-export async function descargarInforme(d: Datos): Promise<string> {
+/**
+ * Arma el PDF y lo descarga. Devuelve el nombre base (sin extensión), para los
+ * .tsr, y el PDF como archivo, para compartirlo desde el celular.
+ */
+export async function descargarInforme(d: Datos): Promise<{ base: string; archivo: File }> {
   const doc =
     'web' in d
       ? await generarInformeWeb(d)
@@ -1155,6 +1158,7 @@ export async function descargarInforme(d: Datos): Promise<string> {
           ? await generarInformeChat(d)
           : await generarInforme(d);
   const base = nombreBase(d);
+  const archivo = new File([doc.output('blob')], `${base}.pdf`, { type: 'application/pdf' });
   doc.save(`${base}.pdf`);
-  return base;
+  return { base, archivo };
 }

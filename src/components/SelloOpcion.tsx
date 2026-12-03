@@ -14,11 +14,10 @@ export function SelloOpcion({ activo, onChange }: { activo: boolean; onChange: (
       <span className="text-sm text-foreground/75 leading-relaxed">
         <span className="inline-flex items-center gap-1.5 font-bold text-foreground">
           <Clock size={14} className="text-accent" aria-hidden="true" />
-          Sellar y registrar el informe
+          Sellar y registrar el informe (recomendado)
         </span>{' '}
-        Dos sellos de tiempo de terceros independientes (Sectigo y DigiCert, estándar RFC 3161) y un código QR para
-        verificarlo online. Prueba que la huella existía a esa hora, sin depender del reloj de tu dispositivo. Se envía
-        solo la huella SHA-256: nunca el archivo, su nombre ni tus datos.
+        Suma dos sellos de tiempo independientes (Sectigo y DigiCert) y un QR para verificarlo online. Solo se envía la
+        huella, nunca el archivo ni tus datos.
       </span>
     </label>
   );

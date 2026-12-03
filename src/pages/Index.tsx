@@ -6,8 +6,11 @@ import CasosEnMedios from '@/components/CasosEnMedios';
 import QuienesSomos from '@/components/QuienesSomos';
 import Contacto from '@/components/Contacto';
 import Footer from '@/components/Footer';
+import { usePageMeta } from '@/hooks/usePageMeta';
+import { inicioMeta } from '@/data/seo';
 
 export default function Index() {
+  usePageMeta(inicioMeta);
   return (
     <div className="min-h-screen">
       <Navigation />

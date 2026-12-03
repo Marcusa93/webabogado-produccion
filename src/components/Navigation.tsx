@@ -120,6 +120,10 @@ export default function Navigation() {
   // Alias para mantener compatibilidad con call sites previos.
   const scrollToSection = handleNavClick;
 
+  // El href real (para abrir en otra pestaña, sin JavaScript y para buscadores):
+  // fuera del home, las secciones del home llevan «/» adelante.
+  const destino = (href: string) => (isAnchor(href) && location.pathname !== '/' ? `/${href}` : href);
+
   return (
     <>
 
@@ -136,7 +140,7 @@ export default function Navigation() {
 
             {/* Logo */}
             <a
-              href="#inicio"
+              href={destino('#inicio')}
               onClick={(e) => {
                 e.preventDefault();
                 scrollToSection('#inicio');
@@ -161,7 +165,7 @@ export default function Navigation() {
                 return (
                   <li key={link.href}>
                     <a
-                      href={link.href}
+                      href={destino(link.href)}
                       onClick={(e) => {
                         e.preventDefault();
                         scrollToSection(link.href);
@@ -218,11 +222,12 @@ export default function Navigation() {
         </nav>
       </header>
 
-      {/* Mobile Menu Overlay */}
+      {/* Mobile Menu Overlay. Cerrado queda invisible (visibility: hidden, que espera al final de la
+          transición): sin eso sus enlaces seguían enfocables con el teclado y para los lectores de pantalla. */}
       <div
         className={`lg:hidden fixed inset-0 bg-background/98 dark:bg-navy-deep/98 backdrop-blur-3xl z-40 transition-all duration-500 ${isMobileMenuOpen
-          ? 'opacity-100 translate-y-0 pointer-events-auto'
-          : 'opacity-0 -translate-y-full pointer-events-none'
+          ? 'visible opacity-100 translate-y-0 pointer-events-auto'
+          : 'invisible opacity-0 -translate-y-full pointer-events-none'
           }`}
       >
         <nav className="flex flex-col items-center justify-start h-full px-6 pt-28 pb-12 overflow-y-auto">
@@ -237,7 +242,7 @@ export default function Navigation() {
                 style={{ transitionDelay: `${index * 50}ms` }}
               >
                 <a
-                  href={link.href}
+                  href={destino(link.href)}
                   onClick={(e) => {
                     e.preventDefault();
                     handleNavClick(link.href);

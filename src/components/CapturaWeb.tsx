@@ -17,6 +17,7 @@ import { DECLARACION_VACIA } from '@/lib/declaracion';
 import { urlDeVerificacion } from '@/lib/registro';
 import { BotonesTsr, mensajeDeResultado } from './SelloOpcion';
 import ConsultaPrueba from './ConsultaPrueba';
+import CompartirInforme from './CompartirInforme';
 import DeclaracionCampos from './DeclaracionCampos';
 
 // «Sellá tu prueba», modo «Página web»: la persona pega un link, el servidor del
@@ -65,6 +66,7 @@ export default function CapturaWeb() {
   const [pdfBajado, setPdfBajado] = useState(false);
   const [generando, setGenerando] = useState(false);
   const [declaracion, setDeclaracion] = useState(DECLARACION_VACIA);
+  const [pdf, setPdf] = useState<File | null>(null);
 
   useEffect(() => {
     if (!capturando) return;
@@ -85,6 +87,7 @@ export default function CapturaWeb() {
     setCaptura(null);
     setZipBajado(false);
     setPdfBajado(false);
+    setPdf(null);
     setCapturando(true);
     setDescarga(null);
     try {
@@ -110,7 +113,7 @@ export default function CapturaWeb() {
     setGenerando(true);
     try {
       const { descargarInforme } = await import('@/lib/informeIntegridad');
-      await descargarInforme({
+      const { archivo } = await descargarInforme({
         web: {
           datos: captura.datos,
           sha256: captura.sha256,
@@ -125,6 +128,7 @@ export default function CapturaWeb() {
         declaracion,
       });
       setPdfBajado(true);
+      setPdf(archivo);
       if (!zipBajado) toast.info('Bajá también el paquete .zip: es la prueba, y el estudio no se queda con una copia.');
     } catch (e) {
       console.error(e);
@@ -183,7 +187,7 @@ export default function CapturaWeb() {
             <Info size={14} className="shrink-0 mt-0.5 text-accent" />
             <span>
               Si la página pide iniciar sesión (pasa con muchos perfiles de Instagram o Facebook), se captura lo que se ve
-              sin cuenta. Lo que solo ves con tu cuenta, sacale captura de pantalla y sellala como «Foto o captura».
+              sin cuenta. Lo que solo ves con tu cuenta, sacale captura de pantalla y sellala en «Foto o video».
             </span>
           </p>
         </div>
@@ -329,6 +333,7 @@ export default function CapturaWeb() {
                 {generando ? <Loader2 size={14} className="animate-spin" /> : <FileDown size={14} />}
                 {generando ? 'Armando el informe…' : 'Descargar informe PDF'}
               </button>
+              <CompartirInforme archivo={pdf} origen="sellar-web" />
               {captura.registro.sellos.length > 0 && (
                 <div className="flex flex-wrap gap-x-4 gap-y-1">
                   <BotonesTsr sellos={captura.registro.sellos} base={captura.base} />

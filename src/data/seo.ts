@@ -10,6 +10,19 @@ export interface PageMeta {
   noindex?: boolean;
 }
 
+/**
+ * El inicio. Su <head> sale de index.html (mantener los dos iguales); está acá para
+ * que, al llegar al inicio desde otra página sin recargar, la pestaña y Analytics
+ * no se queden con el título de la página anterior. Fuera de pagesMeta a propósito:
+ * el pre-renderizado no lo toca.
+ */
+export const inicioMeta: PageMeta = {
+  path: '/',
+  title: 'Estudio Jurídico Marco Rossi · Abogados en Tucumán',
+  description:
+    'Abogados en Tucumán: laboral y ART, civil y daños, penal, previsional, salud, empresas y derecho digital. Primera consulta de 20 minutos sin cargo.',
+};
+
 export const pagesMeta = {
   verificar: {
     path: '/verificar',

@@ -6,6 +6,7 @@ import { registrarInforme, type Registro } from '@/lib/registro';
 import { DECLARACION_VACIA } from '@/lib/declaracion';
 import { BotonesTsr, SelloOpcion, mensajeDeResultado } from './SelloOpcion';
 import ConsultaPrueba from './ConsultaPrueba';
+import CompartirInforme from './CompartirInforme';
 import DeclaracionCampos from './DeclaracionCampos';
 
 // Informe de integridad de un chat de WhatsApp exportado: la persona carga el
@@ -38,12 +39,14 @@ export default function InformeChat() {
   // Número del último informe descargado (null: sin registro); undefined hasta que se descarga.
   const [informe, setInforme] = useState<string | null | undefined>(undefined);
   const [declaracion, setDeclaracion] = useState(DECLARACION_VACIA);
+  const [pdf, setPdf] = useState<File | null>(null);
 
   const cargar = async (lista: File[]) => {
     if (!lista.length) return;
     setChat(null);
     setSellos(null);
     setInforme(undefined);
+    setPdf(null);
     setError('');
     setLeyendo(true);
     setAvance(null);
@@ -66,7 +69,8 @@ export default function InformeChat() {
         import('@/lib/informeIntegridad'),
         conSello ? registrarInforme(huellaPrincipal, 'chat') : Promise.resolve(null),
       ]);
-      const base = await descargarInforme({ chat, fecha: new Date(), registro, registroPedido: conSello, declaracion });
+      const { base, archivo } = await descargarInforme({ chat, fecha: new Date(), registro, registroPedido: conSello, declaracion });
+      setPdf(archivo);
       setSellos(registro?.sellos.length ? { registro, base } : null);
       setInforme(registro?.numero ?? null);
       const aviso = mensajeDeResultado(registro, conSello);
@@ -243,6 +247,7 @@ export default function InformeChat() {
               {generando ? <Loader2 size={14} className="animate-spin" /> : <FileDown size={14} />}
               {generando ? 'Armando el informe…' : 'Descargar informe PDF'}
             </button>
+            <CompartirInforme archivo={pdf} origen="sellar-chat" />
             {sellos && (
               <div className="flex flex-wrap gap-x-4 gap-y-1">
                 <BotonesTsr sellos={sellos.registro.sellos} base={sellos.base} />

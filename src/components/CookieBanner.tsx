@@ -28,7 +28,7 @@ export default function CookieBanner() {
         Usamos cookies de analítica (Google Analytics y Microsoft Clarity) para entender cómo se usa el
         sitio y mejorarlo. Solo se activan si aceptás.{' '}
         <Link to="/privacidad" className="font-bold text-accent hover:underline">
-          Más información
+          Ver la política de privacidad
         </Link>
         .
       </p>

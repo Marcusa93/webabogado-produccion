@@ -8,10 +8,16 @@ interface StaggeredTitleProps {
     highlightWords?: string[]; // Words to highlight in accent color
     /** Nivel del título: 'h1' cuando es el título principal de la página (uno solo por página). */
     as?: 'h1' | 'h2' | 'h3';
+    /**
+     * false: se ve desde el primer momento, sin la entrada palabra por palabra. Para títulos de arriba de todo: en un
+     * celular lento la animación espera a que cargue el JavaScript y el título queda en blanco un par de segundos.
+     */
+    animar?: boolean;
 }
 
-export default function StaggeredTitle({ text, className = "", wordClassName = "", highlightWords = [], as: Heading = 'h2' }: StaggeredTitleProps) {
-    const { ref, isInView } = useInView<HTMLHeadingElement>({ threshold: 0.2 });
+export default function StaggeredTitle({ text, className = "", wordClassName = "", highlightWords = [], as: Heading = 'h2', animar = true }: StaggeredTitleProps) {
+    const { ref, isInView: enVista } = useInView<HTMLHeadingElement>({ threshold: 0.2 });
+    const isInView = enVista || !animar;
 
     return (
         <Heading ref={ref} className={`flex flex-wrap gap-x-3 justify-center md:justify-start ${className}`}>

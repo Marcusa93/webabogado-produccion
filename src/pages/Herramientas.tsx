@@ -38,11 +38,11 @@ export default function Herramientas() {
     <div className="min-h-screen flex flex-col bg-background">
       <Navigation />
 
-      <main className="flex-1 pt-32">
-        {/* Page header */}
-        <header className="section-container pb-4">
+      <main className="flex-1 pt-24 md:pt-32">
+        {/* Cabecera corta en el celular: que la herramienta se vea sin bajar. */}
+        <header className="section-container pb-0 md:pb-4">
           <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/10 border border-accent/20 mb-6">
+            <div className="hidden md:inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/10 border border-accent/20 mb-6">
               <Wrench size={12} className="text-accent" />
               <span className="text-[10px] font-bold tracking-[0.2em] text-accent uppercase font-montserrat">
                 Recursos para clientes
@@ -53,10 +53,11 @@ export default function Herramientas() {
               as="h1"
               text="Herramientas tácticas para protegerte hoy."
               highlightWords={['Herramientas', 'tácticas']}
-              className="text-3xl md:text-5xl lg:text-6xl font-black text-foreground mb-6 font-montserrat justify-start leading-tight"
+              animar={false}
+              className="text-2xl md:text-5xl lg:text-6xl font-black text-foreground mb-2 md:mb-6 font-montserrat justify-start leading-tight"
             />
 
-            <p className="text-base md:text-lg text-foreground/70 leading-relaxed font-medium max-w-2xl">
+            <p className="hidden md:block text-base md:text-lg text-foreground/70 leading-relaxed font-medium max-w-2xl">
               Utilidades de uso inmediato que cualquiera puede aplicar antes de llamar al
               estudio: «Sellá tu prueba», para fotos, videos, chats de WhatsApp, páginas web y archivos,
               con sello de tiempo de terceros e informe PDF verificable.
