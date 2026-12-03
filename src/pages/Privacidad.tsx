@@ -341,10 +341,6 @@ export default function Privacidad() {
                 para sellarlo y registrarlo como en la web. No lee otras pestañas, no guarda historial, no usa cookies
                 propias ni comparte datos con terceros, salvo la huella con Sectigo y DigiCert.
               </p>
-              <p>
-                La nota <strong>Tus datos personales</strong> se arma en PDF en tu dispositivo: no recibimos los datos que
-                cargás en ella.
-              </p>
             </Section>
 
             <Section title="10. Menores de edad" number="10">

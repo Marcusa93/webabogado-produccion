@@ -70,11 +70,6 @@ El sitio corre en la VPS del estudio (Hostinger):
 - `npm run build:extension` → `dist-extension/` (para cargar descomprimida) y `dist-extension.zip` (para la Chrome Web Store). Para publicar una versión nueva, subir el número en [extension/manifest.json](extension/manifest.json).
 - Política de privacidad: `/privacidad#herramientas`.
 
-## 🗂️ «Tus datos personales» (/herramientas#tus-datos)
-
-- Nota para pedirle a una empresa, cobranza o base de datos acceso, supresión, rectificación, salir de sus listas de publicidad o dejar de informar una deuda vieja (Ley 25.326, arts. 14, 16, 26 y 27; Decreto 1558/2001). Formulario en [src/components/DatosPersonales.tsx](src/components/DatosPersonales.tsx), texto en [src/lib/datosPersonales.ts](src/lib/datosPersonales.ts), PDF con [src/lib/notaPdf.ts](src/lib/notaPdf.ts). Incluye el Registro No Llame y la denuncia ante la AAIP en las instrucciones.
-- Publicada el 03/12/2026 (`DATOS_PUBLICADO`; en `false` se oculta y se ve solo con `/herramientas?vista-previa#tus-datos`).
-
 ## 🛡️ Vigía (monitoreo por Telegram)
 
 Código en [vigia/](vigia/). Corre en la VPS y escribe al chat del estudio con el bot del sitio (@Estudio_Rossi_Bot). Se publica con `npm run deploy:vps`.

@@ -17,7 +17,7 @@ export default function ConsultaPrueba({
 }: {
   origen: string;
   numero?: string | null;
-  /** Otras herramientas (la nota de datos personales) usan la misma tarjeta con su propio texto. */
+  /** Para usar la misma tarjeta con otro texto. */
   titulo?: string;
   texto?: string;
   /** Mensaje de WhatsApp; por defecto, el de «Sellá tu prueba». */
