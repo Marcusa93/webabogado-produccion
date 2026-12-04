@@ -51,7 +51,6 @@ export default function VideoExtension() {
               preload={quieto ? 'none' : 'auto'}
               aria-label="Cómo se usa la extensión: captura de un chat, sello en la blockchain de Bitcoin, informe PDF con QR y verificación"
             >
-              <source src={`${VIDEO}.webm`} type="video/webm" />
               <source src={`${VIDEO}.mp4`} type="video/mp4" />
             </video>
           )}
