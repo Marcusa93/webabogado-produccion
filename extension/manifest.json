@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Sellá tu prueba · Estudio Marco Rossi",
   "short_name": "Sellá tu prueba",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Capturá una página con tu sesión iniciada (Facebook, Instagram, mail), sellala con hora certificada y llevate un informe PDF.",
   "homepage_url": "https://www.marcorossi.com.ar/herramientas",
   "minimum_chrome_version": "116",

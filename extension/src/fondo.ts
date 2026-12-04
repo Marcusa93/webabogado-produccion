@@ -7,9 +7,11 @@ const rutaPanel = (tab: chrome.tabs.Tab) => `panel.html?tab=${tab.id}&ventana=${
 function abrirPanel(tab: chrome.tabs.Tab) {
   if (tab.id === undefined) return;
   if (chrome.sidePanel?.open) {
-    // Sin await entre las dos llamadas: open() tiene que ir pegado al toque del usuario.
-    void chrome.sidePanel.setOptions({ tabId: tab.id, path: rutaPanel(tab), enabled: true });
-    void chrome.sidePanel.open({ tabId: tab.id });
+    // Un solo panel por ventana (el de manifest.json), que sigue a la pestaña a la vista. open() va pegado al
+    // toque del usuario, sin await antes. Si el panel ya estaba abierto, se le avisa qué pestaña tomar.
+    void chrome.sidePanel.open({ windowId: tab.windowId });
+    const id = tab.id;
+    chrome.runtime.sendMessage({ tipo: 'pestana', tabId: id }).catch(() => {});
   } else {
     // Navegadores sin panel lateral: una ventana chica al costado.
     void chrome.windows.create({ url: rutaPanel(tab), type: 'popup', width: 440, height: 820 });

@@ -34,7 +34,13 @@ interface Pagina {
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const params = new URLSearchParams(location.search);
-const tabId = Number(params.get('tab'));
+// En el panel lateral, la pestaña que se captura es la que está a la vista: al cambiar de pestaña, el panel la
+// sigue (las capturas ya hechas quedan). En la ventana chica de los navegadores sin panel, viene fija por ?tab=.
+const fija = params.has('tab');
+let tabId = fija ? Number(params.get('tab')) : NaN;
+let ventanaId: number | undefined;
+const MAC = /Mac/i.test(navigator.platform || navigator.userAgent);
+const ATAJO = MAC ? 'Option+Shift+S' : 'Alt+Shift+S';
 
 let capturas: Captura[] = [];
 let paginas: Pagina[] = [];
@@ -67,10 +73,13 @@ const dos = (n: number) => String(n).padStart(2, '0');
 
 function mensajeDe(e: unknown): string {
   const m = e instanceof Error ? e.message : String(e);
-  if (/activeTab|permission|Cannot access|cannot be scripted|Missing host permission/i.test(m)) {
-    return 'La extensión no tiene permiso sobre esta pestaña (pasa cuando la página cambia). Tocá el ícono de la extensión o usá Alt+Shift+S para volver a habilitarla.';
+  // Primero las páginas protegidas: Chrome responde «cannot be scripted» y no es un tema de permiso.
+  if (/chrome:\/\/|edge:\/\/|extensions gallery|Web Store|protegida/i.test(m)) {
+    return 'Esta página no se puede capturar: el navegador no deja que las extensiones lean sus propias páginas ni la tienda de extensiones. Probala en cualquier otra página web.';
   }
-  if (/chrome:\/\/|edge:\/\/|extensions gallery|Web Store/i.test(m)) return 'Esta pestaña no se puede capturar (solo páginas web).';
+  if (/activeTab|permission|Cannot access|cannot be scripted|Missing host permission/i.test(m)) {
+    return `Para capturar esta pestaña, tocá el ícono de la extensión (o ${ATAJO}) estando en ella: el navegador solo deja leer la pestaña donde se tocó.`;
+  }
   if (/MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND/.test(m)) return 'Muy rápido: esperá un segundo y volvé a capturar.';
   return m || 'No se pudo capturar.';
 }
@@ -90,12 +99,11 @@ function estado(texto = '') {
 // --- Pestaña -----------------------------------------------------------------------------------
 
 async function mostrarPestana() {
-  if (!Number.isFinite(tabId) || tabId <= 0) {
-    $('sin-pestana').hidden = false;
-    $('pestana').hidden = true;
-    for (const id of ['capturar', 'subir', 'bajar']) ($(id) as HTMLButtonElement).disabled = true;
-    return;
-  }
+  const valida = Number.isFinite(tabId) && tabId > 0;
+  $('sin-pestana').hidden = valida;
+  $('pestana').hidden = !valida;
+  if (!ocupado) for (const id of ['capturar', 'subir', 'bajar']) ($(id) as HTMLButtonElement).disabled = !valida;
+  if (!valida) return;
   try {
     const tab = await chrome.tabs.get(tabId);
     $('titulo').textContent = tab.title || 'Sin título';
@@ -109,6 +117,24 @@ async function mostrarPestana() {
 chrome.tabs.onUpdated.addListener((id, cambio) => {
   if (id === tabId && (cambio.title || cambio.url)) void mostrarPestana();
 });
+
+/** Pasa a capturar otra pestaña (no en medio de una captura automática). */
+function usarPestana(id: number) {
+  if (fija || ocupado || id === tabId) return;
+  tabId = id;
+  mostrarError();
+  void mostrarPestana();
+}
+
+async function seguirPestanaActiva() {
+  if (fija) return;
+  ventanaId = (await chrome.windows.getCurrent()).id;
+  const [activa] = await chrome.tabs.query({ active: true, windowId: ventanaId });
+  if (activa?.id) usarPestana(activa.id);
+  chrome.tabs.onActivated.addListener(({ tabId: id, windowId }) => {
+    if (windowId === ventanaId) usarPestana(id);
+  });
+}
 
 // --- Capturar ----------------------------------------------------------------------------------
 
@@ -147,6 +173,9 @@ async function leerPagina(enPanel: boolean) {
 async function capturaUna(automatica?: Direccion) {
   const tab = await chrome.tabs.get(tabId);
   if (!tab.url || !/^https?:/.test(tab.url)) throw new Error('chrome://');
+  if (/^https:\/\/(chromewebstore\.google\.com|chrome\.google\.com\/webstore|microsoftedge\.microsoft\.com\/addons)/.test(tab.url)) {
+    throw new Error('Página protegida');
+  }
   const { contenedor, ...info } = await leerPagina(Boolean(automatica));
   const png = desdeDataUrl(await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' }));
   const momento = new Date().toISOString();
@@ -543,11 +572,18 @@ $('nueva').addEventListener('click', reiniciar);
 $('otra-vez-zip').addEventListener('click', () => ultimo && bajar(new Blob([ultimo.zip], { type: 'application/zip' }), `${ultimo.base}.zip`));
 $('otra-vez-pdf').addEventListener('click', () => ultimo && bajar(ultimo.pdf, `${ultimo.base}.pdf`));
 chrome.runtime.onMessage.addListener((m: { tipo?: string; tabId?: number }) => {
-  if (m?.tipo === 'capturar' && m.tabId === tabId) void capturar();
+  if (!m?.tabId) return;
+  if (m.tipo === 'pestana') usarPestana(m.tabId);
+  if (m.tipo === 'capturar') {
+    usarPestana(m.tabId);
+    if (m.tabId === tabId) void capturar();
+  }
 });
 // Que no se cierre sin querer con capturas sin sellar.
 window.addEventListener('beforeunload', (e) => {
   if (capturas.length && !ultimo) e.preventDefault();
 });
+for (const k of document.querySelectorAll('.tecla-alt')) k.textContent = MAC ? 'Option' : 'Alt';
 void mostrarPestana();
+void seguirPestanaActiva();
 dibujar();
