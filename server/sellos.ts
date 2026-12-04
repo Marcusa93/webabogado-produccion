@@ -177,3 +177,28 @@ export async function verificarSello(tsrBase64: string, huella: string): Promise
     return verifica(['-digest', huella, '-in', archivo]);
   });
 }
+
+/**
+ * Verifica un sello cualquiera (.tsr en base64) contra una huella y, si verifica, lee su hora, servicio y firmante.
+ * Para /verificar: los sellos de avance de la extensión vienen dentro del paquete, no en el registro.
+ */
+export async function revisarSello(
+  tsrBase64: string,
+  huella: string,
+): Promise<{ verificado: boolean; hora?: string; firmante?: string; servicio?: string }> {
+  if (!(await verificarSello(tsrBase64, huella))) return { verificado: false };
+  try {
+    return await conDirectorio(async (dir) => {
+      const archivo = join(dir, 'sello.tsr');
+      await writeFile(archivo, Buffer.from(tsrBase64, 'base64'));
+      const { stdout } = await ejecutar(OPENSSL, ['ts', '-reply', '-in', archivo, '-text'], { timeout: 5_000 });
+      const datos = leerSello(stdout, 'Sello');
+      let firmante = datos?.firmante;
+      if (!/CN=/.test(stdout.match(/^TSA:.*$/m)?.[0] ?? '')) firmante = (await firmanteDelToken(archivo, dir, 'sello')) ?? firmante;
+      const servicio = SERVICIOS.find((x) => firmante?.toLowerCase().includes(x.nombre.toLowerCase()))?.nombre;
+      return { verificado: true, hora: datos?.hora, firmante, servicio };
+    });
+  } catch {
+    return { verificado: true };
+  }
+}

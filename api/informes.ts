@@ -12,6 +12,10 @@
 //   de la cadena de lo capturado hasta ese momento, para que la hora de cada captura no dependa del reloj de la
 //   computadora. Un solo servicio (DigiCert; si falla, Sectigo) y sin registro: el informe es el del paquete final.
 //   → { ok, sellos: [uno] }
+// POST { tipo: 'verificar_sello', sha256, tsr }
+//   Verifica con OpenSSL un sello cualquiera (.tsr en base64) contra una huella: lo usa /verificar para los
+//   sellos de avance que vienen dentro del paquete de la extensión. No guarda nada.
+//   → { ok, verificado, servicio?, hora?, firmante? }
 // GET ?n=MR-…        → { ok, informe: { numero, sha256, tipo, creado, sellos: [… + verificado] } | null }
 // GET ?sha256=<hex>  → { ok, informes: [{ numero, tipo, creado }] }
 //
@@ -22,7 +26,7 @@
 //
 // ENV: MR_SYSTEM_INGEST_URL / MR_SYSTEM_INGEST_SECRET (los mismos del formulario).
 
-import { HUELLA, sellar, verificarSello, type Sello } from '../server/sellos';
+import { HUELLA, revisarSello, sellar, verificarSello, type Sello } from '../server/sellos';
 import { NUMERO, ipDe, limitador, registrarInforme, registro, type TipoInforme } from '../server/registroInformes';
 
 // Del navegador llegan huellas de archivos, textos y chats, y de la extensión de
@@ -32,7 +36,19 @@ const TIPOS = new Set<TipoInforme>(['archivo', 'texto', 'chat', 'web']);
 // Límites por IP: 20 informes sellados por hora (y 300 en total, para que nadie
 // use el servidor como sellador gratuito masivo) y 120 consultas por hora.
 // Los de avance son livianos (una huella, un servicio) pero frecuentes: uno cada 10 s como mucho por pestaña.
-const limites = { sellar: limitador(20, 300), consultar: limitador(120, 5_000), avance: limitador(360, 6_000) };
+const limites = { sellar: limitador(20, 300), consultar: limitador(120, 5_000), avance: limitador(360, 6_000), revisar: limitador(200, 5_000) };
+const MAX_TSR_BASE64 = Math.ceil((64 * 1024 * 4) / 3) + 4;
+
+async function revisar(req: any, res: any, sha256: string) {
+  const tsr = String(req.body?.tsr ?? '');
+  if (!tsr || tsr.length > MAX_TSR_BASE64 || !/^[A-Za-z0-9+/=]+$/.test(tsr)) {
+    return res.status(400).json({ ok: false, error: 'Sello inválido' });
+  }
+  if (superaLimite('revisar', ipDe(req))) {
+    return res.status(429).json({ ok: false, error: 'Demasiadas verificaciones seguidas. Probá en un rato.' });
+  }
+  return res.status(200).json({ ok: true, ...(await revisarSello(tsr, sha256)) });
+}
 const superaLimite = (tipo: keyof typeof limites, ip: string) => limites[tipo](ip);
 
 async function avance(req: any, res: any, sha256: string) {
@@ -54,6 +70,7 @@ async function crear(req: any, res: any) {
   const sha256 = String(req.body?.sha256 ?? '').toLowerCase();
   const tipo = String(req.body?.tipo ?? '');
   if (tipo === 'avance' && HUELLA.test(sha256)) return avance(req, res, sha256);
+  if (tipo === 'verificar_sello' && HUELLA.test(sha256)) return revisar(req, res, sha256);
   if (!HUELLA.test(sha256) || !TIPOS.has(tipo as TipoInforme)) return res.status(400).json({ ok: false, error: 'Datos inválidos' });
   if (superaLimite('sellar', ipDe(req))) {
     return res.status(429).json({ ok: false, error: 'Demasiados informes seguidos. Probá en un rato.' });

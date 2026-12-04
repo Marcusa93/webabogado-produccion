@@ -41,12 +41,28 @@ let enCurso: Promise<void> | null = null;
 let programado: ReturnType<typeof setTimeout> | null = null;
 let ultimoPedido = 0;
 let oyente: () => void = () => {};
+let guardar: () => void = () => {};
 
 export const cadena = () => eslabones;
 export const sellosAvance = () => sellos;
 export const alCambiar = (fn: () => void) => {
   oyente = fn;
 };
+/** Para guardar la cadena en la computadora cada vez que cambia (guardado.ts). */
+export const alGuardar = (fn: () => void) => {
+  guardar = fn;
+};
+
+export const estadoCadena = () => ({ eslabones, sellos });
+
+/** Al retomar una sesión guardada. */
+export function restaurarCadena(e: Eslabon[], s: SelloAvance[]) {
+  eslabones = e;
+  sellos = s;
+  oyente();
+  const cubierto = sellos[sellos.length - 1]?.cubre ?? 0;
+  if (eslabones.length > cubierto) programar();
+}
 
 export function huellaDeCadena(hasta: number): Promise<string> {
   const texto = eslabones
@@ -59,11 +75,13 @@ export function huellaDeCadena(hasta: number): Promise<string> {
 /** Suma una pieza a la cadena y programa el próximo sello. */
 export function agregar(tipo: TipoEslabon, ref: string, sha256: string, hora: string) {
   eslabones.push({ n: eslabones.length + 1, tipo, ref, sha256, hora });
+  guardar();
   programar();
 }
 
 export function quitar(ref: string) {
   for (const e of eslabones) if (e.ref === ref) e.quitado = true;
+  guardar();
 }
 
 /** El primer sello que cubre la pieza: la hora a la que, a más tardar, ya existía. */
@@ -106,6 +124,7 @@ async function sellarAhora() {
     // Si mientras tanto se empezó de nuevo, este sello ya no corresponde.
     if (sello && generacion === eslabones) {
       sellos.push({ ...sello, cubre, huella: h });
+      guardar();
       oyente();
     }
   } catch {

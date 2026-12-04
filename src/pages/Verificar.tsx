@@ -7,6 +7,8 @@ import BookingButton from '@/components/BookingButton';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { pagesMeta } from '@/data/seo';
 import { bytesDeTexto, huella } from '@/lib/huellas';
+import { analizarPaquete, type AnalisisPaquete } from '@/lib/verificarPaquete';
+import VerificarPaquete from '@/components/VerificarPaquete';
 import {
   buscarPorHuella,
   consultarInforme,
@@ -42,12 +44,24 @@ type Estado =
 
 const normalizar = (s: string) => s.trim().toUpperCase().replace(/\s+/g, '');
 
+type Paquete = { analisis: AnalisisPaquete; sha256: string };
+
+/** Huella del archivo y, si es un paquete de la extensión «Sellá tu prueba», su revisión completa. */
+async function leerArchivo(f: File): Promise<{ datos: Uint8Array<ArrayBuffer>; sha256: string; paquete: Paquete | null }> {
+  const datos = new Uint8Array(await f.arrayBuffer());
+  const sha256 = await huella('SHA-256', datos);
+  const analisis = /\.zip$/i.test(f.name) || f.type.includes('zip') ? await analizarPaquete(datos).catch(() => null) : null;
+  return { datos, sha256, paquete: analisis ? { analisis, sha256 } : null };
+}
+
 /** Comprueba en el navegador si un archivo o un texto da la huella del informe. */
 function Comparar({ informe }: { informe: InformeRegistrado }) {
   const [resultado, setResultado] = useState<'coincide' | 'no' | 'calculando' | null>(null);
   const [texto, setTexto] = useState('');
+  const [paquete, setPaquete] = useState<Paquete | null>(null);
 
   const comprobar = async (datos: Uint8Array<ArrayBuffer>) => {
+    setPaquete(null);
     setResultado('calculando');
     setResultado((await huella('SHA-256', datos)) === informe.sha256 ? 'coincide' : 'no');
   };
@@ -87,7 +101,12 @@ function Comparar({ informe }: { informe: InformeRegistrado }) {
             onChange={async (e) => {
               const f = e.target.files?.[0];
               e.target.value = '';
-              if (f) await comprobar(new Uint8Array(await f.arrayBuffer()));
+              if (!f) return;
+              setPaquete(null);
+              setResultado('calculando');
+              const r = await leerArchivo(f);
+              setResultado(r.sha256 === informe.sha256 ? 'coincide' : 'no');
+              setPaquete(r.paquete);
             }}
           />
         </label>
@@ -108,6 +127,7 @@ function Comparar({ informe }: { informe: InformeRegistrado }) {
           fue modificado.
         </p>
       )}
+      {paquete && <VerificarPaquete analisis={paquete.analisis} sha256={paquete.sha256} />}
     </div>
   );
 }
@@ -195,7 +215,11 @@ function Resultado({ informe }: { informe: InformeRegistrado }) {
 /** Sin número: cargar el archivo y buscar informes con esa huella. */
 function BuscarPorArchivo({ abrir }: { abrir: (numero: string) => void }) {
   const [estado, setEstado] = useState<
-    { tipo: 'inicio' } | { tipo: 'buscando' } | { tipo: 'listo'; informes: { numero: string; creado: string; tipo: TipoInforme }[] } | { tipo: 'error' }
+    | { tipo: 'inicio' }
+    | { tipo: 'buscando' }
+    | { tipo: 'listo'; informes: { numero: string; creado: string; tipo: TipoInforme }[] }
+    | { tipo: 'paquete'; paquete: Paquete }
+    | { tipo: 'error' }
   >({ tipo: 'inicio' });
 
   return (
@@ -214,7 +238,9 @@ function BuscarPorArchivo({ abrir }: { abrir: (numero: string) => void }) {
             e.target.value = '';
             if (!f) return;
             setEstado({ tipo: 'buscando' });
-            const sha = await huella('SHA-256', new Uint8Array(await f.arrayBuffer()));
+            const { sha256: sha, paquete } = await leerArchivo(f);
+            // Un paquete de la extensión se revisa entero (también busca su informe en el registro).
+            if (paquete) return setEstado({ tipo: 'paquete', paquete });
             const informes = await buscarPorHuella(sha);
             setEstado(informes ? { tipo: 'listo', informes } : { tipo: 'error' });
           }}
@@ -226,6 +252,7 @@ function BuscarPorArchivo({ abrir }: { abrir: (numero: string) => void }) {
         </p>
       )}
       {estado.tipo === 'error' && <p className="text-sm text-red-600 dark:text-red-400">El registro no respondió. Probá en un rato.</p>}
+      {estado.tipo === 'paquete' && <VerificarPaquete analisis={estado.paquete.analisis} sha256={estado.paquete.sha256} />}
       {estado.tipo === 'listo' &&
         (estado.informes.length === 0 ? (
           <p className="text-sm text-foreground/60">No hay informes registrados con la huella de ese archivo.</p>

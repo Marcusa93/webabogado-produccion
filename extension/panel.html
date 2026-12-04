@@ -16,6 +16,14 @@
   </header>
 
   <main>
+    <section id="retomar" class="aviso" hidden>
+      <p id="retomar-texto" class="sin-margen"></p>
+      <div class="acciones">
+        <button id="retomar-si" class="boton chico-boton" type="button">Retomar</button>
+        <button id="retomar-no" class="boton chico-boton" type="button">Descartar</button>
+      </div>
+    </section>
+
     <section id="sin-pestana" class="aviso" hidden>
       Abrí la pestaña que querés capturar y tocá el ícono de la extensión.
     </section>
@@ -27,8 +35,11 @@
     </section>
 
     <button id="capturar" class="boton primario" type="button">Capturar lo que se ve</button>
+    <button id="recargar" class="boton chico-boton ancho" type="button">Recargar y capturar</button>
     <p class="ayuda">
       También con <kbd class="tecla-alt">Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>. Sumá el perfil de la persona: abrilo y capturalo.
+      «Recargar y capturar» vuelve a traer la página desde el sitio y la captura enseguida: muestra que nadie la
+      tocó en la pantalla. Conviene en perfiles y publicaciones.
     </p>
 
     <section class="tarjeta">
@@ -70,6 +81,7 @@
       <ol id="lista"></ol>
       <ul id="otros"></ul>
       <p id="avance" class="chico" hidden></p>
+      <p id="mensajes" class="chico" hidden></p>
     </section>
 
     <section id="cierre" hidden>
@@ -92,6 +104,7 @@
         <button id="otra-vez-pdf" class="boton chico-boton" type="button">Bajar el PDF de nuevo</button>
       </div>
       <div id="tsr" class="acciones"></div>
+      <button id="copiar-escrito" class="boton chico-boton ancho" type="button" hidden>Copiar texto para el escrito</button>
       <button id="nueva" class="enlace" type="button">Empezar otra captura</button>
     </section>
 

@@ -102,3 +102,5 @@ a.boton { display: inline-block; text-decoration: none; text-align: center; }
   border: 0; background: rgba(10, 25, 41, 0.75); color: #fff; font-size: 14px; line-height: 22px; cursor: pointer;
 }
 #avance { margin-top: 8px; }
+.sin-margen { margin: 0 0 8px; }
+#retomar .acciones { display: flex; gap: 8px; }

@@ -33,6 +33,26 @@ export interface Video {
   sha256: string;
   tramos: Tramo[];
   datos: Uint8Array<ArrayBuffer>;
+  /** Cada cambio de dirección o de título de la pestaña mientras se grababa (el video no muestra la barra). */
+  navegacion?: Navegacion[];
+  /** Se cortó antes de detenerlo (se cerró el panel o el navegador) y se recuperó hasta el último tramo guardado. */
+  interrumpido?: boolean;
+}
+
+export interface Navegacion {
+  hora: string;
+  url: string;
+  titulo: string;
+}
+
+/** Datos del video que se conocen al empezar (se guardan para poder recuperarlo si se corta). */
+export interface InicioVideo {
+  id: string;
+  url: string;
+  titulo: string;
+  inicio: string;
+  mime: string;
+  audio: boolean;
 }
 
 export interface Grabacion {
@@ -55,7 +75,12 @@ const TIPOS = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'vide
 export async function grabar(
   tabId: number,
   pagina: { url: string; titulo: string },
-  avisos: { tramo: (t: Tramo) => void; fin: (v: Video) => void; error: (e: unknown) => void },
+  avisos: {
+    inicio: (i: InicioVideo) => void;
+    tramo: (t: Tramo, datos: Uint8Array<ArrayBuffer>, n: number) => void;
+    fin: (v: Video) => void;
+    error: (e: unknown) => void;
+  },
 ): Promise<Grabacion> {
   const fuente = { chromeMediaSource: 'tab', chromeMediaSourceId: await idDeStream(tabId) };
   const stream = await navigator.mediaDevices.getUserMedia({
@@ -95,7 +120,7 @@ export async function grabar(
       partes.push(datos);
       tramos.push(t);
       total += datos.length;
-      avisos.tramo(t);
+      avisos.tramo(t, datos, tramos.length);
       if (total > MAX_BYTES) detener();
     });
   };
@@ -136,5 +161,42 @@ export async function grabar(
   stream.getVideoTracks()[0]?.addEventListener('ended', detener);
 
   grabador.start(TRAMO_MS);
+  avisos.inicio({
+    id,
+    url: pagina.url,
+    titulo: pagina.titulo,
+    inicio: new Date(inicio).toISOString(),
+    mime: grabador.mimeType || mime || 'video/webm',
+    audio: stream.getAudioTracks().length > 0,
+  });
   return { detener, inicio };
+}
+
+/** Rearma un video con sus tramos guardados (al retomar una sesión, o si la grabación se cortó). */
+export async function videoDesdeTramos(
+  inicio: InicioVideo,
+  tramos: { datos: Uint8Array<ArrayBuffer>; meta: Tramo }[],
+  final?: Partial<Video>,
+): Promise<Video> {
+  const total = tramos.reduce((n, t) => n + t.datos.length, 0);
+  const datos = new Uint8Array(new ArrayBuffer(total));
+  let pos = 0;
+  const lista: Tramo[] = [];
+  for (const t of tramos) {
+    datos.set(t.datos, pos);
+    lista.push({ ...t.meta, desde: pos, bytes: t.datos.length });
+    pos += t.datos.length;
+  }
+  const fin = final?.fin ?? lista[lista.length - 1]?.hora ?? inicio.inicio;
+  return {
+    ...inicio,
+    fin,
+    duracionMs: final?.duracionMs ?? Math.max(0, Date.parse(fin) - Date.parse(inicio.inicio)),
+    bytes: total,
+    sha256: await huella('SHA-256', datos),
+    tramos: lista,
+    datos,
+    ...(final?.navegacion ? { navegacion: final.navegacion } : {}),
+    ...(final ? {} : { interrumpido: true }),
+  };
 }

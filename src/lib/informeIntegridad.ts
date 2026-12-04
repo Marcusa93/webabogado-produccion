@@ -84,6 +84,20 @@ export interface CapturaNavegador {
   automatica?: 'arriba' | 'abajo';
   /** Primer sello de avance que la cubre: a esa hora, a más tardar, ya existía. */
   sellada?: { hora: string; servicio: string } | null;
+  /** Hecha con «Recargar y capturar»: segundos entre que la página terminó de cargar desde el sitio y la captura. */
+  recienCargada?: { segundos: number };
+  /** Hora que daba el servidor del sitio (encabezado Date) al capturar. */
+  horaSitio?: string;
+}
+
+/** Lo que la página traía escrito sobre la cuenta que muestra (extension/src/datos-pagina.ts). */
+export interface CuentaNavegador {
+  url: string;
+  sitio: string;
+  usuario?: string;
+  idDeLaDireccion?: string;
+  etiquetas: Record<string, string>;
+  identificadores: { clave: string; valor: string }[];
 }
 
 /** Video de la pestaña grabado con la extensión, por tramos sellados a medida que se grababa. */
@@ -101,6 +115,10 @@ export interface VideoNavegador {
   tramosSellados: number;
   /** Sello de avance que cubre el último tramo. */
   selladoFin: { hora: string; servicio: string } | null;
+  /** Cada cambio de dirección o título mientras se grababa. */
+  navegacion?: { hora: string; url: string; titulo: string }[];
+  /** Se cortó (se cerró el panel o el navegador) y se recuperó hasta el último tramo guardado. */
+  interrumpido?: boolean;
 }
 
 /** Copia que hizo el servidor del estudio por su cuenta (sin la sesión de la persona), con su propio informe. */
@@ -126,6 +144,9 @@ export interface DatosInformeNavegador extends Comunes {
     copias?: CopiaServidorNavegador[];
     /** Sellos pedidos mientras se capturaba, sobre la cadena de huellas de las piezas. */
     avance?: { piezas: number; sellos: { cubre: number; hora: string; servicio: string; huella: string; archivo: string }[] };
+    cuentas?: CuentaNavegador[];
+    /** Mensajes leídos de las pantallas capturadas (WhatsApp Web con remitente y hora; otros chats, solo texto). */
+    transcripcion?: { fuente: 'whatsapp' | 'filas' | null; mensajes: { encabezado: string; texto: string }[] };
     entorno: { extension: string; userAgent: string; zonaHoraria: string; idioma: string };
   };
 }
@@ -1039,6 +1060,89 @@ export async function generarInformeWeb(d: DatosInformeWeb): Promise<jsPDF> {
 const horaCorta = (iso: string) =>
   new Date(iso).toLocaleTimeString('es-AR', { timeZone: ZONA, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
 
+/** Quién tiene los datos de cada sitio, para el oficio. */
+function plataformaDe(hosts: string[]): string {
+  const h = hosts.join(' ');
+  if (/instagram|facebook|messenger|whatsapp|threads|fb\.com/.test(h)) return 'Meta Platforms, Inc.';
+  if (/(^|\s)(x\.com|twitter\.com)/.test(h)) return 'X Corp.';
+  if (/tiktok/.test(h)) return 'TikTok Pte. Ltd.';
+  if (/google|gmail|youtube/.test(h)) return 'Google LLC';
+  if (/linkedin/.test(h)) return 'LinkedIn Corporation';
+  if (/mercadolibre|mercadopago/.test(h)) return 'Mercado Libre S.R.L.';
+  return hosts.length ? `la empresa titular de ${hosts[0]}` : 'la plataforma';
+}
+
+/** Modelo de ofrecimiento de la prueba, con los datos del paquete (el PDF y el botón «Copiar» del panel). */
+export function textoParaEscrito(d: DatosInformeNavegador): string {
+  const x = d.navegador;
+  const sellos = sellosDe(d);
+  const numero = d.registro?.registrado ? d.registro.numero : null;
+  const videos = x.videos ?? [];
+  const copias = x.copias ?? [];
+  const urls = [...new Set([...x.capturas.map((c) => c.url), ...videos.map((v) => v.url), ...copias.map((c) => c.url)])];
+  const hosts = [
+    ...new Set(
+      urls.map((u) => {
+        try {
+          return new URL(u).hostname.replace(/^www\.|^web\.|^m\./, '');
+        } catch {
+          return u;
+        }
+      }),
+    ),
+  ];
+  const horas = [...x.capturas.map((c) => c.hora), ...videos.flatMap((v) => [v.inicio, v.fin])].sort();
+  const contenido = [
+    x.capturas.length ? `${x.capturas.length} ${x.capturas.length === 1 ? 'captura de pantalla' : 'capturas de pantalla'}` : '',
+    videos.length ? `${videos.length === 1 ? 'un video' : `${videos.length} videos`} de la navegación` : '',
+    x.paginas.length ? 'la copia de las páginas en formato MHTML, con su código e imágenes' : '',
+    x.transcripcion?.mensajes.length ? 'la transcripción de los mensajes' : '',
+  ].filter(Boolean);
+  const lista =
+    contenido.length > 1 ? `${contenido.slice(0, -1).join(', ')} y ${contenido[contenido.length - 1]}` : (contenido[0] ?? 'capturas');
+  const dia = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { timeZone: ZONA, day: 'numeric', month: 'long', year: 'numeric' });
+  const cuando = horas.length
+    ? `obtenidas el ${dia(horas[0]!)}, entre las ${horaCorta(horas[0]!)} y las ${horaCorta(horas[horas.length - 1]!)} (hora de Argentina)`
+    : `obtenidas el ${dia(d.fecha.toISOString())}`;
+  const cuenta = (x.cuentas ?? []).find((c) => c.usuario || c.idDeLaDireccion);
+  const deLaCuenta = cuenta
+    ? `, correspondientes a la cuenta ${[cuenta.usuario ? `«${cuenta.usuario}»` : '', cuenta.idDeLaDireccion ? `identificador ${cuenta.idDeLaDireccion}` : '']
+        .filter(Boolean)
+        .join(', ')}`
+    : '';
+  const partes: string[] = [];
+  partes.push(
+    `Ofrezco como prueba documental electrónica el paquete digital «${x.base}.zip», que contiene ${lista} de ` +
+      `${urls.join(', ')}, ${cuando}${deLaCuenta}.`,
+  );
+  partes.push(
+    `Su integridad se acredita con la huella digital SHA-256 ${x.sha256}` +
+      (sellos.length
+        ? ` y con sellos de tiempo emitidos por ${sellos.map((s) => s.servicio).join(' y ')} conforme al estándar RFC 3161, ` +
+          `a las ${horaCorta(sellos[0]!.hora)} del ${dia(sellos[0]!.hora)} (hora de Argentina)`
+        : '') +
+      (numero ? `, registrados con el N.º ${numero}, verificable en ${SITIO}/verificar` : '') +
+      '.' +
+      (x.avance?.sellos.length
+        ? ' Además, cada pieza fue sellada a los pocos segundos de obtenerse, lo que acota su hora con independencia del reloj de la computadora.'
+        : '') +
+      (copias.length
+        ? ' También contiene una copia de la página realizada de manera independiente por el servidor del Estudio Marco Rossi, ' +
+          `sin la sesión de quien capturó${copias[0]!.numero ? `, registrada con el N.º ${copias[0]!.numero}` : ''}.`
+        : '') +
+      ' Acompaño el informe de integridad en formato PDF y el paquete en soporte digital.',
+  );
+  partes.push(
+    'Para el caso de desconocimiento, ofrezco prueba pericial informática a fin de que el perito: a) verifique que la ' +
+      'huella digital del paquete coincide con la consignada; b) compruebe la validez de los sellos de tiempo; y c) ' +
+      'determine si el contenido de las capturas y del video se corresponde con las páginas y la cuenta indicadas. ' +
+      `Asimismo, solicito se libre oficio a ${plataformaDe(hosts)} para que informe la titularidad de la cuenta ` +
+      'y la existencia y fecha de las publicaciones o mensajes.',
+  );
+  partes.push('Su valoración corresponde conforme a las reglas de la sana crítica (art. 319 del Código Civil y Comercial de la Nación).');
+  return partes.join('\n\n');
+}
+
 export async function generarInformeNavegador(d: DatosInformeNavegador): Promise<jsPDF> {
   const x = d.navegador;
   const sha256 = x.sha256;
@@ -1147,6 +1251,7 @@ export async function generarInformeNavegador(d: DatosInformeNavegador): Promise
     doc.text(
       latino(
         `Captura ${i + 1} · ${horaCorta(c.hora)} · ${c.archivo}${c.automatica ? ' · automática' : ''}` +
+          (c.recienCargada ? ' · recién recargada' : '') +
           (c.sellada ? ` · sellada ${horaCorta(c.sellada.hora)} (${c.sellada.servicio})` : ''),
       ),
       MARGEN,
@@ -1161,7 +1266,11 @@ export async function generarInformeNavegador(d: DatosInformeNavegador): Promise
     }
     h.parrafo(
       `${c.url} · ventana de ${c.ventana} píxeles · desplazada ${miles(c.desplazamiento)} de ${miles(c.altoPagina)} px` +
-        (c.contenedor ? ' dentro del panel desplazable (la conversación)' : ''),
+        (c.contenedor ? ' dentro del panel desplazable (la conversación)' : '') +
+        (c.recienCargada
+          ? ` · la página se volvió a cargar desde el sitio y se capturó ${String(c.recienCargada.segundos).replace('.', ',')} s después`
+          : '') +
+        (c.horaSitio ? ` · hora del servidor del sitio: ${horaCorta(c.horaSitio)}` : ''),
       { tamano: 8, color: GRIS, despues: 0.5 },
     );
     doc.setFont('courier', 'normal').setFontSize(7.5).setTextColor(...GRIS);
@@ -1182,6 +1291,19 @@ export async function generarInformeNavegador(d: DatosInformeNavegador): Promise
       h.fila(`Video ${i + 1}`, `${v.archivo} · ${duracion(v.duracionMs)} · ${tamano(v.bytes, false)}${v.audio ? ' · con sonido' : ''}`);
       h.fila('Página', v.titulo ? `${v.titulo}\n${v.url}` : v.url);
       h.fila('Grabado', `De ${horaCorta(v.inicio)} a ${horaCorta(v.fin)} (reloj de la computadora)`);
+      if (v.interrumpido) {
+        h.fila('Corte', 'La grabación se cortó (se cerró el panel o el navegador) y se recuperó hasta el último tramo guardado.');
+      }
+      const pasos = (v.navegacion ?? []).slice(1);
+      if (pasos.length) {
+        h.fila(
+          'Navegación',
+          pasos
+            .slice(0, 30)
+            .map((n) => `${horaCorta(n.hora)} · ${n.titulo ? `${n.titulo.slice(0, 60)} · ` : ''}${n.url.slice(0, 90)}`)
+            .join('\n') + (pasos.length > 30 ? `\n… y ${pasos.length - 30} cambios más (en datos.json)` : ''),
+        );
+      }
       h.fila(
         'Sellado',
         v.tramosSellados
@@ -1222,6 +1344,44 @@ export async function generarInformeNavegador(d: DatosInformeNavegador): Promise
     });
   }
 
+  const cuentas = (x.cuentas ?? []).filter((c) => c.usuario || c.idDeLaDireccion || c.identificadores.length || c.etiquetas['og:title']);
+  if (cuentas.length) {
+    h.seccion('Datos de la cuenta que mostraba la página', 30);
+    h.parrafo(
+      'Lo que la página traía escrito por dentro sobre la cuenta o la publicación que mostraba. El identificador numérico ' +
+        'no cambia aunque la cuenta cambie de nombre: es el dato que se usa para pedirle información a la plataforma. ' +
+        'Se excluyen los datos de la sesión de quien captura. Los confirma un perito.',
+      { tamano: 9, color: GRIS, despues: 2 },
+    );
+    cuentas.forEach((c) => {
+      h.fila('Página', c.url);
+      if (c.usuario) h.fila('Usuario', c.usuario);
+      if (c.idDeLaDireccion) h.fila('Identificador', `${c.idDeLaDireccion} (de la dirección o de los enlaces de la página)`);
+      if (c.etiquetas['og:title']) h.fila('Título público', c.etiquetas['og:title']);
+      if (c.etiquetas['og:url'] && c.etiquetas['og:url'] !== c.url) h.fila('Dirección pública', c.etiquetas['og:url']);
+      if (c.identificadores.length) {
+        h.fila('Otros números', c.identificadores.map((i) => `${i.clave}: ${i.valor}`).join(' · '));
+      }
+    });
+  }
+
+  const mensajes = x.transcripcion?.mensajes ?? [];
+  if (mensajes.length) {
+    h.seccion('Transcripción', 30);
+    h.parrafo(
+      `${mensajes.length} ${mensajes.length === 1 ? 'mensaje' : 'mensajes'} que la página tenía en las pantallas capturadas, en orden` +
+        (x.transcripcion?.fuente === 'whatsapp' ? ', con el remitente y la hora que mostraba WhatsApp Web' : '') +
+        '. Puede omitir imágenes, audios o mensajes que no llegaron a mostrarse: la prueba son las capturas. ' +
+        'Completa en transcripcion.txt, dentro del paquete.',
+      { tamano: 9, color: GRIS, despues: 2 },
+    );
+    const TOPE = 400;
+    mensajes.slice(0, TOPE).forEach((m) => {
+      h.parrafo(m.encabezado ? `${m.encabezado}: ${m.texto}` : m.texto, { tamano: 8.5, despues: 1 });
+    });
+    if (mensajes.length > TOPE) h.parrafo(`… y ${mensajes.length - TOPE} mensajes más en transcripcion.txt.`, { tamano: 8.5, color: GRIS });
+  }
+
   h.seccion('Contenido del paquete', 30);
   h.parrafo(`${nombreZip} · ${tamano(x.bytes)}. Además trae datos.json (todo lo de este informe, en datos) y LEEME.txt.`, {
     tamano: 9,
@@ -1260,6 +1420,14 @@ export async function generarInformeNavegador(d: DatosInformeNavegador): Promise
   h.caja([`shasum -a 256 "${nombreZip}"`], { etiqueta: 'En Mac o Linux (terminal)', tamano: 8.5 });
   h.parrafo(`O cargando el paquete en ${SITIO}/verificar, que tampoco lo sube a internet.`, { tamano: 9.5 });
   h.verificarSellos(sellos, sha256, base);
+
+  h.seccion('Texto para el escrito', 40);
+  h.parrafo('Modelo para ofrecer esta prueba. Revisalo y adaptalo a tu caso antes de presentarlo.', {
+    tamano: 8.5,
+    color: GRIS,
+    despues: 2,
+  });
+  for (const p of textoParaEscrito(d).split('\n\n')) h.parrafo(p, { tamano: 9, despues: 2 });
 
   h.seccion('Alcance', 40);
   h.parrafo(

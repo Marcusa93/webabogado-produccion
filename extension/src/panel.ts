@@ -13,10 +13,37 @@ import { huella, todasLasHuellas } from '@/lib/huellas';
 import { vistaParaInforme } from '@/lib/vistaImagen';
 import { descargarTsr, urlDeVerificacion, type Registro, type Sello } from '@/lib/registro';
 import { DECLARACION_VACIA } from '@/lib/declaracion';
-import { generarInformeNavegador, type CapturaNavegador } from '@/lib/informeIntegridad';
+import { generarInformeNavegador, type CapturaNavegador, type DatosInformeNavegador } from '@/lib/informeIntegridad';
 import { WHATSAPP_NUMBER } from '@/data/estudio';
-import { agregar, alCambiar, cadena, esperarSellos, quitar, reiniciarCadena, selladaPor, sellosAvance } from './cadena';
-import { grabar, MAX_MS, type Grabacion, type Video } from './video';
+import {
+  agregar,
+  alCambiar,
+  alGuardar,
+  cadena,
+  esperarSellos,
+  estadoCadena,
+  quitar,
+  reiniciarCadena,
+  restaurarCadena,
+  selladaPor,
+  sellosAvance,
+  type Eslabon,
+  type SelloAvance,
+} from './cadena';
+import { grabar, MAX_MS, videoDesdeTramos, type Grabacion, type InicioVideo, type Navegacion, type Tramo, type Video } from './video';
+import { enLaPaginaDatos, enLaPaginaMensajes, Transcripcion, type DatosCuenta, type Mensaje } from './datos-pagina';
+import {
+  borrarPieza,
+  borrarSesion,
+  borrarTramosDe,
+  guardarEstado,
+  guardarPieza,
+  guardarTramo,
+  leerSesion,
+  marcarInicio,
+  type Sesion,
+} from './guardado';
+import { textoParaEscrito } from '@/lib/informeIntegridad';
 import { pedirCopia, type CopiaServidor } from './copia';
 
 const API = 'https://www.marcorossi.com.ar/api/informes';
@@ -54,7 +81,15 @@ let grabacion: Grabacion | null = null;
 let relojVideo: ReturnType<typeof setInterval> | undefined;
 let pidiendoCopia = false;
 let ocupado = false;
-let ultimo: { zip: Uint8Array<ArrayBuffer>; pdf: Blob; base: string; sellos: Sello[] } | null = null;
+let ultimo: { zip: Uint8Array<ArrayBuffer>; pdf: Blob; base: string; sellos: Sello[]; escrito: string } | null = null;
+type Cuenta = DatosCuenta & { url: string; hora: string };
+let cuentas: Cuenta[] = [];
+const transcripcion = new Transcripcion();
+/** Pestaña recién recargada desde el sitio por «Recargar y capturar», esperando su captura. */
+let recarga: { tabId: number; cargada: number } | null = null;
+let ultimaHoraSitio = { host: '', t: 0 };
+let inicioVideo: InicioVideo | null = null;
+let navegacion: Navegacion[] = [];
 
 // --- Utilidades ------------------------------------------------------------------------------
 
@@ -123,8 +158,17 @@ async function mostrarPestana() {
   }
 }
 
-chrome.tabs.onUpdated.addListener((id, cambio) => {
-  if (id === tabId && (cambio.title || cambio.url)) void mostrarPestana();
+chrome.tabs.onUpdated.addListener((id, cambio, tab) => {
+  if (id !== tabId || !(cambio.title || cambio.url)) return;
+  void mostrarPestana();
+  // Mientras se graba, cada cambio de dirección o de título queda anotado con su hora.
+  if (grabacion && tab.url) {
+    const previo = navegacion[navegacion.length - 1];
+    const titulo = tab.title ?? '';
+    if (!previo || previo.url !== tab.url || previo.titulo !== titulo) {
+      navegacion.push({ hora: new Date().toISOString(), url: tab.url, titulo });
+    }
+  }
 });
 
 /** Pasa a capturar otra pestaña (no en medio de una captura automática). */
@@ -184,25 +228,39 @@ async function capturaUna(automatica?: Direccion) {
   const { contenedor, ...info } = await leerPagina(Boolean(automatica));
   const png = desdeDataUrl(await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' }));
   const momento = new Date().toISOString();
+  // Si viene de «Recargar y capturar»: cuántos segundos pasaron desde que la página terminó de cargar.
+  const recien =
+    recarga && recarga.tabId === tabId && Date.now() - recarga.cargada < 120_000
+      ? { segundos: Math.round((Date.now() - recarga.cargada) / 100) / 10 }
+      : undefined;
+  recarga = null;
   const id = `c${Date.now().toString(36)}${capturas.length}`;
   const sha256 = await huella('SHA-256', png);
   agregar('captura', id, sha256, momento);
-  capturas.push({
+  void marcarInicio();
+  const extras = await leerExtras(info.url, automatica);
+  const captura: Captura = {
     id,
     ...info,
     ...(contenedor ? { contenedor } : {}),
     ...(automatica ? { automatica } : {}),
+    ...(recien ? { recienCargada: recien } : {}),
+    ...(extras.horaSitio ? { horaSitio: extras.horaSitio } : {}),
     hora: momento,
     sha256,
     bytes: png.length,
     png,
-  });
+  };
+  capturas.push(captura);
+  void guardarPieza(id, 'captura', captura);
   if (!paginas.some((p) => p.url === info.url)) {
     try {
       const blob = await chrome.pageCapture.saveAsMHTML({ tabId });
       if (blob) {
         const contenido = new Uint8Array(await blob.arrayBuffer());
-        paginas.push({ url: info.url, hora: momento, sha256: await huella('SHA-256', contenido), bytes: contenido.length, contenido });
+        const pagina = { url: info.url, hora: momento, sha256: await huella('SHA-256', contenido), bytes: contenido.length, contenido };
+        paginas.push(pagina);
+        void guardarPieza(`p:${info.url}`, 'pagina', pagina);
       }
     } catch {
       /* sin MHTML: quedan las capturas */
@@ -211,9 +269,97 @@ async function capturaUna(automatica?: Direccion) {
   dibujar();
 }
 
+/** Datos de la cuenta (una vez por dirección), hora del sitio y mensajes a la vista. Si algo falla, se sigue. */
+async function leerExtras(url: string, automatica?: Direccion): Promise<{ horaSitio: string | null }> {
+  let horaSitio: string | null = null;
+  const host = hostDe(url);
+  // La hora del sitio, como mucho cada 30 s por sitio (en la captura automática serían decenas de pedidos).
+  const pedirHora = !(automatica && ultimaHoraSitio.host === host && Date.now() - ultimaHoraSitio.t < 30_000);
+  if (pedirHora || !cuentas.some((c) => c.url === url)) {
+    try {
+      const [{ result }] = await chrome.scripting.executeScript({ target: { tabId }, func: enLaPaginaDatos });
+      if (result) {
+        if (pedirHora && result.horaSitio) {
+          horaSitio = result.horaSitio;
+          ultimaHoraSitio = { host, t: Date.now() };
+        }
+        if (!cuentas.some((c) => c.url === url)) cuentas.push({ ...result.cuenta, url, hora: new Date().toISOString() });
+      }
+    } catch {
+      /* sin datos de la página */
+    }
+  }
+  try {
+    const [{ result }] = await chrome.scripting.executeScript({ target: { tabId }, func: enLaPaginaMensajes });
+    if (result) transcripcion.sumar(result.mensajes, result.fuente, automatica);
+  } catch {
+    /* sin mensajes */
+  }
+  guardarExtras();
+  return { horaSitio };
+}
+
+const guardarExtras = () =>
+  void guardarEstado('extras', { cuentas, mensajes: transcripcion.mensajes, fuente: transcripcion.fuente });
+
+// --- Recargar y capturar -------------------------------------------------------------------------
+//
+// Vuelve a cargar la página desde el sitio (sin la caché) y la captura apenas termina, para mostrar que lo
+// capturado es lo que manda el sitio y no algo editado en la pantalla. Si al recargar el navegador le quita el
+// permiso a la extensión, pide tocar el ícono: la captura anota cuántos segundos pasaron desde la carga.
+
+function esperarCarga(id: number): Promise<void> {
+  return new Promise((resolve) => {
+    const listo = () => {
+      clearTimeout(tope);
+      chrome.tabs.onUpdated.removeListener(oyente);
+      resolve();
+    };
+    const oyente = (tab: number, cambio: { status?: string }) => {
+      if (tab === id && cambio.status === 'complete') listo();
+    };
+    const tope = setTimeout(listo, 30_000);
+    chrome.tabs.onUpdated.addListener(oyente);
+  });
+}
+
+async function recargarYCapturar() {
+  if (ocupado || grabacion || !Number.isFinite(tabId)) return;
+  ocupado = true;
+  mostrarError();
+  bloquear(true);
+  const boton = $('recargar');
+  try {
+    await pestanaCapturable();
+    boton.textContent = 'Recargando desde el sitio…';
+    const carga = esperarCarga(tabId);
+    await chrome.tabs.reload(tabId, { bypassCache: true });
+    await carga;
+    // Un momento para que la página termine de dibujarse (imágenes, comentarios).
+    await esperar(1800);
+    recarga = { tabId, cargada: Date.now() - 1800 };
+    boton.textContent = 'Capturando…';
+    try {
+      await capturaUna();
+    } catch (e) {
+      if (/activeTab|permission|Cannot access|not been invoked/i.test(e instanceof Error ? e.message : String(e))) {
+        estado(`La página se recargó. Para capturarla, tocá el ícono de la extensión o ${ATAJO}.`);
+      } else throw e;
+    }
+  } catch (e) {
+    recarga = null;
+    mostrarError(mensajeDe(e));
+  } finally {
+    ocupado = false;
+    bloquear(false);
+    boton.textContent = 'Recargar y capturar';
+  }
+}
+
 function bloquear(si: boolean) {
-  for (const id of ['capturar', 'subir', 'bajar', 'sellar', 'copia']) ($(id) as HTMLButtonElement).disabled = si;
+  for (const id of ['capturar', 'recargar', 'subir', 'bajar', 'sellar', 'copia']) ($(id) as HTMLButtonElement).disabled = si;
   if (!si) {
+    ($('recargar') as HTMLButtonElement).disabled = Boolean(grabacion);
     ($('sellar') as HTMLButtonElement).disabled = Boolean(grabacion);
     ($('copia') as HTMLButtonElement).disabled = pidiendoCopia;
   }
@@ -244,10 +390,29 @@ async function alternarVideo() {
   mostrarError();
   try {
     const tab = await pestanaCapturable();
+    navegacion = [];
     grabacion = await grabar(tabId, { url: tab.url ?? '', titulo: tab.title ?? '' }, {
-      tramo: () => dibujar(),
+      inicio: (i) => {
+        inicioVideo = i;
+        navegacion = [{ hora: i.inicio, url: i.url, titulo: i.titulo }];
+        void marcarInicio();
+        void guardarPieza(i.id, 'video', { inicio: i, final: null });
+      },
+      tramo: (t, datos, n) => {
+        agregar('tramo', t.ref, t.sha256, t.hora);
+        if (inicioVideo) void guardarTramo({ ref: t.ref, videoId: inicioVideo.id, n, datos, meta: t });
+        dibujar();
+      },
       fin: (v) => {
-        videos.push(v);
+        const conNavegacion: Video = { ...v, navegacion };
+        videos.push(conNavegacion);
+        if (inicioVideo) {
+          void guardarPieza(v.id, 'video', {
+            inicio: inicioVideo,
+            final: { fin: v.fin, duracionMs: v.duracionMs, navegacion },
+          });
+        }
+        inicioVideo = null;
         terminarVideo();
       },
       error: (e) => {
@@ -297,7 +462,10 @@ async function copiaDelServidor() {
   b.disabled = true;
   b.textContent = 'El servidor está abriendo la página…';
   try {
-    copias.push(await pedirCopia(url));
+    const copia = await pedirCopia(url);
+    copias.push(copia);
+    void marcarInicio();
+    void guardarPieza(copia.id, 'copia', copia);
     dibujar();
   } catch (e) {
     mostrarError(e instanceof Error ? e.message : 'El servidor no pudo copiar la página.');
@@ -462,6 +630,8 @@ function dibujar() {
       quitar.onclick = () => {
         quitarDeCadena(c.id);
         capturas.splice(i, 1);
+        void borrarPieza(c.id);
+        for (const p of paginas) if (!capturas.some((c2) => c2.url === p.url)) void borrarPieza(`p:${p.url}`);
         paginas = paginas.filter((p) => capturas.some((c2) => c2.url === p.url));
         dibujar();
       };
@@ -471,13 +641,16 @@ function dibujar() {
   );
   const otros = $('otros');
   otros.replaceChildren(
-    ...videos.map((v, i) => fila(`Video ${i + 1} · ${minutos(v.duracionMs)} · ${tamanoCorto(v.bytes)} · ${hostDe(v.url)}`, () => {
+    ...videos.map((v, i) => fila(`Video ${i + 1} · ${minutos(v.duracionMs)} · ${tamanoCorto(v.bytes)} · ${hostDe(v.url)}${v.interrumpido ? ' · recuperado' : ''}`, () => {
       for (const t of v.tramos) quitarDeCadena(t.ref);
       videos.splice(i, 1);
+      void borrarPieza(v.id);
+      void borrarTramosDe(v.id);
       dibujar();
     })),
     ...copias.map((c, i) => fila(`Copia del servidor ${i + 1}${c.numero ? ` · ${c.numero}` : ''} · ${hostDe(c.url)}`, () => {
       copias.splice(i, 1);
+      void borrarPieza(c.id);
       dibujar();
     })),
   );
@@ -493,6 +666,11 @@ function dibujar() {
   $('lista').hidden = n === 0;
   $('cierre').hidden = !hay;
   ($('sellar') as HTMLButtonElement).textContent = `Sellar y descargar (${partes.join(', ')})`;
+  const nMensajes = transcripcion.mensajes.length;
+  $('mensajes').hidden = !nMensajes || !hay;
+  $('mensajes').textContent =
+    `Transcripción: ${nMensajes} ${nMensajes === 1 ? 'mensaje leído' : 'mensajes leídos'} de la pantalla` +
+    (transcripcion.fuente === 'whatsapp' ? ', con remitente y hora.' : '.');
   const avance = sellosAvance();
   const ultimoAvance = avance[avance.length - 1];
   const piezas = cadena().length;
@@ -554,7 +732,12 @@ async function registrar(sha256: string): Promise<Registro | null> {
   }
 }
 
-const LEEME = (urls: string[], desde: string, hasta: string, conVideo: boolean, conCopia: boolean, conAvance: boolean) => `CAPTURA DESDE EL NAVEGADOR — «Sellá tu prueba» · Estudio Marco Rossi (www.marcorossi.com.ar)
+const TRANSCRIPCION_ENCABEZADO =
+  'TRANSCRIPCIÓN AUTOMÁTICA — «Sellá tu prueba»\n' +
+  'Es el texto que la página tenía en las pantallas capturadas, en orden. Puede omitir imágenes, audios, stickers o\n' +
+  'mensajes que no llegaron a mostrarse. Las capturas y el video son la prueba; esto sirve para leerla y citarla.\n\n';
+
+const LEEME = (urls: string[], desde: string, hasta: string, conVideo: boolean, conCopia: boolean, conAvance: boolean, conTranscripcion: boolean) => `CAPTURA DESDE EL NAVEGADOR — «Sellá tu prueba» · Estudio Marco Rossi (www.marcorossi.com.ar)
 
 Hecha con la extensión para el navegador, en la computadora de quien la generó y con su sesión iniciada.
 Páginas: ${urls.join('\n         ')}
@@ -579,9 +762,18 @@ Qué hay en este paquete
     ? `
   sellos-avance/   Sellos de tiempo pedidos mientras se capturaba (ver abajo).`
     : ''
+}${
+  conTranscripcion
+    ? `
+  transcripcion.txt  El texto de los mensajes que se vieron, en orden, con remitente y hora si la página los
+                   mostraba. Es una ayuda para leer: la prueba son las capturas.`
+    : ''
 }
   datos.json       Dirección, título, hora y posición de cada pieza, el navegador usado y la huella
-                   SHA-256 de cada archivo de esta lista.
+                   SHA-256 de cada archivo de esta lista. También: la hora que daba el servidor del sitio
+                   en cada captura, si la página se recargó desde el sitio justo antes de capturarla, los
+                   datos de la cuenta que la página traía (usuario e identificadores) y, en los videos,
+                   cada cambio de dirección mientras se grababa.
 
 Cómo verificarlo
   La huella SHA-256 de este .zip figura en el informe PDF y está sellada por Sectigo y DigiCert
@@ -661,6 +853,10 @@ async function sellar() {
         ...(e.quitado ? { quitada: true } : {}),
       })),
       sellosAvance: avance.map((x) => ({ cubre: x.cubre, huella: x.huella, servicio: x.servicio, hora: x.hora, archivo: x.archivo })),
+      cuentas,
+      ...(transcripcion.mensajes.length
+        ? { transcripcion: { archivo: 'transcripcion.txt', fuente: transcripcion.fuente, mensajes: transcripcion.mensajes.length } }
+        : {}),
     };
     const urls = [...new Set([...lista.map((c) => c.url), ...vids.map((v) => v.url), ...cops.map((c) => c.url)])];
     const horas = [...lista.map((c) => c.hora), ...vids.flatMap((v) => [v.inicio, v.fin]), ...cops.map((c) => c.hora)].sort();
@@ -668,7 +864,8 @@ async function sellar() {
       {
         ...archivos,
         'datos.json': strToU8(JSON.stringify(datos, null, 2)),
-        'LEEME.txt': strToU8(LEEME(urls, horas[0]!, horas[horas.length - 1]!, vids.length > 0, cops.length > 0, avance.length > 0)),
+        'LEEME.txt': strToU8(LEEME(urls, horas[0]!, horas[horas.length - 1]!, vids.length > 0, cops.length > 0, avance.length > 0, transcripcion.mensajes.length > 0)),
+        ...(transcripcion.mensajes.length ? { 'transcripcion.txt': strToU8(TRANSCRIPCION_ENCABEZADO + transcripcion.texto() + '\n') } : {}),
       },
       { level: 6, mtime: new Date() },
     );
@@ -694,7 +891,7 @@ async function sellar() {
       contraparte: ($('contraparte') as HTMLInputElement).value.trim(),
       detalle: ($('detalle') as HTMLTextAreaElement).value.trim(),
     };
-    const doc = await generarInformeNavegador({
+    const datosInforme: DatosInformeNavegador = {
       navegador: {
         sha256,
         huellas,
@@ -722,6 +919,8 @@ async function sellar() {
             tramos: v.tramos.length,
             tramosSellados: cubiertos,
             selladoFin: sello ? { hora: sello.hora, servicio: sello.servicio } : null,
+            navegacion: v.navegacion ?? [],
+            interrumpido: Boolean(v.interrumpido),
           };
         }),
         copias: cops.map((c) => ({
@@ -733,18 +932,24 @@ async function sellar() {
           sellos: c.sellos.map((x) => ({ servicio: x.servicio, hora: x.hora })),
         })),
         avance: avance.length ? { piezas: cadena().length, sellos: avance.map((x) => ({ cubre: x.cubre, hora: x.hora, servicio: x.servicio, huella: x.huella, archivo: x.archivo })) } : undefined,
+        cuentas,
+        transcripcion: transcripcion.mensajes.length ? { fuente: transcripcion.fuente, mensajes: transcripcion.mensajes } : undefined,
         entorno,
       },
       fecha: new Date(),
       registro,
       registroPedido: true,
       declaracion,
-    });
+    };
+    const doc = await generarInformeNavegador(datosInforme);
     const pdf = doc.output('blob');
+    const escrito = textoParaEscrito(datosInforme);
 
     bajar(new Blob([zipBytes], { type: 'application/zip' }), `${base}.zip`);
     bajar(pdf, `${base}.pdf`);
-    ultimo = { zip: zipBytes, pdf, base, sellos: registro?.sellos ?? [] };
+    ultimo = { zip: zipBytes, pdf, base, sellos: registro?.sellos ?? [], escrito };
+    // Ya está en las descargas: lo guardado para retomar se borra.
+    void borrarSesion();
     estado();
     mostrarResultado(registro, base);
   } catch (e) {
@@ -775,6 +980,7 @@ function mostrarResultado(registro: Registro | null, base: string) {
     'y quiero consultar mi caso.';
   ($('whatsapp') as HTMLAnchorElement).href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(texto)}`;
   ($('turno') as HTMLAnchorElement).href = TURNO;
+  ($('copiar-escrito') as HTMLButtonElement).hidden = !ultimo?.escrito;
   const tsr = $('tsr');
   tsr.replaceChildren(
     ...sellos.map((s) => {
@@ -793,7 +999,11 @@ function reiniciar() {
   paginas = [];
   videos = [];
   copias = [];
+  cuentas = [];
+  transcripcion.vaciar();
+  recarga = null;
   reiniciarCadena();
+  void borrarSesion();
   ultimo = null;
   $('resultado').hidden = true;
   $('consulta').hidden = true;
@@ -805,10 +1015,84 @@ function reiniciar() {
 
 // --- Arranque ----------------------------------------------------------------------------------
 
+// --- Retomar lo que quedó sin sellar ------------------------------------------------------------
+
+let sesionGuardada: Sesion | null = null;
+
+async function ofrecerRetomar() {
+  const s = await leerSesion();
+  const n = s.piezas.length + (s.tramos.length && !s.piezas.some((p) => p.tipo === 'video') ? 1 : 0);
+  if (!n) return;
+  sesionGuardada = s;
+  const cuenta = (tipo: string) => s.piezas.filter((p) => p.tipo === tipo).length;
+  const partes = [
+    cuenta('captura') ? `${cuenta('captura')} ${cuenta('captura') === 1 ? 'captura' : 'capturas'}` : '',
+    cuenta('video') ? `${cuenta('video')} ${cuenta('video') === 1 ? 'video' : 'videos'}` : '',
+    cuenta('copia') ? `${cuenta('copia')} ${cuenta('copia') === 1 ? 'copia del servidor' : 'copias del servidor'}` : '',
+  ].filter(Boolean);
+  const cuando = s.inicio
+    ? new Date(s.inicio).toLocaleString('es-AR', { timeZone: ZONA, dateStyle: 'short', timeStyle: 'short' })
+    : '';
+  $('retomar-texto').textContent =
+    `Quedó sin sellar ${partes.join(', ') || 'un video'}${cuando ? ` del ${cuando}` : ''}. ` +
+    'Podés retomarlo y seguir, o descartarlo.';
+  $('retomar').hidden = false;
+}
+
+async function retomar() {
+  const s = sesionGuardada;
+  $('retomar').hidden = true;
+  if (!s) return;
+  estado('Recuperando lo guardado…');
+  try {
+    for (const p of s.piezas) {
+      if (p.tipo === 'captura') capturas.push(p.valor as Captura);
+      else if (p.tipo === 'pagina') paginas.push(p.valor as Pagina);
+      else if (p.tipo === 'copia') copias.push(p.valor as CopiaServidor);
+    }
+    // Videos: se rearman con sus tramos; si la grabación se cortó, hasta el último tramo guardado.
+    for (const p of s.piezas.filter((x) => x.tipo === 'video')) {
+      const { inicio, final } = p.valor as { inicio: InicioVideo; final: Partial<Video> | null };
+      const tramos = s.tramos.filter((t) => t.videoId === inicio.id).map((t) => ({ datos: t.datos, meta: t.meta as Tramo }));
+      if (tramos.length) videos.push(await videoDesdeTramos(inicio, tramos, final ?? undefined));
+    }
+    const c = s.cadena as { eslabones: Eslabon[]; sellos: SelloAvance[] } | null;
+    if (c?.eslabones) restaurarCadena(c.eslabones, c.sellos ?? []);
+    const extras = s.extras as { cuentas?: Cuenta[]; mensajes?: Mensaje[]; fuente?: 'whatsapp' | 'filas' | null } | null;
+    if (extras) {
+      cuentas = extras.cuentas ?? [];
+      transcripcion.restaurar(extras.mensajes ?? [], extras.fuente ?? null);
+    }
+    estado(videos.some((v) => v.interrumpido) ? 'Recuperado. El video que se cortó quedó hasta el último tramo guardado.' : '');
+  } catch {
+    estado();
+    mostrarError('No se pudo recuperar todo lo guardado.');
+  }
+  sesionGuardada = null;
+  dibujar();
+}
+
+async function descartarGuardado() {
+  $('retomar').hidden = true;
+  sesionGuardada = null;
+  await borrarSesion();
+}
+
 $('capturar').addEventListener('click', () => void capturar());
+$('recargar').addEventListener('click', () => void recargarYCapturar());
 $('grabar').addEventListener('click', () => void alternarVideo());
 $('copia').addEventListener('click', () => void copiaDelServidor());
+$('retomar-si').addEventListener('click', () => void retomar());
+$('retomar-no').addEventListener('click', () => void descartarGuardado());
+$('copiar-escrito').addEventListener('click', () => {
+  if (!ultimo?.escrito) return;
+  void navigator.clipboard.writeText(ultimo.escrito).then(
+    () => estado('Texto para el escrito copiado: pegalo y adaptalo a tu caso.'),
+    () => mostrarError('No se pudo copiar. Está también en el informe PDF.'),
+  );
+});
 alCambiar(dibujar);
+alGuardar(() => void guardarEstado('cadena', estadoCadena()));
 $('subir').addEventListener('click', () => void automatica('arriba'));
 $('bajar').addEventListener('click', () => void automatica('abajo'));
 $('detener').addEventListener('click', () => {
@@ -821,7 +1105,11 @@ $('otra-vez-zip').addEventListener('click', () => ultimo && bajar(new Blob([ulti
 $('otra-vez-pdf').addEventListener('click', () => ultimo && bajar(ultimo.pdf, `${ultimo.base}.pdf`));
 chrome.runtime.onMessage.addListener((m: { tipo?: string; tabId?: number }) => {
   if (!m?.tabId) return;
-  if (m.tipo === 'pestana') usarPestana(m.tabId);
+  if (m.tipo === 'pestana') {
+    usarPestana(m.tabId);
+    // Después de «Recargar y capturar», tocar el ícono da el permiso de nuevo y captura la página recién cargada.
+    if (recarga && recarga.tabId === m.tabId && m.tabId === tabId) void capturar();
+  }
   if (m.tipo === 'capturar') {
     usarPestana(m.tabId);
     if (m.tabId === tabId) void capturar();
@@ -834,4 +1122,5 @@ window.addEventListener('beforeunload', (e) => {
 for (const k of document.querySelectorAll('.tecla-alt')) k.textContent = MAC ? 'Option' : 'Alt';
 void mostrarPestana();
 void seguirPestanaActiva();
+void ofrecerRetomar();
 dibujar();
