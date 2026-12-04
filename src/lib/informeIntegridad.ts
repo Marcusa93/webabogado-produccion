@@ -82,6 +82,35 @@ export interface CapturaNavegador {
   contenedor?: boolean;
   /** Hecha por la captura automática, subiendo o bajando. */
   automatica?: 'arriba' | 'abajo';
+  /** Primer sello de avance que la cubre: a esa hora, a más tardar, ya existía. */
+  sellada?: { hora: string; servicio: string } | null;
+}
+
+/** Video de la pestaña grabado con la extensión, por tramos sellados a medida que se grababa. */
+export interface VideoNavegador {
+  archivo: string;
+  url: string;
+  titulo: string;
+  inicio: string;
+  fin: string;
+  duracionMs: number;
+  bytes: number;
+  sha256: string;
+  audio: boolean;
+  tramos: number;
+  tramosSellados: number;
+  /** Sello de avance que cubre el último tramo. */
+  selladoFin: { hora: string; servicio: string } | null;
+}
+
+/** Copia que hizo el servidor del estudio por su cuenta (sin la sesión de la persona), con su propio informe. */
+export interface CopiaServidorNavegador {
+  archivo: string;
+  url: string;
+  numero: string | null;
+  sha256: string;
+  bytes: number;
+  sellos: { servicio: string; hora: string }[];
 }
 
 /** Paquete de capturas de la extensión «Sellá tu prueba» (sesión de quien genera el informe). */
@@ -93,6 +122,10 @@ export interface DatosInformeNavegador extends Comunes {
     base: string;
     capturas: CapturaNavegador[];
     paginas: { archivo: string; url: string; hora: string; sha256: string; bytes: number }[];
+    videos?: VideoNavegador[];
+    copias?: CopiaServidorNavegador[];
+    /** Sellos pedidos mientras se capturaba, sobre la cadena de huellas de las piezas. */
+    avance?: { piezas: number; sellos: { cubre: number; hora: string; servicio: string; huella: string; archivo: string }[] };
     entorno: { extension: string; userAgent: string; zonaHoraria: string; idioma: string };
   };
 }
@@ -132,6 +165,10 @@ const fechaLarga = (d: Date) =>
 const fechaClave = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: ZONA }).replace(/-/g, '');
 
 const miles = (n: number) => n.toLocaleString('es-AR');
+const duracion = (ms: number) => {
+  const s = Math.round(ms / 1000);
+  return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s`;
+};
 
 /** "Sectigo", "Sectigo y DigiCert", "A, B y C". */
 const enumerar = (v: string[]) => (v.length <= 1 ? v.join('') : `${v.slice(0, -1).join(', ')} y ${v[v.length - 1]}`);
@@ -1011,7 +1048,13 @@ export async function generarInformeNavegador(d: DatosInformeNavegador): Promise
   const nombreZip = `${base}.zip`;
   const primera = x.capturas[0];
   const ultima = x.capturas[x.capturas.length - 1];
-  const h = await nuevaHoja(numero, { titulo: 'Informe de captura desde el navegador', asunto: primera?.url ?? '' });
+  const videos = x.videos ?? [];
+  const copias = x.copias ?? [];
+  const avance = x.avance;
+  const h = await nuevaHoja(numero, {
+    titulo: 'Informe de captura desde el navegador',
+    asunto: primera?.url ?? videos[0]?.url ?? copias[0]?.url ?? '',
+  });
   const doc = h.doc;
 
   h.titulo(
@@ -1023,7 +1066,7 @@ export async function generarInformeNavegador(d: DatosInformeNavegador): Promise
   h.verificacionOnline(d.registro, true);
 
   h.seccion('Qué se capturó', 30);
-  const urls = [...new Set(x.capturas.map((c) => c.url))];
+  const urls = [...new Set([...x.capturas.map((c) => c.url), ...videos.map((v) => v.url), ...copias.map((c) => c.url)])];
   h.fila(urls.length > 1 ? 'Páginas' : 'Página', urls.join('\n'));
   if (primera?.titulo) h.fila('Título', primera.titulo);
   if (primera && ultima) {
@@ -1034,6 +1077,20 @@ export async function generarInformeNavegador(d: DatosInformeNavegador): Promise
           ? `del ${fechaLarga(new Date(primera.hora))} al ${horaCorta(ultima.hora)}`
           : `el ${fechaLarga(new Date(primera.hora))}`) +
         ' (hora de Argentina, reloj de la computadora)',
+    );
+  }
+  if (videos.length) {
+    h.fila(
+      videos.length > 1 ? 'Videos' : 'Video',
+      videos
+        .map((v) => `${duracion(v.duracionMs)} de ${horaCorta(v.inicio)} a ${horaCorta(v.fin)}${v.audio ? ', con sonido' : ''}`)
+        .join('\n'),
+    );
+  }
+  if (copias.length) {
+    h.fila(
+      'Copia independiente',
+      `${copias.length === 1 ? 'Una copia' : `${copias.length} copias`} hecha${copias.length === 1 ? '' : 's'} por el servidor del estudio, sin la sesión de quien captura`,
     );
   }
   if (x.paginas.length) h.fila('Páginas guardadas', `${x.paginas.length} en formato MHTML, con su código e imágenes`);
@@ -1057,7 +1114,28 @@ export async function generarInformeNavegador(d: DatosInformeNavegador): Promise
   h.declaracion(d.declaracion);
   h.fecha(d.fecha, sellos, true, 'la huella SHA-256 del paquete .zip', 'Hora de la computadora');
 
-  h.seccion('Capturas', 30);
+  if (avance?.sellos.length) {
+    const ultimoAvance = avance.sellos[avance.sellos.length - 1]!;
+    h.seccion('Sellado mientras se capturaba', 30);
+    h.parrafo(
+      'Además del sello del paquete final, cada captura y cada tramo de 10 segundos de video se sumó, apenas hecho, a ' +
+        'una cadena con su huella SHA-256, y cada pocos segundos se selló la huella de la cadena hasta ese momento ' +
+        '(sellos de tiempo RFC 3161 de terceros). Así la hora de cada pieza no depende del reloj de la computadora: ' +
+        'quedó sellada a los pocos segundos de hacerse. Si alguien la hubiera cambiado después, la cadena no coincidiría.',
+      { tamano: 9.5, despues: 2 },
+    );
+    h.fila('Sellos de avance', `${avance.sellos.length}, de ${avance.sellos[0]!.servicio === ultimoAvance.servicio ? ultimoAvance.servicio : 'DigiCert y Sectigo'}`);
+    h.fila('Primero y último', `${horaCorta(avance.sellos[0]!.hora)} y ${horaCorta(ultimoAvance.hora)} (hora de Argentina, del sellador)`);
+    h.fila('Piezas cubiertas', `${ultimoAvance.cubre} de ${avance.piezas}; el resto quedó cubierto por el sello del paquete`);
+    h.parrafo(
+      'La lista ordenada de huellas está en datos.json («cadena») y cada sello, en sellos-avance/ dentro del paquete. ' +
+        'La huella de la cadena hasta la pieza N es la SHA-256 del texto con las huellas de las piezas 1 a N, una por ' +
+        'línea: printf \'%s\\n\' <huella 1> … <huella N> | shasum -a 256.',
+      { tamano: 8.5, color: GRIS },
+    );
+  }
+
+  if (x.capturas.length) h.seccion('Capturas', 30);
   x.capturas.forEach((c, i) => {
     const v = c.vista;
     const natural = v ? (v.alto * UTIL) / v.ancho : 0;
@@ -1066,7 +1144,14 @@ export async function generarInformeNavegador(d: DatosInformeNavegador): Promise
     const ancho = v ? (v.ancho * alto) / v.alto : 0;
     h.lugar(alto + 18);
     doc.setFont('helvetica', 'bold').setFontSize(9.5).setTextColor(...NAVY);
-    doc.text(latino(`Captura ${i + 1} · ${horaCorta(c.hora)} · ${c.archivo}${c.automatica ? ' · automática' : ''}`), MARGEN, h.y + 3.5);
+    doc.text(
+      latino(
+        `Captura ${i + 1} · ${horaCorta(c.hora)} · ${c.archivo}${c.automatica ? ' · automática' : ''}` +
+          (c.sellada ? ` · sellada ${horaCorta(c.sellada.hora)} (${c.sellada.servicio})` : ''),
+      ),
+      MARGEN,
+      h.y + 3.5,
+    );
     h.y += 6;
     if (v) {
       const xImg = MARGEN + (UTIL - ancho) / 2;
@@ -1084,10 +1169,58 @@ export async function generarInformeNavegador(d: DatosInformeNavegador): Promise
     doc.text(`SHA-256 ${c.sha256}`, MARGEN, h.y + 2.5);
     h.y += 7;
   });
-  h.parrafo(
-    'Las imágenes del informe son copias reducidas, de referencia. Las originales, en tamaño completo, están en el paquete.',
-    { tamano: 8.5, color: GRIS },
-  );
+  if (x.capturas.length) {
+    h.parrafo(
+      'Las imágenes del informe son copias reducidas, de referencia. Las originales, en tamaño completo, están en el paquete.',
+      { tamano: 8.5, color: GRIS },
+    );
+  }
+
+  if (videos.length) {
+    h.seccion(videos.length > 1 ? 'Videos' : 'Video', 30);
+    videos.forEach((v, i) => {
+      h.fila(`Video ${i + 1}`, `${v.archivo} · ${duracion(v.duracionMs)} · ${tamano(v.bytes, false)}${v.audio ? ' · con sonido' : ''}`);
+      h.fila('Página', v.titulo ? `${v.titulo}\n${v.url}` : v.url);
+      h.fila('Grabado', `De ${horaCorta(v.inicio)} a ${horaCorta(v.fin)} (reloj de la computadora)`);
+      h.fila(
+        'Sellado',
+        v.tramosSellados
+          ? `${v.tramosSellados} de ${v.tramos} tramos de 10 s sellados mientras se grababa` +
+              (v.selladoFin ? `; el último, a las ${horaCorta(v.selladoFin.hora)} (${v.selladoFin.servicio})` : '') +
+              '. Los demás, con el sello del paquete.'
+          : `${v.tramos} tramos de 10 s, cubiertos por el sello del paquete`,
+      );
+      doc.setFont('courier', 'normal').setFontSize(7.5).setTextColor(...GRIS);
+      h.lugar(6);
+      doc.text(`SHA-256 ${v.sha256}`, MARGEN, h.y + 2.5);
+      h.y += 7;
+    });
+    h.parrafo(
+      'El video muestra la pestaña tal como se veía mientras se navegaba, con su sonido. Está grabado por tramos de 10 ' +
+        'segundos: datos.json dice en qué byte empieza cada tramo y su huella, para comprobarlos por separado.',
+      { tamano: 8.5, color: GRIS },
+    );
+  }
+
+  if (copias.length) {
+    h.seccion('Copia independiente del servidor', 30);
+    h.parrafo(
+      'Para lo que se ve sin iniciar sesión, el servidor del Estudio Marco Rossi abrió la misma dirección por su cuenta, ' +
+        'con un navegador automático y sin la sesión de quien captura, armó su propio paquete y lo selló y registró con ' +
+        'su propio número de informe. Lo que muestra esa copia no pasó por la computadora de quien captura.',
+      { tamano: 9.5, despues: 2 },
+    );
+    copias.forEach((c) => {
+      h.fila('Copia', `${c.archivo} · ${tamano(c.bytes, false)}`);
+      h.fila('Página', c.url);
+      if (c.numero) h.fila('Informe propio', `N.º ${c.numero} · verificable en ${SITIO}/verificar`);
+      if (c.sellos.length) h.fila('Sellada', c.sellos.map((s) => `${s.servicio}, ${horaCorta(s.hora)}`).join(' · '));
+      doc.setFont('courier', 'normal').setFontSize(7.5).setTextColor(...GRIS);
+      h.lugar(6);
+      doc.text(`SHA-256 ${c.sha256}`, MARGEN, h.y + 2.5);
+      h.y += 7;
+    });
+  }
 
   h.seccion('Contenido del paquete', 30);
   h.parrafo(`${nombreZip} · ${tamano(x.bytes)}. Además trae datos.json (todo lo de este informe, en datos) y LEEME.txt.`, {
@@ -1098,6 +1231,8 @@ export async function generarInformeNavegador(d: DatosInformeNavegador): Promise
   const archivos = [
     ...x.capturas.map((c) => ({ nombre: c.archivo, detalle: `Captura, ${horaCorta(c.hora)}`, bytes: c.bytes, sha256: c.sha256 })),
     ...x.paginas.map((p) => ({ nombre: p.archivo, detalle: `Página guardada (${p.url.slice(0, 60)})`, bytes: p.bytes, sha256: p.sha256 })),
+    ...videos.map((v) => ({ nombre: v.archivo, detalle: `Video, ${duracion(v.duracionMs)}`, bytes: v.bytes, sha256: v.sha256 })),
+    ...copias.map((c) => ({ nombre: c.archivo, detalle: `Copia del servidor${c.numero ? `, informe ${c.numero}` : ''}`, bytes: c.bytes, sha256: c.sha256 })),
   ];
   archivos.forEach((a) => {
     doc.setFont('helvetica', 'normal').setFontSize(8.5);
@@ -1130,8 +1265,8 @@ export async function generarInformeNavegador(d: DatosInformeNavegador): Promise
   h.parrafo(
     'Este informe deja constancia de que el paquete existía ' +
       (sellos.length ? 'a la hora de los sellos de tiempo ' : 'en el momento indicado ') +
-      'y de que no cambió desde entonces. Las capturas las hizo quien genera el informe, en su navegador y con su sesión: ' +
-      'el estudio no las vio ni las verificó. No acredita quién publicó el contenido, ni que sea verdadero, ni que no se ' +
+      'y de que no cambió desde entonces. Las capturas y los videos los hizo quien genera el informe, en su navegador y ' +
+      'con su sesión: el estudio no los vio ni los verificó (salvo la copia independiente del servidor, si la hay). No acredita quién publicó el contenido, ni que sea verdadero, ni que no se ' +
       'haya modificado lo que se veía en la pantalla antes de capturarlo. Para que tenga más fuerza en un juicio, lo ' +
       'recomendable es un acta notarial de constatación o una pericia informática. Fue generado con una herramienta ' +
       'gratuita y no constituye asesoramiento legal.',

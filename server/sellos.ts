@@ -144,21 +144,25 @@ async function firmanteDelToken(archivo: string, dir: string, servicio: string):
   return null;
 }
 
-/** Pide los sellos a todos los servicios a la vez. Devuelve los que llegaron y verificaron. */
-export async function sellar(huella: string): Promise<{ sellos: Sello[]; fallas: string[] }> {
+/**
+ * Pide los sellos a todos los servicios a la vez (o solo a los de `servicios`). Devuelve los que llegaron y
+ * verificaron.
+ */
+export async function sellar(huella: string, servicios?: string[]): Promise<{ sellos: Sello[]; fallas: string[] }> {
   if (!CA) return { sellos: [], fallas: ['no encuentro los certificados raíz'] };
+  const elegidos = servicios ? SERVICIOS.filter((s) => servicios.includes(s.nombre)) : SERVICIOS;
   return conDirectorio(async (dir) => {
     // El pedido lo arma OpenSSL: SHA-256, nonce aleatorio y certificados del sellador incluidos.
     await ejecutar(OPENSSL, ['ts', '-query', '-digest', huella, '-sha256', '-cert', '-out', join(dir, 'pedido.tsq')], {
       timeout: 5_000,
     });
     const consulta = await readFile(join(dir, 'pedido.tsq'));
-    const resultados = await Promise.allSettled(SERVICIOS.map((s) => pedirA(s, consulta, dir)));
+    const resultados = await Promise.allSettled(elegidos.map((s) => pedirA(s, consulta, dir)));
     const sellos: Sello[] = [];
     const fallas: string[] = [];
     resultados.forEach((r, i) => {
       if (r.status === 'fulfilled') sellos.push(r.value);
-      else fallas.push(`${SERVICIOS[i].nombre}: ${r.reason instanceof Error ? r.reason.message : String(r.reason)}`);
+      else fallas.push(`${elegidos[i].nombre}: ${r.reason instanceof Error ? r.reason.message : String(r.reason)}`);
     });
     return { sellos, fallas };
   });

@@ -7,6 +7,11 @@
 //   número de informe (MR-AAAAMMDD-XXXXXXXX, al azar) y lo registra en MR
 //   System (ingesta-web, tipo informe_registrar).
 //   → { ok, numero, registrado, sellos: [{ servicio, hora, serie, politica, firmante, tsr }] }
+// POST { sha256, tipo: 'avance' }
+//   Sello de avance de la extensión: mientras la persona captura o graba, cada pocos segundos se sella la huella
+//   de la cadena de lo capturado hasta ese momento, para que la hora de cada captura no dependa del reloj de la
+//   computadora. Un solo servicio (DigiCert; si falla, Sectigo) y sin registro: el informe es el del paquete final.
+//   → { ok, sellos: [uno] }
 // GET ?n=MR-…        → { ok, informe: { numero, sha256, tipo, creado, sellos: [… + verificado] } | null }
 // GET ?sha256=<hex>  → { ok, informes: [{ numero, tipo, creado }] }
 //
@@ -26,12 +31,29 @@ const TIPOS = new Set<TipoInforme>(['archivo', 'texto', 'chat', 'web']);
 
 // Límites por IP: 20 informes sellados por hora (y 300 en total, para que nadie
 // use el servidor como sellador gratuito masivo) y 120 consultas por hora.
-const limites = { sellar: limitador(20, 300), consultar: limitador(120, 5_000) };
+// Los de avance son livianos (una huella, un servicio) pero frecuentes: uno cada 10 s como mucho por pestaña.
+const limites = { sellar: limitador(20, 300), consultar: limitador(120, 5_000), avance: limitador(360, 6_000) };
 const superaLimite = (tipo: keyof typeof limites, ip: string) => limites[tipo](ip);
+
+async function avance(req: any, res: any, sha256: string) {
+  if (superaLimite('avance', ipDe(req))) return res.status(429).json({ ok: false, error: 'Demasiados sellos seguidos.' });
+  let { sellos, fallas } = await sellar(sha256, ['DigiCert']);
+  if (!sellos.length) {
+    const otro = await sellar(sha256, ['Sectigo']);
+    sellos = otro.sellos;
+    fallas = [...fallas, ...otro.fallas];
+  }
+  if (!sellos.length) {
+    console.log(`[informe] avance sin sello (${fallas.join('; ')})`);
+    return res.status(502).json({ ok: false, error: 'No se pudo sellar.' });
+  }
+  return res.status(200).json({ ok: true, sellos });
+}
 
 async function crear(req: any, res: any) {
   const sha256 = String(req.body?.sha256 ?? '').toLowerCase();
   const tipo = String(req.body?.tipo ?? '');
+  if (tipo === 'avance' && HUELLA.test(sha256)) return avance(req, res, sha256);
   if (!HUELLA.test(sha256) || !TIPOS.has(tipo as TipoInforme)) return res.status(400).json({ ok: false, error: 'Datos inválidos' });
   if (superaLimite('sellar', ipDe(req))) {
     return res.status(429).json({ ok: false, error: 'Demasiados informes seguidos. Probá en un rato.' });

@@ -15,13 +15,17 @@ import { descargarTsr, urlDeVerificacion, type Registro, type Sello } from '@/li
 import { DECLARACION_VACIA } from '@/lib/declaracion';
 import { generarInformeNavegador, type CapturaNavegador } from '@/lib/informeIntegridad';
 import { WHATSAPP_NUMBER } from '@/data/estudio';
+import { agregar, alCambiar, cadena, esperarSellos, quitar, reiniciarCadena, selladaPor, sellosAvance } from './cadena';
+import { grabar, MAX_MS, type Grabacion, type Video } from './video';
+import { pedirCopia, type CopiaServidor } from './copia';
 
 const API = 'https://www.marcorossi.com.ar/api/informes';
 // Con utm: el turno llega a MR System marcado como venido de la extensión.
 const TURNO = 'https://www.marcorossi.com.ar/agendar?utm_source=extension&utm_medium=panel&utm_campaign=sella-tu-prueba';
 const ZONA = 'America/Argentina/Tucuman';
 
-interface Captura extends Omit<CapturaNavegador, 'archivo' | 'vista'> {
+interface Captura extends Omit<CapturaNavegador, 'archivo' | 'vista' | 'sellada'> {
+  id: string;
   png: Uint8Array<ArrayBuffer>;
 }
 interface Pagina {
@@ -44,6 +48,11 @@ const ATAJO = MAC ? 'Option+Shift+S' : 'Alt+Shift+S';
 
 let capturas: Captura[] = [];
 let paginas: Pagina[] = [];
+let videos: Video[] = [];
+let copias: CopiaServidor[] = [];
+let grabacion: Grabacion | null = null;
+let relojVideo: ReturnType<typeof setInterval> | undefined;
+let pidiendoCopia = false;
 let ocupado = false;
 let ultimo: { zip: Uint8Array<ArrayBuffer>; pdf: Blob; base: string; sellos: Sello[] } | null = null;
 
@@ -77,7 +86,7 @@ function mensajeDe(e: unknown): string {
   if (/chrome:\/\/|edge:\/\/|extensions gallery|Web Store|protegida/i.test(m)) {
     return 'Esta página no se puede capturar: el navegador no deja que las extensiones lean sus propias páginas ni la tienda de extensiones. Probala en cualquier otra página web.';
   }
-  if (/activeTab|permission|Cannot access|cannot be scripted|Missing host permission/i.test(m)) {
+  if (/activeTab|permission|Cannot access|cannot be scripted|Missing host permission|not been invoked|cannot be captured/i.test(m)) {
     return `Para capturar esta pestaña, tocá el ícono de la extensión (o ${ATAJO}) estando en ella: el navegador solo deja leer la pestaña donde se tocó.`;
   }
   if (/MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND/.test(m)) return 'Muy rápido: esperá un segundo y volvé a capturar.';
@@ -120,7 +129,7 @@ chrome.tabs.onUpdated.addListener((id, cambio) => {
 
 /** Pasa a capturar otra pestaña (no en medio de una captura automática). */
 function usarPestana(id: number) {
-  if (fija || ocupado || id === tabId) return;
+  if (fija || ocupado || grabacion || id === tabId) return;
   tabId = id;
   mostrarError();
   void mostrarPestana();
@@ -171,20 +180,20 @@ async function leerPagina(enPanel: boolean) {
 // Una captura de lo que se ve, con sus datos. La página entera (MHTML) se
 // guarda una vez por dirección.
 async function capturaUna(automatica?: Direccion) {
-  const tab = await chrome.tabs.get(tabId);
-  if (!tab.url || !/^https?:/.test(tab.url)) throw new Error('chrome://');
-  if (/^https:\/\/(chromewebstore\.google\.com|chrome\.google\.com\/webstore|microsoftedge\.microsoft\.com\/addons)/.test(tab.url)) {
-    throw new Error('Página protegida');
-  }
+  const tab = await pestanaCapturable();
   const { contenedor, ...info } = await leerPagina(Boolean(automatica));
   const png = desdeDataUrl(await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' }));
   const momento = new Date().toISOString();
+  const id = `c${Date.now().toString(36)}${capturas.length}`;
+  const sha256 = await huella('SHA-256', png);
+  agregar('captura', id, sha256, momento);
   capturas.push({
+    id,
     ...info,
     ...(contenedor ? { contenedor } : {}),
     ...(automatica ? { automatica } : {}),
     hora: momento,
-    sha256: await huella('SHA-256', png),
+    sha256,
     bytes: png.length,
     png,
   });
@@ -203,7 +212,100 @@ async function capturaUna(automatica?: Direccion) {
 }
 
 function bloquear(si: boolean) {
-  for (const id of ['capturar', 'subir', 'bajar', 'sellar']) ($(id) as HTMLButtonElement).disabled = si;
+  for (const id of ['capturar', 'subir', 'bajar', 'sellar', 'copia']) ($(id) as HTMLButtonElement).disabled = si;
+  if (!si) {
+    ($('sellar') as HTMLButtonElement).disabled = Boolean(grabacion);
+    ($('copia') as HTMLButtonElement).disabled = pidiendoCopia;
+  }
+}
+
+/** Verifica que la pestaña sea una página web capturable. */
+async function pestanaCapturable() {
+  const tab = await chrome.tabs.get(tabId);
+  if (!tab.url || !/^https?:/.test(tab.url)) throw new Error('chrome://');
+  if (/^https:\/\/(chromewebstore\.google\.com|chrome\.google\.com\/webstore|microsoftedge\.microsoft\.com\/addons)/.test(tab.url)) {
+    throw new Error('Página protegida');
+  }
+  return tab;
+}
+
+// --- Video -------------------------------------------------------------------------------------
+
+const minutos = (ms: number) => `${Math.floor(ms / 60_000)}:${dos(Math.floor((ms % 60_000) / 1000))}`;
+
+async function alternarVideo() {
+  if (grabacion) {
+    grabacion.detener();
+    ($('grabar') as HTMLButtonElement).disabled = true;
+    $('grabar').textContent = 'Cerrando el video…';
+    return;
+  }
+  if (!Number.isFinite(tabId)) return;
+  mostrarError();
+  try {
+    const tab = await pestanaCapturable();
+    grabacion = await grabar(tabId, { url: tab.url ?? '', titulo: tab.title ?? '' }, {
+      tramo: () => dibujar(),
+      fin: (v) => {
+        videos.push(v);
+        terminarVideo();
+      },
+      error: (e) => {
+        mostrarError(mensajeDe(e));
+        terminarVideo();
+      },
+    });
+    $('grabar').classList.add('grabando');
+    const tic = () => {
+      if (grabacion) $('grabar').textContent = `Detener video · ${minutos(Date.now() - grabacion.inicio)} de ${minutos(MAX_MS)}`;
+    };
+    tic();
+    relojVideo = setInterval(tic, 1000);
+    bloquear(false);
+  } catch (e) {
+    grabacion = null;
+    mostrarError(mensajeDe(e));
+  }
+}
+
+function terminarVideo() {
+  grabacion = null;
+  clearInterval(relojVideo);
+  const b = $('grabar') as HTMLButtonElement;
+  b.classList.remove('grabando');
+  b.disabled = false;
+  b.textContent = 'Grabar video';
+  bloquear(ocupado);
+  void mostrarPestana();
+  dibujar();
+}
+
+// --- Copia del servidor ------------------------------------------------------------------------
+
+async function copiaDelServidor() {
+  if (pidiendoCopia || !Number.isFinite(tabId)) return;
+  mostrarError();
+  let url: string;
+  try {
+    url = (await pestanaCapturable()).url ?? '';
+  } catch (e) {
+    mostrarError(mensajeDe(e));
+    return;
+  }
+  pidiendoCopia = true;
+  const b = $('copia') as HTMLButtonElement;
+  b.disabled = true;
+  b.textContent = 'El servidor está abriendo la página…';
+  try {
+    copias.push(await pedirCopia(url));
+    dibujar();
+  } catch (e) {
+    mostrarError(e instanceof Error ? e.message : 'El servidor no pudo copiar la página.');
+  } finally {
+    pidiendoCopia = false;
+    b.disabled = ocupado;
+    b.textContent = 'Pedir copia al servidor del estudio';
+  }
 }
 
 async function capturar() {
@@ -358,6 +460,7 @@ function dibujar() {
       quitar.title = 'Quitar esta captura';
       quitar.textContent = '×';
       quitar.onclick = () => {
+        quitarDeCadena(c.id);
         capturas.splice(i, 1);
         paginas = paginas.filter((p) => capturas.some((c2) => c2.url === p.url));
         dibujar();
@@ -366,12 +469,64 @@ function dibujar() {
       return li;
     }),
   );
+  const otros = $('otros');
+  otros.replaceChildren(
+    ...videos.map((v, i) => fila(`Video ${i + 1} · ${minutos(v.duracionMs)} · ${tamanoCorto(v.bytes)} · ${hostDe(v.url)}`, () => {
+      for (const t of v.tramos) quitarDeCadena(t.ref);
+      videos.splice(i, 1);
+      dibujar();
+    })),
+    ...copias.map((c, i) => fila(`Copia del servidor ${i + 1}${c.numero ? ` · ${c.numero}` : ''} · ${hostDe(c.url)}`, () => {
+      copias.splice(i, 1);
+      dibujar();
+    })),
+  );
   const n = capturas.length;
-  $('cantidad').textContent = n === 1 ? '1 captura' : `${n} capturas`;
-  $('capturas').hidden = n === 0;
-  $('cierre').hidden = n === 0;
-  ($('sellar') as HTMLButtonElement).textContent = n === 1 ? 'Sellar y descargar (1 captura)' : `Sellar y descargar (${n} capturas)`;
+  const partes = [
+    n ? (n === 1 ? '1 captura' : `${n} capturas`) : '',
+    videos.length ? (videos.length === 1 ? '1 video' : `${videos.length} videos`) : '',
+    copias.length ? (copias.length === 1 ? '1 copia del servidor' : `${copias.length} copias del servidor`) : '',
+  ].filter(Boolean);
+  const hay = partes.length > 0;
+  $('cantidad').textContent = partes.join(' · ');
+  $('capturas').hidden = !hay;
+  $('lista').hidden = n === 0;
+  $('cierre').hidden = !hay;
+  ($('sellar') as HTMLButtonElement).textContent = `Sellar y descargar (${partes.join(', ')})`;
+  const avance = sellosAvance();
+  const ultimoAvance = avance[avance.length - 1];
+  const piezas = cadena().length;
+  $('avance').hidden = !piezas;
+  $('avance').textContent = ultimoAvance
+    ? `Sellado a medida que capturás: ${ultimoAvance.cubre} de ${piezas} ${piezas === 1 ? 'pieza' : 'piezas'} ` +
+      `(último sello ${ultimoAvance.servicio}, ${hora(ultimoAvance.hora)}).`
+    : 'Sellando lo capturado…';
 }
+
+function fila(texto: string, alQuitar: () => void) {
+  const li = document.createElement('li');
+  const span = document.createElement('span');
+  span.textContent = texto;
+  const b = document.createElement('button');
+  b.className = 'quitar';
+  b.type = 'button';
+  b.title = 'Quitar';
+  b.textContent = '×';
+  b.onclick = alQuitar;
+  li.append(span, b);
+  return li;
+}
+
+/** Quitar no borra la huella de la cadena: los sellos de avance anteriores la incluyen. */
+const quitarDeCadena = (ref: string) => quitar(ref);
+const hostDe = (url: string) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
+};
+const tamanoCorto = (bytes: number) => (bytes > 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.ceil(bytes / 1024)} KB`);
 
 // --- Sellar ------------------------------------------------------------------------------------
 
@@ -399,16 +554,33 @@ async function registrar(sha256: string): Promise<Registro | null> {
   }
 }
 
-const LEEME = (urls: string[], desde: string, hasta: string) => `CAPTURA DESDE EL NAVEGADOR — «Sellá tu prueba» · Estudio Marco Rossi (www.marcorossi.com.ar)
+const LEEME = (urls: string[], desde: string, hasta: string, conVideo: boolean, conCopia: boolean, conAvance: boolean) => `CAPTURA DESDE EL NAVEGADOR — «Sellá tu prueba» · Estudio Marco Rossi (www.marcorossi.com.ar)
 
 Hecha con la extensión para el navegador, en la computadora de quien la generó y con su sesión iniciada.
 Páginas: ${urls.join('\n         ')}
-Capturas entre ${desde} y ${hasta} (hora UTC, según el reloj de la computadora).
+Entre ${desde} y ${hasta} (hora UTC, según el reloj de la computadora).
 
 Qué hay en este paquete
   captura-NN.png   Lo que se veía en la pestaña en cada captura, en tamaño completo.
-  pagina-NN.mhtml  Cada página con su código, imágenes y estilos en un solo archivo. Se abre con Chrome o Edge.
-  datos.json       Dirección, título, hora y posición de cada captura, el navegador usado y la huella
+  pagina-NN.mhtml  Cada página con su código, imágenes y estilos en un solo archivo. Se abre con Chrome o Edge.${
+  conVideo
+    ? `
+  video-NN.webm    Video de la pestaña, con su sonido, mientras se navegaba. Se abre con Chrome, Edge o VLC.
+                   Está grabado por tramos de 10 segundos: datos.json dice dónde empieza cada tramo y su huella.`
+    : ''
+}${
+  conCopia
+    ? `
+  copia-servidor-NN.zip  Copia que hizo el servidor del estudio, por su cuenta y sin la sesión de quien capturó,
+                   de una página que se ve sin iniciar sesión. Tiene su propio número de informe, sellado aparte.`
+    : ''
+}${
+  conAvance
+    ? `
+  sellos-avance/   Sellos de tiempo pedidos mientras se capturaba (ver abajo).`
+    : ''
+}
+  datos.json       Dirección, título, hora y posición de cada pieza, el navegador usado y la huella
                    SHA-256 de cada archivo de esta lista.
 
 Cómo verificarlo
@@ -417,22 +589,43 @@ Cómo verificarlo
     Windows:      certutil -hashfile "nombre.zip" SHA256
     Mac o Linux:  shasum -a 256 "nombre.zip"
   O cargándolo en www.marcorossi.com.ar/verificar con el número del informe.
-
+${
+  conAvance
+    ? `
+Sellos de avance (mientras se capturaba)
+  Cada captura y cada tramo de video se sumó a una cadena con su huella SHA-256, y cada pocos segundos se selló
+  la huella de la cadena hasta ese momento. Así cada pieza quedó sellada a los pocos segundos de hacerse, sin
+  depender del reloj de la computadora. La huella de la cadena hasta la pieza N es la SHA-256 del texto formado
+  por las huellas de las piezas 1 a N (en minúsculas, una por línea, cada una con su salto de línea):
+    printf '%s\\n' <huella 1> <huella 2> … <huella N> | shasum -a 256
+  datos.json tiene la lista ordenada («cadena») y qué sello cubre hasta qué pieza. Cada sello se verifica con:
+    openssl ts -verify -in sellos-avance/avance-NN.tsr -digest <huella de la cadena> -CAfile <certificados raíz>
+  Si quien capturó quitó una pieza antes de sellar, su huella sigue en la cadena, marcada como quitada.
+`
+    : ''
+}
 Alcance
-  Las capturas las hizo quien generó el paquete, en su navegador y con su sesión: el estudio no las vio
-  ni las verificó. El sello acredita que el paquete existía a esa hora y que no cambió desde entonces.
-  No acredita quién publicó el contenido ni que sea verdadero. No reemplaza un acta notarial de
+  Las capturas y el video los hizo quien generó el paquete, en su navegador y con su sesión: el estudio no los
+  vio ni los verificó. Los sellos acreditan que cada pieza existía a esa hora y que no cambió desde entonces.
+  No acreditan quién publicó el contenido ni que sea verdadero. No reemplaza un acta notarial de
   constatación ni una pericia informática.
 `;
 
 async function sellar() {
-  if (ocupado || !capturas.length) return;
+  if (ocupado || grabacion || (!capturas.length && !videos.length && !copias.length)) return;
   ocupado = true;
   mostrarError();
   bloquear(true);
   try {
+    estado('Esperando el último sello de avance…');
+    await esperarSellos();
     estado('Armando el paquete…');
     const lista = capturas.map((c, i) => ({ ...c, archivo: `captura-${dos(i + 1)}.png` }));
+    const vids = videos.map((v, i) => ({ ...v, archivo: `video-${dos(i + 1)}.webm` }));
+    const cops = copias.map((c, i) => ({ ...c, archivo: `copia-servidor-${dos(i + 1)}.zip` }));
+    const avance = sellosAvance().map((x, i) => ({ ...x, archivo: `sellos-avance/avance-${dos(i + 1)}-${x.servicio}.tsr` }));
+    const archivoDe = new Map<string, string>(lista.map((c) => [c.id, c.archivo]));
+    vids.forEach((v) => v.tramos.forEach((t, k) => archivoDe.set(t.ref, `${v.archivo} (tramo ${k + 1})`)));
     const pags = paginas.map((p, i) => ({ ...p, archivo: `pagina-${dos(i + 1)}.mhtml` }));
     const entorno = {
       extension: chrome.runtime.getManifest().version,
@@ -443,21 +636,39 @@ async function sellar() {
     const archivos: Zippable = {};
     for (const c of lista) archivos[c.archivo] = [c.png, { level: 0 }];
     for (const p of pags) archivos[p.archivo] = p.contenido;
+    for (const v of vids) archivos[v.archivo] = [v.datos, { level: 0 }];
+    for (const c of cops) archivos[c.archivo] = [c.datos, { level: 0 }];
+    for (const a of avance) archivos[a.archivo] = Uint8Array.from(atob(a.tsr), (ch) => ch.charCodeAt(0));
     const datos = {
       version: 1,
       herramienta: 'Sellá tu prueba · extensión para el navegador · Estudio Marco Rossi (www.marcorossi.com.ar)',
       creado: new Date().toISOString(),
       sesion: 'La de quien hizo las capturas, en su propio navegador.',
       entorno,
-      capturas: lista.map(({ png: _png, ...c }) => c),
+      capturas: lista.map(({ png: _png, id: _id, ...c }) => ({ ...c, selladaHasta: selladaPor(_id)?.hora ?? null })),
       paginas: pags.map(({ contenido: _c, ...p }) => p),
+      videos: vids.map(({ datos: _d, id: _id, ...v }) => v),
+      copiasServidor: cops.map(({ datos: _d, id: _id, sellos, ...c }) => ({
+        ...c,
+        sellos: sellos.map((x) => ({ servicio: x.servicio, hora: x.hora })),
+      })),
+      cadena: cadena().map((e) => ({
+        n: e.n,
+        tipo: e.tipo,
+        archivo: e.quitado ? null : archivoDe.get(e.ref) ?? null,
+        sha256: e.sha256,
+        hora: e.hora,
+        ...(e.quitado ? { quitada: true } : {}),
+      })),
+      sellosAvance: avance.map((x) => ({ cubre: x.cubre, huella: x.huella, servicio: x.servicio, hora: x.hora, archivo: x.archivo })),
     };
-    const urls = [...new Set(lista.map((c) => c.url))];
+    const urls = [...new Set([...lista.map((c) => c.url), ...vids.map((v) => v.url), ...cops.map((c) => c.url)])];
+    const horas = [...lista.map((c) => c.hora), ...vids.flatMap((v) => [v.inicio, v.fin]), ...cops.map((c) => c.hora)].sort();
     const zip = zipSync(
       {
         ...archivos,
         'datos.json': strToU8(JSON.stringify(datos, null, 2)),
-        'LEEME.txt': strToU8(LEEME(urls, lista[0]!.hora, lista[lista.length - 1]!.hora)),
+        'LEEME.txt': strToU8(LEEME(urls, horas[0]!, horas[horas.length - 1]!, vids.length > 0, cops.length > 0, avance.length > 0)),
       },
       { level: 6, mtime: new Date() },
     );
@@ -489,8 +700,39 @@ async function sellar() {
         huellas,
         bytes: zipBytes.length,
         base,
-        capturas: lista.map(({ png: _png, ...c }, i) => ({ ...c, vista: vistas[i] ?? null })),
+        capturas: lista.map(({ png: _png, id, ...c }, i) => {
+          const sello = selladaPor(id);
+          return { ...c, vista: vistas[i] ?? null, sellada: sello ? { hora: sello.hora, servicio: sello.servicio } : null };
+        }),
         paginas: pags.map(({ contenido: _c, ...p }) => p),
+        videos: vids.map((v) => {
+          const ultimo = v.tramos[v.tramos.length - 1];
+          const cubiertos = v.tramos.filter((t) => selladaPor(t.ref)).length;
+          const sello = ultimo ? selladaPor(ultimo.ref) : null;
+          return {
+            archivo: v.archivo,
+            url: v.url,
+            titulo: v.titulo,
+            inicio: v.inicio,
+            fin: v.fin,
+            duracionMs: v.duracionMs,
+            bytes: v.bytes,
+            sha256: v.sha256,
+            audio: v.audio,
+            tramos: v.tramos.length,
+            tramosSellados: cubiertos,
+            selladoFin: sello ? { hora: sello.hora, servicio: sello.servicio } : null,
+          };
+        }),
+        copias: cops.map((c) => ({
+          archivo: c.archivo,
+          url: c.url,
+          numero: c.numero,
+          sha256: c.sha256,
+          bytes: c.bytes,
+          sellos: c.sellos.map((x) => ({ servicio: x.servicio, hora: x.hora })),
+        })),
+        avance: avance.length ? { piezas: cadena().length, sellos: avance.map((x) => ({ cubre: x.cubre, hora: x.hora, servicio: x.servicio, huella: x.huella, archivo: x.archivo })) } : undefined,
         entorno,
       },
       fecha: new Date(),
@@ -549,6 +791,9 @@ function mostrarResultado(registro: Registro | null, base: string) {
 function reiniciar() {
   capturas = [];
   paginas = [];
+  videos = [];
+  copias = [];
+  reiniciarCadena();
   ultimo = null;
   $('resultado').hidden = true;
   $('consulta').hidden = true;
@@ -561,6 +806,9 @@ function reiniciar() {
 // --- Arranque ----------------------------------------------------------------------------------
 
 $('capturar').addEventListener('click', () => void capturar());
+$('grabar').addEventListener('click', () => void alternarVideo());
+$('copia').addEventListener('click', () => void copiaDelServidor());
+alCambiar(dibujar);
 $('subir').addEventListener('click', () => void automatica('arriba'));
 $('bajar').addEventListener('click', () => void automatica('abajo'));
 $('detener').addEventListener('click', () => {
@@ -581,7 +829,7 @@ chrome.runtime.onMessage.addListener((m: { tipo?: string; tabId?: number }) => {
 });
 // Que no se cierre sin querer con capturas sin sellar.
 window.addEventListener('beforeunload', (e) => {
-  if (capturas.length && !ultimo) e.preventDefault();
+  if ((capturas.length || videos.length || copias.length || grabacion) && !ultimo) e.preventDefault();
 });
 for (const k of document.querySelectorAll('.tecla-alt')) k.textContent = MAC ? 'Option' : 'Alt';
 void mostrarPestana();

@@ -45,11 +45,31 @@
       </p>
     </section>
 
+    <section class="tarjeta">
+      <p class="rotulo">Video de la navegación</p>
+      <button id="grabar" class="boton chico-boton ancho" type="button">Grabar video</button>
+      <p class="ayuda">
+        Graba la pestaña con su sonido mientras navegás, te desplazás o reproducís un audio. Mientras graba podés
+        seguir capturando. Hasta 15 minutos.
+      </p>
+    </section>
+
+    <section class="tarjeta">
+      <p class="rotulo">Copia independiente</p>
+      <button id="copia" class="boton chico-boton ancho" type="button">Pedir copia al servidor del estudio</button>
+      <p class="ayuda">
+        Para lo que se ve sin iniciar sesión (una publicación o un perfil público): el servidor del estudio abre la
+        misma dirección por su cuenta, sin tu sesión, y la sella. No depende de tu computadora. Hasta 6 por hora.
+      </p>
+    </section>
+
     <p id="error" class="error" hidden></p>
 
     <section id="capturas" hidden>
       <p class="rotulo"><span id="cantidad"></span></p>
       <ol id="lista"></ol>
+      <ul id="otros"></ul>
+      <p id="avance" class="chico" hidden></p>
     </section>
 
     <section id="cierre" hidden>
@@ -88,8 +108,8 @@
     </section>
 
     <p class="privacidad">
-      Las capturas quedan en tu computadora. Al estudio solo llega la huella del paquete, para sellarlo. Si cerrás este
-      panel antes de sellar, se pierden.
+      Las capturas y el video quedan en tu computadora. Al estudio solo llegan sus huellas, para sellarlas a medida que
+      capturás. Si cerrás este panel antes de sellar, se pierden.
     </p>
   </main>
   <script type="module" src="panel.js"></script>
