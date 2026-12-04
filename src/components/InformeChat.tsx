@@ -8,6 +8,7 @@ import { BotonesTsr, SelloOpcion, mensajeDeResultado } from './SelloOpcion';
 import ConsultaPrueba from './ConsultaPrueba';
 import CompartirInforme from './CompartirInforme';
 import DeclaracionCampos from './DeclaracionCampos';
+import AvisoExtension from './ExtensionChrome';
 
 // Informe de integridad de un chat de WhatsApp exportado: la persona carga el
 // .zip (o los archivos sueltos) y sale un PDF con la huella de todo, la de cada
@@ -162,6 +163,8 @@ export default function InformeChat() {
           )}
         </div>
       </div>
+
+      {!chat && !leyendo && <AvisoExtension contexto="chat" />}
 
       {chat && (
         <div className="space-y-5 animate-in fade-in slide-in-from-top-2 duration-300">

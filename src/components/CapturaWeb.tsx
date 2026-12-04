@@ -19,6 +19,7 @@ import { BotonesTsr, mensajeDeResultado } from './SelloOpcion';
 import ConsultaPrueba from './ConsultaPrueba';
 import CompartirInforme from './CompartirInforme';
 import DeclaracionCampos from './DeclaracionCampos';
+import AvisoExtension from './ExtensionChrome';
 
 // «Sellá tu prueba», modo «Página web»: la persona pega un link, el servidor del
 // estudio abre la página (api/captura.ts → captura/index.ts), arma un paquete
@@ -206,6 +207,8 @@ export default function CapturaWeb() {
           </ol>
         </div>
       </div>
+
+      {!captura && !capturando && <AvisoExtension contexto="web" />}
 
       {capturando && (
         <div className="p-6 rounded-[1.5rem] bg-foreground/5 border border-foreground/10 flex items-center gap-4 animate-in fade-in duration-300">

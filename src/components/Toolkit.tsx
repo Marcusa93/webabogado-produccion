@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpen, QrCode, Stamp } from 'lucide-react';
+import { ArrowRight, BookOpen, Puzzle, QrCode, Stamp } from 'lucide-react';
 import Hasher from './Hasher';
 import { MODOS, type Modo } from '@/lib/modosSellar';
+import { clicExtension, EXTENSION_PUBLICADA, EXTENSION_URL } from '@/lib/extension';
 import {
     Dialog,
     DialogContent,
@@ -96,6 +97,18 @@ const SellarCard = ({ onAbrir }: { onAbrir: (modo: Modo) => void }) => (
                     >
                         <BookOpen size={16} /> Guía paso a paso (PDF)
                     </a>
+                    {/* Las extensiones no corren en el celular: el link solo se ve en pantallas grandes. */}
+                    {EXTENSION_PUBLICADA && (
+                        <a
+                            href={EXTENSION_URL}
+                            target="_blank"
+                            rel="noopener"
+                            onClick={() => clicExtension('tarjeta')}
+                            className="hidden md:inline-flex items-center gap-2 text-white/75 hover:text-white text-xs font-bold uppercase tracking-widest transition-colors"
+                        >
+                            <Puzzle size={16} /> Extensión para Chrome
+                        </a>
+                    )}
                 </div>
             </div>
         </div>
