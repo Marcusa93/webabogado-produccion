@@ -360,7 +360,7 @@ export default function Verificar() {
             </p>
             <BookingButton
               source="verificar"
-              label="Consulta gratis · 20 min"
+              label="Diagnóstico inicial sin cargo"
               className="inline-flex items-center gap-2 px-5 py-3 bg-accent text-white font-black rounded-xl text-xs uppercase tracking-widest hover:opacity-90 transition-opacity"
             />
           </div>

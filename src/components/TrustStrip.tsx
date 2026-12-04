@@ -129,7 +129,7 @@ export default function TrustStrip() {
   return (
     <section
       ref={ref}
-      aria-label="Empresas que confían en el estudio"
+      aria-label="Empresas que asesoramos"
       className="relative py-10 md:py-14 bg-foreground/[0.04] dark:bg-foreground/[0.02] border-y border-foreground/10"
     >
       <div className="section-container">
@@ -139,7 +139,7 @@ export default function TrustStrip() {
           }`}
         >
           <p className="text-[10px] md:text-[11px] font-bold tracking-[0.25em] text-foreground/55 uppercase">
-            Algunas de las empresas que confían su cuidado integral en nosotros
+            Empresas que asesoramos
           </p>
         </div>
 

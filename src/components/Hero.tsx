@@ -54,10 +54,10 @@ export default function Hero() {
       >
         <BookingButton
           source="sticky"
-          label="Reservar 20 min sin cargo"
+          label="Diagnóstico inicial sin cargo"
           variant="primary"
           icon={true}
-          className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-3 sm:px-6 sm:py-3.5 bg-foreground text-background font-black rounded-2xl text-sm sm:text-base shadow-2xl hover:bg-accent hover:text-white transition-all duration-300 ring-1 ring-black/5 dark:ring-white/10"
+          className="flex-1 sm:flex-initial inline-flex items-center justify-center text-center leading-tight gap-2 px-4 py-3 sm:px-6 sm:py-3.5 bg-foreground text-background font-black rounded-2xl text-[13px] sm:text-base shadow-2xl hover:bg-accent hover:text-white transition-all duration-300 ring-1 ring-black/5 dark:ring-white/10"
         />
         <a
           href={whatsappHref}
@@ -105,11 +105,11 @@ export default function Hero() {
             </p>
 
             {/* CTA Buttons */}
-            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-center lg:justify-start gap-3 sm:gap-4 w-full sm:w-auto [&>*]:shrink-0 [&>*]:whitespace-nowrap">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-center lg:justify-start gap-3 sm:gap-4 w-full sm:w-auto [&>*]:shrink-0 sm:[&>*]:whitespace-nowrap">
               {/* Primary Button — opens Cal.com booking modal */}
               <BookingButton
                 source="hero"
-                label="Consulta gratis · 20 min"
+                label="Diagnóstico inicial sin cargo"
                 variant="primary"
               />
 

@@ -161,14 +161,14 @@ export default function GuiaDinamica({ slug }: { slug: string }) {
                 <section className="p-6 md:p-8 rounded-[2rem] bg-card border-2 border-accent/30 flex flex-col gap-4">
                   <h2 className="text-xl md:text-2xl font-black text-foreground font-montserrat">¿Te pasó algo parecido?</h2>
                   <p className="text-foreground/70 leading-relaxed">
-                    Cada caso es distinto: esta guía es información general y no reemplaza una consulta. En la primera
-                    consulta, gratis y de 20 minutos, vemos tu situación y te decimos cómo seguir.
+                    Cada caso es distinto: esta guía es información general y no reemplaza una consulta. En el diagnóstico
+                    inicial, sin cargo y de 20 minutos, vemos tu situación y te decimos cómo seguir.
                   </p>
                   <div className="flex flex-col sm:flex-row gap-3">
                     <BookingButton
                       source={`guia-${guia.slug}`}
                       area={guia.area ?? undefined}
-                      label="Consulta gratis · 20 min"
+                      label="Diagnóstico inicial sin cargo"
                       variant="primary"
                     />
                     <a

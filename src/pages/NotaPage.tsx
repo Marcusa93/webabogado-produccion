@@ -125,11 +125,11 @@ export default function NotaPage() {
                 <section className="mt-8 p-6 md:p-8 rounded-[2rem] bg-card border-2 border-accent/30 flex flex-col gap-4">
                   <h2 className="text-xl md:text-2xl font-black text-foreground font-montserrat">¿Tenés un caso así?</h2>
                   <p className="text-foreground/70 leading-relaxed">
-                    Esta nota es información general y no reemplaza una consulta. En la primera consulta, gratis y de 20
+                    Esta nota es información general y no reemplaza una consulta. En el diagnóstico inicial, sin cargo y de 20
                     minutos, vemos tu situación y te decimos cómo seguir.
                   </p>
                   <div className="flex flex-col sm:flex-row gap-3">
-                    <BookingButton source={`nota-${nota.slug}`} area={nota.area ?? undefined} label="Consulta gratis · 20 min" variant="primary" />
+                    <BookingButton source={`nota-${nota.slug}`} area={nota.area ?? undefined} label="Diagnóstico inicial sin cargo" variant="primary" />
                     <a
                       href={whatsappHref}
                       target="_blank"

@@ -37,8 +37,8 @@ export const guias: Guia[] = [
     area: 'laboral-y-art',
     resumen:
       'Los primeros días después de un despido son los que más pesan en el resultado. Qué firmar, qué guardar, cómo responder y qué te corresponde cobrar.',
-    actualizada: '2026-11-30',
-    publicada: false,
+    actualizada: '2026-12-04',
+    publicada: true,
     secciones: [
       {
         titulo: 'No firmes nada en el momento',
@@ -78,7 +78,7 @@ export const guias: Guia[] = [
         parrafos: [
           'Siempre, te hayan despedido o no, te corresponde la liquidación final: los días trabajados del mes, las vacaciones no gozadas y el aguinaldo proporcional.',
           'Si el despido es sin causa, además corresponde la indemnización por antigüedad, el preaviso si no te avisaron con anticipación y la integración del mes de despido. También te tienen que entregar el certificado de trabajo.',
-          'El monto depende de tu antigüedad, tu sueldo, cómo estabas registrado y los cambios recientes en la ley laboral. En la consulta lo calculamos con tus recibos.',
+          'El monto depende de tu antigüedad, tu sueldo, cómo estabas registrado y los cambios recientes en la ley laboral. En el diagnóstico inicial lo calculamos con tus recibos.',
         ],
       },
       {
@@ -104,8 +104,8 @@ export const guias: Guia[] = [
         a: 'Depende de cómo y por qué la firmaste. Una renuncia firmada bajo presión o que en realidad encubre un despido puede discutirse. Traé una copia a la consulta.',
       },
       {
-        q: '¿Cuánto cuesta la primera consulta?',
-        a: 'La primera consulta es gratis y dura 20 minutos, por videollamada o en la oficina. Ahí vemos tu caso y te decimos cómo seguir y cuánto costaría.',
+        q: '¿Cuánto cuesta el diagnóstico inicial?',
+        a: 'Es sin cargo y dura 20 minutos, por videollamada o en la oficina. Ahí vemos tu caso y te decimos cómo seguir y cuánto costaría.',
       },
     ],
   },
@@ -118,8 +118,8 @@ export const guias: Guia[] = [
     area: 'laboral-y-art',
     resumen:
       'Si te accidentaste trabajando o en el camino al trabajo, la ART te tiene que cubrir. Cómo hacer la denuncia, qué te corresponde y qué hacer si te rechazan o te dan el alta con secuelas.',
-    actualizada: '2026-11-30',
-    publicada: false,
+    actualizada: '2026-12-04',
+    publicada: true,
     secciones: [
       {
         titulo: 'Avisá enseguida y pedí que te atienda la ART',
@@ -134,7 +134,7 @@ export const guias: Guia[] = [
         lista: [
           'Atención médica, estudios, medicamentos, prótesis y rehabilitación.',
           'Traslados para atenderte.',
-          'Tu sueldo mientras no puedas trabajar (incapacidad temporaria).',
+          'Tu sueldo mientras no puedas trabajar (incapacidad temporaria): los primeros 10 días los paga tu empleador y desde el día 11, la ART.',
           'Una indemnización si quedan secuelas (incapacidad permanente).',
         ],
       },
@@ -177,8 +177,8 @@ export const guias: Guia[] = [
         a: 'Mientras dura la incapacidad temporaria, el empleador tiene que pagarte (a través de la ART) y no puede despedirte por ese motivo. Si pasa, consultá enseguida.',
       },
       {
-        q: '¿Cuánto cuesta la primera consulta?',
-        a: 'La primera consulta es gratis y dura 20 minutos, por videollamada o en la oficina. En muchos reclamos contra la ART los honorarios se acuerdan sobre el resultado; lo vemos en la consulta.',
+        q: '¿Cuánto cuesta el diagnóstico inicial?',
+        a: 'Es sin cargo y dura 20 minutos, por videollamada o en la oficina. En muchos reclamos contra la ART los honorarios se acuerdan sobre el resultado; lo vemos en la consulta.',
       },
     ],
   },

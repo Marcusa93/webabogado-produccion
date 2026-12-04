@@ -46,7 +46,7 @@ export default function Notas() {
             <p className="max-w-3xl text-foreground/70 text-lg">
               Muy pronto vas a encontrar acá las primeras notas. Mientras tanto, podés{' '}
               <Link to="/agendar" className="font-bold text-foreground underline underline-offset-4 hover:text-accent">
-                reservar una consulta gratis
+                reservar el diagnóstico inicial sin cargo
               </Link>
               .
             </p>

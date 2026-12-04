@@ -20,7 +20,7 @@ export const inicioMeta: PageMeta = {
   path: '/',
   title: 'Estudio Jurídico Marco Rossi · Abogados en Tucumán',
   description:
-    'Abogados en Tucumán: laboral y ART, civil y daños, penal, previsional, salud, empresas y derecho digital. Primera consulta de 20 minutos sin cargo.',
+    'Abogados en Tucumán: laboral y ART, civil y daños, penal, previsional, salud, empresas y derecho digital. Diagnóstico inicial sin cargo, de 20 minutos.',
 };
 
 export const pagesMeta = {
@@ -35,7 +35,7 @@ export const pagesMeta = {
     path: '/agendar',
     title: 'Agendar consulta — Estudio Dr. Marco Rossi',
     description:
-      'Elegí día y horario para tu consulta inicial. Recibís confirmación por mail con el link de la videollamada.',
+      'Elegí día y horario para el diagnóstico inicial. Recibís confirmación por mail con el link de la videollamada.',
   },
   herramientas: {
     path: '/herramientas',

@@ -28,7 +28,7 @@ export const areas: Area[] = [
     h1: 'Abogados laborales y de ART en Tucumán',
     metaTitle: 'Abogado laboral y ART en Tucumán | Estudio Marco Rossi',
     metaDescription:
-      'Despidos, trabajo no registrado, acoso laboral y accidentes de trabajo. Reclamos contra ART y defensa de empresas en Tucumán. Primera consulta sin cargo.',
+      'Despidos, trabajo no registrado, acoso laboral y accidentes de trabajo. Reclamos contra ART y defensa de empresas en Tucumán. Diagnóstico inicial sin cargo.',
     intro: [
       'Asesoramos y litigamos conflictos laborales tanto del lado del trabajador como de la empresa. Analizamos tu situación para definir la mejor vía: negociación, reclamo administrativo o demanda judicial.',
       'En accidentes y enfermedades laborales te acompañamos en el trámite ante la ART y las comisiones médicas, y en el reclamo judicial cuando corresponde.',
@@ -71,7 +71,7 @@ export const areas: Area[] = [
     h1: 'Abogados civiles y de daños en Tucumán',
     metaTitle: 'Abogado de daños y civil en Tucumán | Estudio Marco Rossi',
     metaDescription:
-      'Accidentes de tránsito, daños y perjuicios, contratos y defensa del consumidor. Litigio civil y comercial en Tucumán. Primera consulta sin cargo.',
+      'Accidentes de tránsito, daños y perjuicios, contratos y defensa del consumidor. Litigio civil y comercial en Tucumán. Diagnóstico inicial sin cargo.',
     intro: [
       'Llevamos reclamos por daños y conflictos civiles y comerciales, desde la negociación hasta el juicio. Trabajamos con prueba documental clásica y con evidencia digital cuando ayuda a acreditar los hechos.',
       'También defendemos a consumidores frente a bancos, empresas de servicios, aerolíneas y comercios electrónicos.',
@@ -112,7 +112,7 @@ export const areas: Area[] = [
     h1: 'Abogados penalistas en Tucumán',
     metaTitle: 'Abogado penalista en Tucumán | Estudio Marco Rossi',
     metaDescription:
-      'Defensa penal, denuncias y querellas, estafas y ciberdelitos. Asistencia en todas las etapas del proceso en Tucumán. Primera consulta sin cargo.',
+      'Defensa penal, denuncias y querellas, estafas y ciberdelitos. Asistencia en todas las etapas del proceso en Tucumán. Diagnóstico inicial sin cargo.',
     intro: [
       'Asistimos tanto a personas imputadas como a víctimas que quieren intervenir como querellantes. Actuamos desde la denuncia o la primera citación hasta el juicio oral.',
       'Tenemos especial experiencia en delitos informáticos y en el manejo de evidencia digital: cómo obtenerla, preservarla y cuestionarla.',
@@ -203,7 +203,7 @@ export const areas: Area[] = [
       },
       {
         q: '¿Qué necesito para iniciar el reclamo?',
-        a: 'La prescripción o el pedido médico, la constancia de la negativa o de la falta de respuesta, tu credencial y, si corresponde, el certificado de discapacidad. Con eso evaluamos el caso en la primera consulta.',
+        a: 'La prescripción o el pedido médico, la constancia de la negativa o de la falta de respuesta, tu credencial y, si corresponde, el certificado de discapacidad. Con eso evaluamos el caso en el diagnóstico inicial.',
       },
       {
         q: '¿Qué cobertura tienen las personas con discapacidad?',

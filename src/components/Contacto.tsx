@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link } from 'react-router-dom';
-import { MessageCircle, Send, Mail, Clock, CheckCircle, Shield, Zap, AlertCircle, MapPin } from 'lucide-react';
+import { MessageCircle, Send, Mail, Clock, CheckCircle, Shield, Smartphone, AlertCircle, MapPin } from 'lucide-react';
 import { OFICINA } from '@/data/estudio';
 import { obtenerAtribucion } from '@/lib/atribucion';
 import { useInView } from '@/hooks/useInView';
@@ -84,7 +84,7 @@ export default function Contacto() {
         reset();
         toast({
           title: 'Mensaje enviado',
-          description: 'Te respondo en menos de 24hs hábiles.',
+          description: 'Te respondemos en menos de 24 horas hábiles.',
         });
 
         window.setTimeout(() => {
@@ -123,7 +123,7 @@ export default function Contacto() {
   const handleWhatsApp = () => {
     trackWhatsAppClick('contact_section');
     trackConsultationRequest();
-    window.open(whatsappUrl(conCanal('Hola, vengo de la web del estudio y me gustaría agendar una consulta inicial.')), '_blank');
+    window.open(whatsappUrl(conCanal('Hola, vengo de la web del estudio y me gustaría agendar el diagnóstico inicial.')), '_blank');
   };
 
   const isSubmitting = submitState === 'submitting';
@@ -142,25 +142,25 @@ export default function Contacto() {
           {/* Left Column: Intake Paragraph & Benefits */}
           <div className={`transition-all duration-1000 ${isInView ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-12'}`}>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/5 border border-accent/10 mb-8">
-              <span className="text-[10px] font-bold tracking-[0.2em] text-accent uppercase">Canales Directos</span>
+              <span className="text-[10px] font-bold tracking-[0.2em] text-accent uppercase">Contacto</span>
             </div>
 
             <StaggeredTitle
-              text="Iniciemos una estrategia ganadora."
-              highlightWords={['estrategia', 'ganadora.']}
+              text="Contanos tu caso."
+              highlightWords={['caso.']}
               className="text-[clamp(2rem,5vw,3.75rem)] md:text-5xl lg:text-6xl font-black text-foreground mb-8 leading-[1.1] justify-start text-left"
             />
 
             <p className="text-lg md:text-xl text-foreground/80 font-medium leading-relaxed mb-12 max-w-xl">
-              La consulta inicial estratégica es la base de todo éxito legal. Analizamos el plano fáctico, técnico y jurídico para darte una ruta clara.
+              En el diagnóstico inicial sin cargo escuchamos qué pasó, miramos tus papeles y te decimos cómo seguir y cuánto costaría. Son 20 minutos, por videollamada o en la oficina.
             </p>
 
             {/* Benefits Cards - Visual Separation */}
             <div className="grid sm:grid-cols-3 gap-4 mb-12">
               {[
-                { icon: Shield, title: "Confidencialidad Total", desc: "Protocolo de seguridad en comunicaciones." },
-                { icon: Clock, title: "Respuesta Ejecutiva", desc: "Feedback en menos de 24 horas hábiles." },
-                { icon: Zap, title: "Visión Técnica", desc: "No solo abogados, entendemos tu tecnología." }
+                { icon: Shield, title: "Secreto profesional", desc: "Lo que nos contás queda entre vos y el estudio." },
+                { icon: Clock, title: "Respuesta rápida", desc: "Te respondemos en menos de 24 horas hábiles." },
+                { icon: Smartphone, title: "Prueba digital", desc: "Sabemos preservar chats, mails y archivos para que sirvan como prueba." }
               ].map((benefit, i) => (
                 <div key={i} className="bg-card p-6 rounded-2xl border-2 border-foreground/10 shadow-md hover:shadow-lg transition-all duration-500 hover:-translate-y-1 group">
                   <div className="w-12 h-12 rounded-xl bg-foreground/5 border border-foreground/10 flex items-center justify-center text-accent mb-4 group-hover:bg-accent group-hover:text-white transition-all duration-500 icon-hover">
@@ -244,8 +244,8 @@ export default function Contacto() {
                     <Mail size={24} />
                   </div>
                   <div>
-                    <h3 className="text-2xl font-black text-foreground">Envío Seguro</h3>
-                    <p className="text-sm text-foreground/40 font-bold uppercase tracking-tighter">Confidencial · Respuesta directa</p>
+                    <h3 className="text-2xl font-black text-foreground">Escribinos</h3>
+                    <p className="text-sm text-foreground/40 font-bold uppercase tracking-tighter">Confidencial · Sin compromiso</p>
                   </div>
                 </div>
 
@@ -274,7 +274,7 @@ export default function Contacto() {
                 <div className="space-y-6">
                   {/* Nombre */}
                   <div className="space-y-2 group">
-                    <label htmlFor="contact-name" className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground/70 ml-1">Tu Identidad</label>
+                    <label htmlFor="contact-name" className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground/70 ml-1">Tu nombre</label>
                     <div className="relative">
                       <input
                         id="contact-name"
@@ -358,7 +358,7 @@ export default function Contacto() {
                     <textarea
                       id="contact-message"
                       rows={4}
-                      placeholder="Describe tu conflicto en 2-3 líneas..."
+                      placeholder="Contanos qué pasó en 2 o 3 líneas…"
                       aria-invalid={!!errors.mensaje}
                       aria-describedby={errors.mensaje ? 'contact-message-error' : undefined}
                       disabled={isSubmitting || isSuccess}
@@ -398,7 +398,7 @@ export default function Contacto() {
                       )}
                       {!isSubmitting && !isSuccess && (
                         <>
-                          <span className="uppercase tracking-[0.2em] text-sm">Ejecutar Envío</span>
+                          <span className="uppercase tracking-[0.2em] text-sm">Enviar consulta</span>
                           <Send size={18} className="group-hover/btn:translate-x-1 group-hover/btn:-translate-y-1 transition-transform" />
                         </>
                       )}
@@ -406,7 +406,7 @@ export default function Contacto() {
 
                     {/* Microcopy */}
                     <p className="text-center text-[10px] md:text-xs text-foreground/60 font-medium">
-                      ⚡ Respuesta en menos de 24hs. <span className="mx-1">·</span> 🔒 Confidencialidad garantizada.
+                      Te respondemos en menos de 24 horas hábiles <span className="mx-1">·</span> Confidencial
                     </p>
                     <p className="text-center text-[10px] text-foreground/40 font-medium mt-2">
                       Al enviar aceptás nuestra{' '}
@@ -432,8 +432,8 @@ export default function Contacto() {
                         Recibimos tu consulta{enviado.nombre ? `, ${enviado.nombre}` : ''}.
                       </p>
                       <p className="text-foreground/70 font-medium leading-relaxed">
-                        Te respondemos en menos de 24 h hábiles. Si querés avanzar ya, reservá tu primera
-                        consulta: 20 minutos, sin cargo, por videollamada.
+                        Te respondemos en menos de 24 horas hábiles. Si querés avanzar ya, reservá el diagnóstico
+                        inicial sin cargo: 20 minutos, por videollamada.
                       </p>
                     </div>
                   </div>

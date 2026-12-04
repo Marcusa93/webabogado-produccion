@@ -113,7 +113,7 @@ export default function Agendar() {
               {
                 icon: Clock,
                 title: 'Sin cargo',
-                desc: 'La consulta inicial es gratuita y sin compromiso.',
+                desc: 'El diagnóstico inicial no tiene cargo ni compromiso.',
               },
               {
                 icon: MessageCircle,

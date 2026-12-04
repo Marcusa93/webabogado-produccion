@@ -57,9 +57,9 @@ type BookingButtonProps = {
 
 const variantClasses: Record<Variant, string> = {
   primary:
-    'btn-interactive w-full sm:w-auto min-h-[52px] inline-flex items-center justify-center gap-2 px-8 py-4 bg-foreground text-background font-bold rounded-xl hover:bg-accent hover:text-white transition-all duration-300 shadow-lg group text-base',
+    'btn-interactive w-full sm:w-auto min-h-[52px] inline-flex items-center justify-center text-center gap-2 px-5 sm:px-8 py-4 bg-foreground text-background font-bold rounded-xl hover:bg-accent hover:text-white transition-all duration-300 shadow-lg group text-[15px] sm:text-base',
   secondary:
-    'btn-interactive w-full sm:w-auto min-h-[52px] inline-flex items-center justify-center gap-2 px-8 py-4 bg-transparent text-foreground font-bold rounded-xl border-2 border-accent hover:bg-accent hover:text-white transition-all duration-300 shadow-lg group text-base',
+    'btn-interactive w-full sm:w-auto min-h-[52px] inline-flex items-center justify-center text-center gap-2 px-5 sm:px-8 py-4 bg-transparent text-foreground font-bold rounded-xl border-2 border-accent hover:bg-accent hover:text-white transition-all duration-300 shadow-lg group text-[15px] sm:text-base',
   navCompact:
     'btn-interactive inline-flex items-center rounded-xl text-xs font-black transition-all duration-500 px-5 py-2.5 bg-accent text-white hover:bg-accent-light',
   navHero:
@@ -155,7 +155,7 @@ export default function BookingButton({
       >
         {children ?? (
           <>
-            {icon && <Calendar size={18} className="group-hover:rotate-6 transition-transform" />}
+            {icon && <Calendar size={18} className="shrink-0 group-hover:rotate-6 transition-transform" />}
             {label}
           </>
         )}
@@ -173,7 +173,7 @@ export default function BookingButton({
       >
         {children ?? (
           <>
-            {icon && <Calendar size={18} className="group-hover:rotate-6 transition-transform" />}
+            {icon && <Calendar size={18} className="shrink-0 group-hover:rotate-6 transition-transform" />}
             {label}
           </>
         )}

@@ -200,7 +200,7 @@ export default function Navigation() {
 
               <BookingButton
                 source="nav"
-                label="Reservar 20 min gratis"
+                label="Diagnóstico inicial sin cargo"
                 variant={isScrolled ? 'navCompact' : 'navHero'}
                 icon={false}
               />
@@ -279,7 +279,7 @@ export default function Navigation() {
 
               <BookingButton
                 source="nav_mobile"
-                label="Reservar diagnóstico gratuito"
+                label="Diagnóstico inicial sin cargo"
                 variant="mobile"
                 icon={false}
               />

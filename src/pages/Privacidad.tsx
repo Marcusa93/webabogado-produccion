@@ -139,8 +139,8 @@ export default function Privacidad() {
               <p className="text-sm text-foreground/60 italic">
                 No solicitamos datos sensibles (salud, religión, ideología política, vida
                 sexual, antecedentes penales). Si por la naturaleza de tu consulta necesitás
-                compartir información de ese tipo, te recomendamos hacerlo recién en la
-                consulta inicial bajo secreto profesional.
+                compartir información de ese tipo, te recomendamos hacerlo recién en el
+                diagnóstico inicial, bajo secreto profesional.
               </p>
             </Section>
 

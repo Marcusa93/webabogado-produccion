@@ -547,7 +547,7 @@ class Hoja {
     doc.text('¿Necesitás que esta prueba sirva en un juicio?', MARGEN + 6, y + 9);
     doc.setFont('helvetica', 'normal').setFontSize(9.5).setTextColor(214, 226, 240);
     const texto: string[] = doc.splitTextToSize(
-      'Te ayudamos a preservarla con acta notarial o pericia informática. La primera consulta es gratis y dura 20 minutos.',
+      'Te ayudamos a preservarla con acta notarial o pericia informática. El diagnóstico inicial es sin cargo y dura 20 minutos.',
       UTIL - 12,
     );
     texto.forEach((l, i) => doc.text(l, MARGEN + 6, y + 15.5 + i * interlinea(9.5)));

@@ -53,7 +53,6 @@ const advisor: TeamMember = {
   role: 'Asesor auxiliar y perito de parte',
   image: '/team/vancis.webp',
   bio: 'Experto en análisis de evidencia informática y peritajes técnicos. Brinda el soporte científico necesario para la validación de pruebas en entornos digitales complejos.',
-  link: 'https://twitter.com/vancishacks',
 };
 
 const initials = (name: string) =>

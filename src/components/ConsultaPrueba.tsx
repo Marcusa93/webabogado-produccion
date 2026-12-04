@@ -36,7 +36,7 @@ export default function ConsultaPrueba({
       <div className="flex flex-wrap gap-3">
         <BookingButton
           source={origen}
-          label="Consulta gratis · 20 min"
+          label="Diagnóstico inicial sin cargo"
           className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0a1929] font-black text-xs uppercase tracking-widest"
         />
         <a
