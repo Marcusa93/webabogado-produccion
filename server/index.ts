@@ -18,6 +18,8 @@ import contact from '../api/contact';
 import cronTelegramReminders from '../api/cron-telegram-reminders';
 import cspReport from '../api/csp-report';
 import informes from '../api/informes';
+import estudio from '../api/estudio';
+import { iniciarConservacion } from './conservacion';
 import { readFileSync } from 'node:fs';
 import { apiNotas, paginaNotas, sitemapNotas } from './notas';
 import { apiGuias, paginaGuias, sitemapGuias } from './guias';
@@ -33,6 +35,7 @@ const RUTAS: Record<string, Ruta> = {
   '/api/cron-telegram-reminders': { handler: cronTelegramReminders },
   '/api/csp-report': { handler: cspReport },
   '/api/informes': { handler: informes },
+  '/api/estudio': { handler: estudio },
 };
 
 // El vigía (vigia/) escribe acá la hora de su última revisión. /api/health la
@@ -153,6 +156,7 @@ const servidor = createServer(async (req, res) => {
 });
 
 servidor.listen(PUERTO, HOST, () => console.log(`[server] api del sitio en http://${HOST}:${PUERTO}`));
+iniciarConservacion();
 
 for (const senal of ['SIGTERM', 'SIGINT'] as const) {
   process.on(senal, () => servidor.close(() => process.exit(0)));

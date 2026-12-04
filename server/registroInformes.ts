@@ -75,10 +75,19 @@ export async function registrarInforme(
   sha256: string,
   tipo: TipoInforme,
   sellos: Sello[],
+  extra: { ots?: string | null; proximo_resello?: string | null } = {},
 ): Promise<{ numero: string | null; registrado: boolean }> {
   for (let intento = 0; intento < 3; intento++) {
     const numero = nuevoNumero();
-    const r = await registro({ tipo: 'informe_registrar', numero, sha256, tipo_informe: tipo, sellos });
+    const r = await registro({
+      tipo: 'informe_registrar',
+      numero,
+      sha256,
+      tipo_informe: tipo,
+      sellos,
+      ...(extra.ots ? { ots: extra.ots } : {}),
+      ...(extra.proximo_resello ? { proximo_resello: extra.proximo_resello } : {}),
+    });
     if (r.status === 409) continue; // número repetido: se arma otro
     const registrado = r.status === 200 && r.datos?.ok === true;
     return { numero: registrado ? numero : null, registrado };

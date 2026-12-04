@@ -118,11 +118,27 @@
         <a id="turno" class="boton verde-claro" href="https://www.marcorossi.com.ar/agendar" target="_blank" rel="noopener">Consulta gratis · 20 min</a>
         <a id="whatsapp" class="boton borde-claro" href="https://www.marcorossi.com.ar/herramientas" target="_blank" rel="noopener">WhatsApp</a>
       </div>
+      <div class="acciones">
+        <button id="abrir-estudio" class="boton verde-claro ancho" type="button">Mandar la prueba al estudio</button>
+      </div>
+      <form id="form-estudio" class="formulario" hidden>
+        <p id="form-titulo" class="titulo claro"></p>
+        <p id="form-ayuda" class="chico claro"></p>
+        <label>Tu nombre <input id="e-nombre" autocomplete="name" maxlength="120" required></label>
+        <label>WhatsApp o teléfono <input id="e-telefono" type="tel" autocomplete="tel" maxlength="40"></label>
+        <label>Mail (opcional) <input id="e-email" type="email" autocomplete="email" maxlength="200"></label>
+        <label><span id="e-mensaje-rotulo">Qué pasó</span> <textarea id="e-mensaje" maxlength="4000" rows="4" required></textarea></label>
+        <label class="tilde"><input id="e-adjuntar" type="checkbox" checked> <span id="e-adjuntar-texto"></span></label>
+        <p id="e-sin-adjunto" class="chico claro" hidden></p>
+        <button id="e-enviar" class="boton verde-claro ancho" type="submit">Enviar al estudio</button>
+        <p id="e-estado" class="chico claro" role="status"></p>
+      </form>
     </section>
 
     <p class="privacidad">
       Las capturas y el video quedan en tu computadora. Al estudio solo llegan sus huellas, para sellarlas a medida que
-      capturás. Si cerrás este panel antes de sellar, se pierden.
+      capturás, salvo que elijas mandarle el paquete. Si cerrás el panel antes de sellar, al volver a abrirlo podés
+      retomar.
     </p>
   </main>
   <script type="module" src="panel.js"></script>

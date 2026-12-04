@@ -202,3 +202,47 @@ export async function revisarSello(
     return { verificado: true };
   }
 }
+
+/** Hasta cuándo vale el certificado que firmó el sello (para programar el resellado). null si no se pudo leer. */
+export async function venceFirmante(tsrBase64: string): Promise<string | null> {
+  if (!/^[A-Za-z0-9+/=]+$/.test(tsrBase64)) return null;
+  try {
+    return await conDirectorio(async (dir) => {
+      const archivo = join(dir, 'sello.tsr');
+      const token = join(dir, 'sello.token');
+      await writeFile(archivo, Buffer.from(tsrBase64, 'base64'));
+      await ejecutar(OPENSSL, ['ts', '-reply', '-in', archivo, '-token_out', '-out', token], { timeout: 5_000 });
+      const { stdout } = await ejecutar(OPENSSL, ['pkcs7', '-inform', 'DER', '-in', token, '-print_certs'], { timeout: 5_000 });
+      // Cada certificado viene con su «subject=» y su bloque PEM: el del sellador es el que no es CA ni raíz.
+      const bloques = stdout.split(/(?=^subject=)/m);
+      for (const b of bloques) {
+        const subject = b.match(/^subject=(.*)$/m)?.[1] ?? '';
+        const cn = subject.match(/CN\s*=\s*([^,\n]+)/)?.[1] ?? '';
+        const pem = b.match(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/)?.[0];
+        if (!pem || !/time\s?stamp|tsa/i.test(cn) || /\bCA\b|Root/i.test(cn)) continue;
+        const pemArchivo = join(dir, 'firmante.pem');
+        await writeFile(pemArchivo, pem);
+        const { stdout: fin } = await ejecutar(OPENSSL, ['x509', '-in', pemArchivo, '-noout', '-enddate'], { timeout: 5_000 });
+        const texto = fin.match(/notAfter=(.+)/)?.[1]?.trim();
+        const fecha = texto ? new Date(texto) : null;
+        if (fecha && !Number.isNaN(fecha.getTime())) return fecha.toISOString();
+      }
+      return null;
+    });
+  } catch {
+    return null;
+  }
+}
+
+const DIA_MS = 86_400_000;
+
+/**
+ * Cuándo volver a sellar: seis meses antes de que venza el primer certificado firmante, y como mucho a los dos
+ * años (las recomendaciones de conservación a largo plazo piden renovar antes de que se debiliten los algoritmos).
+ */
+export async function proximoResello(sellos: Sello[], desde = Date.now()): Promise<string> {
+  const vencen = (await Promise.all(sellos.map((s) => venceFirmante(s.tsr)))).filter((v): v is string => Boolean(v)).map(Date.parse);
+  const tope = desde + 730 * DIA_MS;
+  const porCertificado = vencen.length ? Math.min(...vencen) - 180 * DIA_MS : tope;
+  return new Date(Math.max(desde + 30 * DIA_MS, Math.min(tope, porCertificado))).toISOString();
+}

@@ -6,7 +6,8 @@
 //   Pide dos sellos RFC 3161 (Sectigo y DigiCert, server/sellos.ts), arma el
 //   número de informe (MR-AAAAMMDD-XXXXXXXX, al azar) y lo registra en MR
 //   System (ingesta-web, tipo informe_registrar).
-//   → { ok, numero, registrado, sellos: [{ servicio, hora, serie, politica, firmante, tsr }] }
+//   También pide el sello en Bitcoin (OpenTimestamps, server/ots.ts) y programa el resellado (server/conservacion.ts).
+//   → { ok, numero, registrado, sellos: [{ servicio, hora, serie, politica, firmante, tsr }], ots: base64 | null }
 // POST { sha256, tipo: 'avance' }
 //   Sello de avance de la extensión: mientras la persona captura o graba, cada pocos segundos se sella la huella
 //   de la cadena de lo capturado hasta ese momento, para que la hora de cada captura no dependa del reloj de la
@@ -16,7 +17,12 @@
 //   Verifica con OpenSSL un sello cualquiera (.tsr en base64) contra una huella: lo usa /verificar para los
 //   sellos de avance que vienen dentro del paquete de la extensión. No guarda nada.
 //   → { ok, verificado, servicio?, hora?, firmante? }
-// GET ?n=MR-…        → { ok, informe: { numero, sha256, tipo, creado, sellos: [… + verificado] } | null }
+// POST { tipo: 'verificar_ots', sha256, ots }
+//   Lee un comprobante OpenTimestamps (.ots en base64), lo completa con los calendarios si estaba pendiente y
+//   comprueba el bloque de Bitcoin. → { ok, ots (actualizado), pendientes, bitcoin: { bloque, hora, verificado } | null }
+// GET ?n=MR-…        → { ok, informe: { numero, sha256, tipo, creado, sellos: [… + verificado],
+//                        bitcoin: { ots, pendientes, bloque?, hora?, verificado } | null,
+//                        resellos: [{ hora, huella, sellos: [… + verificado], bitcoin }] } | null }
 // GET ?sha256=<hex>  → { ok, informes: [{ numero, tipo, creado }] }
 //
 // Solo viaja la huella SHA-256: nunca el archivo, su nombre ni la declaración
@@ -28,6 +34,8 @@
 
 import { HUELLA, revisarSello, sellar, verificarSello, type Sello } from '../server/sellos';
 import { NUMERO, ipDe, limitador, registrarInforme, registro, type TipoInforme } from '../server/registroInformes';
+import { esOts, revisarOts } from '../server/ots';
+import { huellaDeResello, sellarCompleto, type Resello } from '../server/conservacion';
 
 // Del navegador llegan huellas de archivos, textos y chats, y de la extensión de
 // Chrome (extension/), la del paquete de capturas («web», como /api/captura).
@@ -71,21 +79,57 @@ async function crear(req: any, res: any) {
   const tipo = String(req.body?.tipo ?? '');
   if (tipo === 'avance' && HUELLA.test(sha256)) return avance(req, res, sha256);
   if (tipo === 'verificar_sello' && HUELLA.test(sha256)) return revisar(req, res, sha256);
+  if (tipo === 'verificar_ots' && HUELLA.test(sha256)) return revisarBitcoin(req, res, sha256);
   if (!HUELLA.test(sha256) || !TIPOS.has(tipo as TipoInforme)) return res.status(400).json({ ok: false, error: 'Datos inválidos' });
   if (superaLimite('sellar', ipDe(req))) {
     return res.status(429).json({ ok: false, error: 'Demasiados informes seguidos. Probá en un rato.' });
   }
 
   const inicio = Date.now();
-  const { sellos, fallas } = await sellar(sha256);
-  const { numero, registrado } = await registrarInforme(sha256, tipo as TipoInforme, sellos);
+  const { sellos, fallas, ots, proximo } = await sellarCompleto(sha256);
+  const { numero, registrado } = await registrarInforme(sha256, tipo as TipoInforme, sellos, { ots, proximo_resello: proximo });
 
   console.log(
-    `[informe] ${tipo} ${sellos.map((s) => s.servicio).join('+') || 'sin sellos'}` +
+    `[informe] ${tipo} ${[...sellos.map((s) => s.servicio), ...(ots ? ['Bitcoin'] : [])].join('+') || 'sin sellos'}` +
       ` ${registrado ? 'registrado' : 'SIN REGISTRO'} ${Date.now() - inicio}ms` +
       (fallas.length ? ` (fallas: ${fallas.join('; ')})` : ''),
   );
-  return res.status(200).json({ ok: true, numero, registrado, sellos });
+  return res.status(200).json({ ok: true, numero, registrado, sellos, ots });
+}
+
+async function revisarBitcoin(req: any, res: any, sha256: string) {
+  const ots = req.body?.ots;
+  if (!esOts(ots)) return res.status(400).json({ ok: false, error: 'Comprobante inválido' });
+  if (superaLimite('revisar', ipDe(req))) {
+    return res.status(429).json({ ok: false, error: 'Demasiadas verificaciones seguidas. Probá en un rato.' });
+  }
+  try {
+    return res.status(200).json({ ok: true, ...(await revisarOts(ots, sha256)) });
+  } catch (e) {
+    return res.status(200).json({ ok: false, error: e instanceof Error ? e.message : 'Comprobante inválido' });
+  }
+}
+
+/** Estado del sello en Bitcoin de un informe registrado; si se completó, lo guarda. */
+async function bitcoinDe(numero: string | null, sha256: string, ots: unknown, bloque: unknown, hora: unknown) {
+  if (!esOts(ots)) return null;
+  try {
+    const e = await revisarOts(ots, sha256);
+    if (numero && (e.ots !== ots || (e.bitcoin?.verificado && !bloque))) {
+      void registro({
+        tipo: 'informe_ots_guardar',
+        numero,
+        ots: e.ots,
+        ...(e.bitcoin?.verificado ? { bloque: e.bitcoin.bloque, hora: e.bitcoin.hora } : {}),
+      });
+    }
+    return { ots: e.ots, pendientes: e.pendientes.length, ...(e.bitcoin ?? { verificado: false }) };
+  } catch {
+    // Sin conexión con los calendarios: lo que dice el registro.
+    return typeof bloque === 'number'
+      ? { ots, pendientes: 0, bloque, hora: typeof hora === 'string' ? hora : '', verificado: false }
+      : { ots, pendientes: 1, verificado: false };
+  }
 }
 
 async function consultar(req: any, res: any) {
@@ -100,13 +144,27 @@ async function consultar(req: any, res: any) {
     if (r.status !== 200 || !r.datos?.ok) return res.status(502).json({ ok: false, error: 'El registro no responde' });
     const informe = r.datos.informe;
     if (!informe) return res.status(200).json({ ok: true, informe: null });
-    const sellos = await Promise.all(
-      (Array.isArray(informe.sellos) ? (informe.sellos as Sello[]) : []).map(async (s) => ({
-        ...s,
-        verificado: await verificarSello(s.tsr, informe.sha256),
-      })),
-    );
-    return res.status(200).json({ ok: true, informe: { ...informe, sellos } });
+    const originales = Array.isArray(informe.sellos) ? (informe.sellos as Sello[]) : [];
+    const previos: Resello[] = Array.isArray(informe.resellos) ? informe.resellos : [];
+    const [sellos, bitcoin, resellos] = await Promise.all([
+      Promise.all(originales.map(async (s) => ({ ...s, verificado: await verificarSello(s.tsr, informe.sha256) }))),
+      bitcoinDe(numero, informe.sha256, informe.ots, informe.ots_bloque, informe.ots_hora),
+      // Cada resellado cubre la huella del informe y todos los sellos anteriores: se rehace y se verifica.
+      Promise.all(
+        previos.map(async (r, i) => {
+          const huella = huellaDeResello(informe.sha256, originales, previos.slice(0, i));
+          return {
+            hora: r.hora,
+            huella,
+            coincide: huella === r.huella,
+            sellos: await Promise.all((r.sellos ?? []).map(async (s) => ({ ...s, verificado: await verificarSello(s.tsr, huella) }))),
+            bitcoin: await bitcoinDe(null, huella, r.ots, null, null),
+          };
+        }),
+      ),
+    ]);
+    const { ots: _o, ots_bloque: _b, ots_hora: _h, resellos: _r, ...resto } = informe;
+    return res.status(200).json({ ok: true, informe: { ...resto, sellos, bitcoin, resellos } });
   }
 
   if (HUELLA.test(sha256)) {

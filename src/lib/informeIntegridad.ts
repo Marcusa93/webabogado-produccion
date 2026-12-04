@@ -88,6 +88,16 @@ export interface CapturaNavegador {
   recienCargada?: { segundos: number };
   /** Hora que daba el servidor del sitio (encabezado Date) al capturar. */
   horaSitio?: string;
+  /** Recuadro del panel desplazable en la pantalla (píxeles CSS), en la captura automática de una conversación. */
+  recorte?: { x: number; y: number; ancho: number; alto: number };
+}
+
+/** Capturas automáticas unidas en una sola imagen de corrido, cortada en trozos de una hoja (extension/src/unir.ts). */
+export interface TiraNavegador {
+  url: string;
+  /** Números de captura usados (desde 1), de arriba abajo. */
+  capturas: number[];
+  piezas: { jpeg: Uint8Array; ancho: number; alto: number }[];
 }
 
 /** Lo que la página traía escrito sobre la cuenta que muestra (extension/src/datos-pagina.ts). */
@@ -143,6 +153,7 @@ export interface DatosInformeNavegador extends Comunes {
     videos?: VideoNavegador[];
     copias?: CopiaServidorNavegador[];
     /** Sellos pedidos mientras se capturaba, sobre la cadena de huellas de las piezas. */
+    tiras?: TiraNavegador[];
     avance?: { piezas: number; sellos: { cubre: number; hora: string; servicio: string; huella: string; archivo: string }[] };
     cuentas?: CuentaNavegador[];
     /** Mensajes leídos de las pantallas capturadas (WhatsApp Web con remitente y hora; otros chats, solo texto). */
@@ -571,6 +582,32 @@ class Hoja {
     }
   }
 
+  /** El sello en Bitcoin (OpenTimestamps), si llegó. */
+  bitcoin(registro: Registro | null | undefined) {
+    if (!registro?.ots) return;
+    this.lugar(18);
+    this.fila(
+      'Sello en Bitcoin',
+      'OpenTimestamps: la huella quedó anclada en la cadena de bloques de Bitcoin, que no depende de ninguna empresa ' +
+        'y no vence. El comprobante (.ots) se completa en unas horas, cuando se confirma el bloque; desde entonces, ' +
+        `${SITIO.replace('https://', '')}/verificar muestra el número de bloque y su hora.`,
+    );
+    this.y += 1.5;
+  }
+
+  /** Cómo verificar el sello en Bitcoin sin el estudio. */
+  verificarBitcoin(registro: Registro | null | undefined, archivo: string) {
+    if (!registro?.ots) return;
+    this.lugar(30);
+    this.caja([`ots verify "${archivo}.ots"`], { etiqueta: 'Sello en Bitcoin (cliente oficial de OpenTimestamps)', tamano: 8 });
+    this.parrafo(
+      `Con «${archivo}» y su comprobante «${archivo}.ots» en la misma carpeta (el comprobante completo se baja de ` +
+        `${SITIO.replace('https://', '')}/verificar). También se puede cargar en opentimestamps.org. Indica el bloque ` +
+        'de Bitcoin y su fecha: la huella existía antes de ese bloque.',
+      { tamano: 8.5, color: GRIS },
+    );
+  }
+
   verificarSellos(sellos: Sello[], sha256: string, base: string) {
     if (!sellos.length) return;
     this.lugar(50);
@@ -745,6 +782,7 @@ export async function generarInforme(d: DatosInforme): Promise<jsPDF> {
   }
   h.declaracion(d.declaracion);
   h.fecha(d.fecha, sellos, d.registroPedido, `la huella SHA-256 ${esArchivo ? 'del archivo' : 'del texto'}`);
+  h.bitcoin(d.registro);
 
   h.seccion('Huellas digitales', 22);
   h.huellas(d.huellas);
@@ -769,6 +807,7 @@ export async function generarInforme(d: DatosInforme): Promise<jsPDF> {
     );
   }
   h.verificarSellos(sellos, sha256, base);
+  if (esArchivo && d.nombre) h.verificarBitcoin(d.registro, d.nombre);
 
   h.seccion('Alcance', 28);
   h.parrafo(
@@ -854,6 +893,7 @@ export async function generarInformeChat(d: DatosInformeChat): Promise<jsPDF> {
 
   h.declaracion(d.declaracion);
   h.fecha(d.fecha, sellos, d.registroPedido, chat.tipo === 'zip' ? 'la huella SHA-256 del .zip' : 'la huella SHA-256 del conjunto');
+  h.bitcoin(d.registro);
 
   if (chat.tipo === 'zip') {
     h.seccion('Huellas del archivo .zip', 22);
@@ -907,6 +947,7 @@ export async function generarInformeChat(d: DatosInformeChat): Promise<jsPDF> {
     );
   }
   h.verificarSellos(sellos, sha256, base);
+  if (chat.tipo === 'zip') h.verificarBitcoin(d.registro, chat.contenedor.nombre);
 
   h.seccion('Alcance', 34);
   h.parrafo(
@@ -995,6 +1036,7 @@ export async function generarInformeWeb(d: DatosInformeWeb): Promise<jsPDF> {
 
   h.declaracion(d.declaracion);
   h.fecha(new Date(x.fin), sellos, true, 'la huella SHA-256 del paquete .zip', 'Hora del servidor');
+  h.bitcoin(d.registro);
 
   h.seccion('Contenido del paquete', 30);
   h.parrafo(`${nombreZip} · ${tamano(web.bytes)}. Además de estos archivos trae datos.json (todo lo de este informe, en datos) y LEEME.txt.`, {
@@ -1035,6 +1077,7 @@ export async function generarInformeWeb(d: DatosInformeWeb): Promise<jsPDF> {
   h.caja([`shasum -a 256 "${nombreZip}"`], { etiqueta: 'En Mac o Linux (terminal)', tamano: 8.5 });
   h.parrafo(`O cargando el paquete en ${SITIO}/verificar, que tampoco lo sube a internet.`, { tamano: 9.5 });
   h.verificarSellos(sellos, sha256, base);
+  h.verificarBitcoin(d.registro, nombreZip);
 
   h.seccion('Alcance', 40);
   h.parrafo(
@@ -1143,6 +1186,15 @@ export function textoParaEscrito(d: DatosInformeNavegador): string {
   return partes.join('\n\n');
 }
 
+const hostCorto = (url: string) => {
+  try {
+    const u = new URL(url);
+    return (u.hostname.replace(/^www\./, '') + u.pathname).replace(/\/$/, '').slice(0, 60);
+  } catch {
+    return url.slice(0, 60);
+  }
+};
+
 export async function generarInformeNavegador(d: DatosInformeNavegador): Promise<jsPDF> {
   const x = d.navegador;
   const sha256 = x.sha256;
@@ -1217,6 +1269,7 @@ export async function generarInformeNavegador(d: DatosInformeNavegador): Promise
 
   h.declaracion(d.declaracion);
   h.fecha(d.fecha, sellos, true, 'la huella SHA-256 del paquete .zip', 'Hora de la computadora');
+  h.bitcoin(d.registro);
 
   if (avance?.sellos.length) {
     const ultimoAvance = avance.sellos[avance.sellos.length - 1]!;
@@ -1246,7 +1299,7 @@ export async function generarInformeNavegador(d: DatosInformeNavegador): Promise
     // Las apaisadas (lo normal en una computadora) van de a dos por hoja; las verticales, una.
     const alto = v ? Math.min(natural, v.ancho > v.alto ? 92 : ABAJO - ARRIBA - 34) : 0;
     const ancho = v ? (v.ancho * alto) / v.alto : 0;
-    h.lugar(alto + 18);
+    h.lugar(alto + 23);
     doc.setFont('helvetica', 'bold').setFontSize(9.5).setTextColor(...NAVY);
     doc.text(
       latino(
@@ -1262,7 +1315,15 @@ export async function generarInformeNavegador(d: DatosInformeNavegador): Promise
       const xImg = MARGEN + (UTIL - ancho) / 2;
       doc.addImage(v.jpeg, 'JPEG', xImg, h.y, ancho, alto, `captura-${i}`, 'MEDIUM');
       doc.setDrawColor(210, 216, 224).setLineWidth(0.3).rect(xImg, h.y, ancho, alto);
-      h.y += alto + 1.5;
+      // Pie pegado a la imagen: si la captura se imprime o se recorta sola, sigue diciendo qué es y de dónde salió.
+      h.y += alto;
+      doc.setFillColor(...NAVY).rect(xImg, h.y, ancho, 4.6, 'F');
+      doc.setFont('helvetica', 'normal').setFontSize(6.5).setTextColor(255, 255, 255);
+      const pie = latino(
+        `Informe N.º ${numero} · captura ${i + 1} de ${x.capturas.length} · ${horaCorta(c.hora)} · ${hostCorto(c.url)} · SHA-256 ${c.sha256.slice(0, 16)}…`,
+      );
+      doc.text(doc.splitTextToSize(pie, ancho - 3)[0] as string, xImg + 1.5, h.y + 3.1);
+      h.y += 4.6 + 1.5;
     }
     h.parrafo(
       `${c.url} · ventana de ${c.ventana} píxeles · desplazada ${miles(c.desplazamiento)} de ${miles(c.altoPagina)} px` +
@@ -1283,6 +1344,42 @@ export async function generarInformeNavegador(d: DatosInformeNavegador): Promise
       'Las imágenes del informe son copias reducidas, de referencia. Las originales, en tamaño completo, están en el paquete.',
       { tamano: 8.5, color: GRIS },
     );
+  }
+
+  // Las capturas automáticas unidas de corrido, para leer la conversación o la página sin saltos.
+  const tiras = x.tiras ?? [];
+  if (tiras.length) {
+    h.seccion(tiras.length > 1 ? 'Páginas unidas' : 'Página unida', 40);
+    h.parrafo(
+      'La extensión unió las capturas automáticas donde se superponen, para leer la conversación o la página de ' +
+        'corrido. Es una ayuda de lectura armada a partir de las capturas: la prueba son las capturas originales, ' +
+        'cada una con su huella y su sello. Si dos capturas no coincidían con claridad, la unión se cortó ahí.',
+      { tamano: 8.5, color: GRIS },
+    );
+    tiras.forEach((t, k) => {
+      const rango = t.capturas.length > 1 ? `capturas ${Math.min(...t.capturas)} a ${Math.max(...t.capturas)}` : `captura ${t.capturas[0]}`;
+      t.piezas.forEach((p, j) => {
+        const maxAlto = ABAJO - ARRIBA - 16;
+        let ancho = UTIL * 0.82;
+        let alto = (p.alto * ancho) / p.ancho;
+        if (alto > maxAlto) {
+          alto = maxAlto;
+          ancho = (p.ancho * alto) / p.alto;
+        }
+        h.lugar(alto + 9);
+        doc.setFont('helvetica', 'bold').setFontSize(9).setTextColor(...NAVY);
+        doc.text(
+          latino(`${tiras.length > 1 ? `Tira ${k + 1} · ` : ''}${rango} · ${hostCorto(t.url)} · parte ${j + 1} de ${t.piezas.length}`),
+          MARGEN,
+          h.y + 3.5,
+        );
+        h.y += 5.5;
+        const xImg = MARGEN + (UTIL - ancho) / 2;
+        doc.addImage(p.jpeg, 'JPEG', xImg, h.y, ancho, alto, `tira-${k}-${j}`, 'MEDIUM');
+        doc.setDrawColor(210, 216, 224).setLineWidth(0.3).rect(xImg, h.y, ancho, alto);
+        h.y += alto + 3;
+      });
+    });
   }
 
   if (videos.length) {
@@ -1420,6 +1517,7 @@ export async function generarInformeNavegador(d: DatosInformeNavegador): Promise
   h.caja([`shasum -a 256 "${nombreZip}"`], { etiqueta: 'En Mac o Linux (terminal)', tamano: 8.5 });
   h.parrafo(`O cargando el paquete en ${SITIO}/verificar, que tampoco lo sube a internet.`, { tamano: 9.5 });
   h.verificarSellos(sellos, sha256, base);
+  h.verificarBitcoin(d.registro, nombreZip);
 
   h.seccion('Texto para el escrito', 40);
   h.parrafo('Modelo para ofrecer esta prueba. Revisalo y adaptalo a tu caso antes de presentarlo.', {

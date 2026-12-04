@@ -339,7 +339,7 @@ export default function CapturaWeb() {
               <CompartirInforme archivo={pdf} origen="sellar-web" />
               {captura.registro.sellos.length > 0 && (
                 <div className="flex flex-wrap gap-x-4 gap-y-1">
-                  <BotonesTsr sellos={captura.registro.sellos} base={captura.base} />
+                  <BotonesTsr sellos={captura.registro.sellos} base={captura.base} ots={captura.registro.ots} nombreOts={`${captura.base}.zip.ots`} />
                 </div>
               )}
             </div>

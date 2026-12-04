@@ -1,5 +1,5 @@
 import { Clock, FileDown } from 'lucide-react';
-import { descargarTsr, nombreTsr, type Registro, type Sello } from '@/lib/registro';
+import { descargarOts, descargarTsr, nombreTsr, type Registro, type Sello } from '@/lib/registro';
 
 /** Casilla para sellar y registrar los informes del hasheador. */
 export function SelloOpcion({ activo, onChange }: { activo: boolean; onChange: (activo: boolean) => void }) {
@@ -24,7 +24,7 @@ export function SelloOpcion({ activo, onChange }: { activo: boolean; onChange: (
 }
 
 /** Botones para bajar el comprobante (.tsr) de cada sello que acompaña al PDF. */
-export function BotonesTsr({ sellos, base }: { sellos: Sello[]; base: string }) {
+export function BotonesTsr({ sellos, base, ots, nombreOts }: { sellos: Sello[]; base: string; ots?: string | null; nombreOts?: string }) {
   return (
     <>
       {sellos.map((s) => (
@@ -38,6 +38,16 @@ export function BotonesTsr({ sellos, base }: { sellos: Sello[]; base: string }) 
           <FileDown size={12} /> Sello {s.servicio}
         </button>
       ))}
+      {ots && (
+        <button
+          type="button"
+          onClick={() => descargarOts(ots, nombreOts ?? `${base}.ots`)}
+          className="text-accent hover:text-foreground transition-colors flex items-center gap-1 text-[10px] font-black uppercase tracking-widest"
+          title="Comprobante del sello en Bitcoin (OpenTimestamps). Se completa en unas horas: el completo se baja de /verificar."
+        >
+          <FileDown size={12} /> Sello Bitcoin
+        </button>
+      )}
     </>
   );
 }

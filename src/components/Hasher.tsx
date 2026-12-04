@@ -454,7 +454,12 @@ export default function Hasher({ modoInicial = 'foto' }: { modoInicial?: Modo })
               <DeclaracionCampos valor={declaracion} onChange={setDeclaracion} />
               {sellos[bloque] && (
                 <div className="flex flex-wrap gap-x-4 gap-y-1">
-                  <BotonesTsr sellos={sellos[bloque]!.registro.sellos} base={sellos[bloque]!.base} />
+                  <BotonesTsr
+                    sellos={sellos[bloque]!.registro.sellos}
+                    base={sellos[bloque]!.base}
+                    ots={sellos[bloque]!.registro.ots}
+                    nombreOts={bloque === 'file' && file ? `${file.name}.ots` : undefined}
+                  />
                 </div>
               )}
               {informes[bloque] !== undefined && <ConsultaPrueba origen={origen} numero={informes[bloque] ?? null} />}

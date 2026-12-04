@@ -104,3 +104,10 @@ a.boton { display: inline-block; text-decoration: none; text-align: center; }
 #avance { margin-top: 8px; }
 .sin-margen { margin: 0 0 8px; }
 #retomar .acciones { display: flex; gap: 8px; }
+.enlace.claro { color: #9fe7c9; }
+.claro { color: #fff; }
+.formulario { margin-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.2); padding-top: 10px; }
+.tarjeta.oscura label { color: #c9d5de; }
+.tarjeta.oscura .titulo.claro { font-size: 13px; }
+label.tilde { display: flex; gap: 6px; align-items: flex-start; font-weight: 600; }
+label.tilde input { width: auto; margin-top: 1px; }

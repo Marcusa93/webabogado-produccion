@@ -49,6 +49,7 @@ interface RespuestaCaptura {
   numero?: unknown;
   registrado?: unknown;
   sellos?: unknown;
+  ots?: unknown;
   sha256?: string;
   datos?: DatosCaptura;
   bytes?: unknown;
@@ -134,6 +135,7 @@ export async function capturarPagina(
       numero: typeof r.numero === 'string' ? r.numero : null,
       registrado: r.registrado === true,
       sellos: Array.isArray(r.sellos) ? r.sellos.filter(esSello) : [],
+      ots: typeof r.ots === 'string' ? r.ots : null,
     },
     sha256,
     comprobada,

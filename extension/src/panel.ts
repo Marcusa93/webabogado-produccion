@@ -11,7 +11,7 @@
 import { strToU8, zipSync, type Zippable } from 'fflate';
 import { huella, todasLasHuellas } from '@/lib/huellas';
 import { vistaParaInforme } from '@/lib/vistaImagen';
-import { descargarTsr, urlDeVerificacion, type Registro, type Sello } from '@/lib/registro';
+import { descargarOts, descargarTsr, urlDeVerificacion, type Registro, type Sello } from '@/lib/registro';
 import { DECLARACION_VACIA } from '@/lib/declaracion';
 import { generarInformeNavegador, type CapturaNavegador, type DatosInformeNavegador } from '@/lib/informeIntegridad';
 import { WHATSAPP_NUMBER } from '@/data/estudio';
@@ -45,6 +45,8 @@ import {
 } from './guardado';
 import { textoParaEscrito } from '@/lib/informeIntegridad';
 import { pedirCopia, type CopiaServidor } from './copia';
+import { prepararEstudio } from './estudio';
+import { unirCapturas } from './unir';
 
 const API = 'https://www.marcorossi.com.ar/api/informes';
 // Con utm: el turno llega a MR System marcado como venido de la extensión.
@@ -214,6 +216,20 @@ async function leerPagina(enPanel: boolean) {
         altoPagina: el ? el.scrollHeight : Math.max(document.documentElement.scrollHeight, document.body?.scrollHeight ?? 0),
         ventana: `${window.innerWidth}×${window.innerHeight}`,
         contenedor: Boolean(el),
+        // Dónde está el panel en la pantalla: para unir las capturas usando solo la conversación.
+        recorte: el
+          ? (() => {
+              const r = el.getBoundingClientRect();
+              const x = Math.max(0, r.left);
+              const y = Math.max(0, r.top);
+              return {
+                x: Math.round(x),
+                y: Math.round(y),
+                ancho: Math.round(Math.min(window.innerWidth, r.right) - x),
+                alto: Math.round(Math.min(window.innerHeight, r.bottom) - y),
+              };
+            })()
+          : null,
       };
     },
   });
@@ -225,7 +241,7 @@ async function leerPagina(enPanel: boolean) {
 // guarda una vez por dirección.
 async function capturaUna(automatica?: Direccion) {
   const tab = await pestanaCapturable();
-  const { contenedor, ...info } = await leerPagina(Boolean(automatica));
+  const { contenedor, recorte, ...info } = await leerPagina(Boolean(automatica));
   const png = desdeDataUrl(await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' }));
   const momento = new Date().toISOString();
   // Si viene de «Recargar y capturar»: cuántos segundos pasaron desde que la página terminó de cargar.
@@ -243,6 +259,7 @@ async function capturaUna(automatica?: Direccion) {
     id,
     ...info,
     ...(contenedor ? { contenedor } : {}),
+    ...(contenedor && recorte ? { recorte } : {}),
     ...(automatica ? { automatica } : {}),
     ...(recien ? { recienCargada: recien } : {}),
     ...(extras.horaSitio ? { horaSitio: extras.horaSitio } : {}),
@@ -724,6 +741,7 @@ async function registrar(sha256: string): Promise<Registro | null> {
       numero: typeof d.numero === 'string' ? d.numero : null,
       registrado: d.registrado === true,
       sellos: Array.isArray(d.sellos) ? d.sellos : [],
+      ots: typeof d.ots === 'string' ? d.ots : null,
     };
   } catch {
     return null;
@@ -777,7 +795,9 @@ Qué hay en este paquete
 
 Cómo verificarlo
   La huella SHA-256 de este .zip figura en el informe PDF y está sellada por Sectigo y DigiCert
-  (estándar RFC 3161). Si el .zip da la misma huella, es idéntico bit a bit:
+  (estándar RFC 3161) y anclada en Bitcoin con OpenTimestamps (el comprobante .ots se baja aparte, desde
+  el panel o desde www.marcorossi.com.ar/verificar; se verifica con «ots verify» o en opentimestamps.org).
+  Si el .zip da la misma huella, es idéntico bit a bit:
     Windows:      certutil -hashfile "nombre.zip" SHA256
     Mac o Linux:  shasum -a 256 "nombre.zip"
   O cargándolo en www.marcorossi.com.ar/verificar con el número del informe.
@@ -872,11 +892,12 @@ async function sellar() {
     const zipBytes = new Uint8Array(zip.buffer.slice(zip.byteOffset, zip.byteOffset + zip.byteLength));
     const [sha256, huellas] = await Promise.all([huella('SHA-256', zipBytes), todasLasHuellas(zipBytes)]);
 
-    estado('Sellando con Sectigo y DigiCert…');
+    estado('Sellando con Sectigo, DigiCert y Bitcoin…');
     const registro = await registrar(sha256);
 
     estado('Armando el informe PDF…');
     const vistas = await Promise.all(lista.map((c) => vistaParaInforme(new Blob([c.png], { type: 'image/png' }))));
+    const tiras = await unirCapturas(lista).catch(() => []);
     let host = 'pagina';
     try {
       host = new URL(urls[0]!).hostname.replace(/^www\./, '');
@@ -934,6 +955,7 @@ async function sellar() {
         avance: avance.length ? { piezas: cadena().length, sellos: avance.map((x) => ({ cubre: x.cubre, hora: x.hora, servicio: x.servicio, huella: x.huella, archivo: x.archivo })) } : undefined,
         cuentas,
         transcripcion: transcripcion.mensajes.length ? { fuente: transcripcion.fuente, mensajes: transcripcion.mensajes } : undefined,
+        tiras: tiras.map((t) => ({ url: t.url, capturas: t.capturas.map((i) => i + 1), piezas: t.piezas })),
         entorno,
       },
       fecha: new Date(),
@@ -950,6 +972,7 @@ async function sellar() {
     ultimo = { zip: zipBytes, pdf, base, sellos: registro?.sellos ?? [], escrito };
     // Ya está en las descargas: lo guardado para retomar se borra.
     void borrarSesion();
+    prepararEstudio({ zip: zipBytes, sha256, numero: registro?.numero ?? null, nombre: declaracion.nombre, detalle: declaracion.detalle });
     estado();
     mostrarResultado(registro, base);
   } catch (e) {
@@ -971,7 +994,7 @@ function mostrarResultado(registro: Registro | null, base: string) {
   $('resumen').textContent = registro?.numero ? `Informe N.º ${registro.numero}` : 'Paquete e informe descargados';
   $('detalle-resultado').textContent =
     (sellos.length
-      ? `Sellado por ${sellos.map((s) => s.servicio).join(' y ')} a las ${hora(sellos[0]!.hora)}. `
+      ? `Sellado por ${sellos.map((s) => s.servicio).join(' y ')} a las ${hora(sellos[0]!.hora)}${registro?.ots ? ', y anclado en Bitcoin (se confirma en unas horas)' : ''}. `
       : 'No se pudieron pedir los sellos de tiempo: el informe vale con la hora de la computadora. ') +
     (registro?.numero ? `Verificable en ${urlDeVerificacion(registro.numero).replace('https://', '')}. ` : '') +
     `Guardá juntos ${base}.zip y el PDF: el .zip es la prueba.`;
@@ -991,6 +1014,20 @@ function mostrarResultado(registro: Registro | null, base: string) {
       b.onclick = () => descargarTsr(s, `${base}-${s.servicio}.tsr`);
       return b;
     }),
+    ...(registro?.ots
+      ? [
+          (() => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'boton chico-boton';
+            b.textContent = 'Sello Bitcoin (.ots)';
+            b.title = 'Comprobante OpenTimestamps: queda completo en unas horas, al confirmarse el bloque.';
+            const ots = registro.ots;
+            b.onclick = () => descargarOts(ots, `${base}.zip.ots`);
+            return b;
+          })(),
+        ]
+      : []),
   );
 }
 
@@ -1005,6 +1042,7 @@ function reiniciar() {
   reiniciarCadena();
   void borrarSesion();
   ultimo = null;
+  prepararEstudio(null);
   $('resultado').hidden = true;
   $('consulta').hidden = true;
   ($('nombre') as HTMLInputElement).value = '';

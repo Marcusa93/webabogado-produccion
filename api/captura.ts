@@ -20,7 +20,7 @@ import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { request } from 'node:http';
-import { sellar } from '../server/sellos';
+import { sellarCompleto } from '../server/conservacion';
 import { ipDe, limitador, registrarInforme } from '../server/registroInformes';
 
 const SOCKET = process.env.CAPTURA_SOCKET || '/run/marcorossi-captura.sock';
@@ -126,8 +126,8 @@ export default async function handler(req: any, res: any) {
 
   const zip = Buffer.from(r.cuerpo.zip, 'base64');
   const sha256 = createHash('sha256').update(zip).digest('hex');
-  const { sellos, fallas } = await sellar(sha256);
-  const { numero, registrado } = await registrarInforme(sha256, 'web', sellos);
+  const { sellos, fallas, ots, proximo } = await sellarCompleto(sha256);
+  const { numero, registrado } = await registrarInforme(sha256, 'web', sellos, { ots, proximo_resello: proximo });
 
   const codigo = randomBytes(18).toString('base64url');
   await mkdir(CARPETA, { recursive: true, mode: 0o700 });
@@ -144,6 +144,7 @@ export default async function handler(req: any, res: any) {
     numero,
     registrado,
     sellos,
+    ots,
     sha256,
     datos: r.cuerpo.datos,
     bytes: zip.length,

@@ -12,7 +12,9 @@ import VerificarPaquete from '@/components/VerificarPaquete';
 import {
   buscarPorHuella,
   consultarInforme,
+  descargarOts,
   descargarTsr,
+  type BitcoinRegistrado,
   type InformeRegistrado,
   type TipoInforme,
 } from '@/lib/registro';
@@ -132,6 +134,47 @@ function Comparar({ informe }: { informe: InformeRegistrado }) {
   );
 }
 
+/** El sello en Bitcoin de un informe registrado. */
+function Bitcoin({ bitcoin, nombre }: { bitcoin?: BitcoinRegistrado | null; nombre: string }) {
+  if (!bitcoin) return null;
+  const completo = typeof bitcoin.bloque === 'number';
+  return (
+    <div className="space-y-3">
+      <h3 className="font-bold text-foreground">Sello en Bitcoin</h3>
+      <div className="p-4 rounded-2xl bg-foreground/5 border border-foreground/10 space-y-1.5 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-black text-foreground">OpenTimestamps</span>
+          {completo && bitcoin.verificado ? (
+            <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+              <CheckCircle2 size={14} /> Bloque verificado ahora
+            </span>
+          ) : completo ? (
+            <span className="text-xs font-bold text-foreground/60">En Bitcoin (no se pudo consultar el bloque ahora)</span>
+          ) : (
+            <span className="text-xs font-bold text-amber-600 dark:text-amber-400">Esperando la confirmación del bloque</span>
+          )}
+        </div>
+        <p className="text-foreground/75">
+          {completo
+            ? `Anclado en el bloque ${bitcoin.bloque!.toLocaleString('es-AR')} de Bitcoin${bitcoin.hora ? `, del ${fecha(bitcoin.hora)} (hora de Argentina)` : ''}: la huella existía antes de ese bloque.`
+            : 'La huella ya está en los calendarios de OpenTimestamps; queda escrita en Bitcoin en unas horas.'}
+        </p>
+        <p className="text-foreground/55 text-xs">
+          No depende del estudio ni de ninguna empresa, y no vence. Se verifica con el cliente oficial (
+          <span className="font-mono">ots verify</span>) o en opentimestamps.org, con el archivo y este comprobante.
+        </p>
+        <button
+          type="button"
+          onClick={() => descargarOts(bitcoin.ots, nombre)}
+          className="inline-flex items-center gap-1 text-accent text-[11px] font-black uppercase tracking-widest pt-1"
+        >
+          <FileDown size={13} /> Bajar comprobante (.ots)
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function Resultado({ informe }: { informe: InformeRegistrado }) {
   const todosVerifican = informe.sellos.length > 0 && informe.sellos.every((s) => s.verificado);
   return (
@@ -200,6 +243,59 @@ function Resultado({ informe }: { informe: InformeRegistrado }) {
           </p>
         )}
       </div>
+
+      <Bitcoin bitcoin={informe.bitcoin} nombre={`${informe.numero}.ots`} />
+
+      {(informe.resellos ?? []).length > 0 && (
+        <div className="space-y-3">
+          <h3 className="font-bold text-foreground">Resellado para conservarlo</h3>
+          <p className="text-xs text-foreground/55 leading-relaxed">
+            Antes de que venzan los certificados que firmaron los sellos, el estudio vuelve a sellar la huella del informe
+            junto con todos los sellos anteriores. Así sigue siendo verificable aunque esos certificados venzan.
+          </p>
+          {informe.resellos!.map((r, i) => (
+            <div key={r.hora + i} className="p-4 rounded-2xl bg-foreground/5 border border-foreground/10 space-y-1.5 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-black text-foreground">Resellado {i + 1} · {fecha(r.hora)}</span>
+                {r.coincide && r.sellos.length > 0 && r.sellos.every((s) => s.verificado) ? (
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                    <CheckCircle2 size={14} /> Verificado ahora
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-red-600 dark:text-red-400">
+                    <XCircle size={14} /> No verifica
+                  </span>
+                )}
+              </div>
+              <p className="text-foreground/55 text-xs">
+                {[...r.sellos.map((s) => s.servicio), ...(r.bitcoin ? ['Bitcoin'] : [])].join(', ')} · huella{' '}
+                <span className="font-mono break-all">{r.huella}</span>
+              </p>
+              <div className="flex flex-wrap gap-3 pt-1">
+                {r.sellos.map((s) => (
+                  <button
+                    key={s.servicio}
+                    type="button"
+                    onClick={() => descargarTsr(s, `${informe.numero}-resello-${i + 1}-${s.servicio}.tsr`)}
+                    className="inline-flex items-center gap-1 text-accent text-[11px] font-black uppercase tracking-widest"
+                  >
+                    <FileDown size={13} /> {s.servicio} (.tsr)
+                  </button>
+                ))}
+                {r.bitcoin && (
+                  <button
+                    type="button"
+                    onClick={() => descargarOts(r.bitcoin!.ots, `${informe.numero}-resello-${i + 1}.ots`)}
+                    className="inline-flex items-center gap-1 text-accent text-[11px] font-black uppercase tracking-widest"
+                  >
+                    <FileDown size={13} /> Bitcoin (.ots)
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       <Comparar informe={informe} />
 

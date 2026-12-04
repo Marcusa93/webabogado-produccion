@@ -253,7 +253,9 @@ export default function InformeChat() {
             <CompartirInforme archivo={pdf} origen="sellar-chat" />
             {sellos && (
               <div className="flex flex-wrap gap-x-4 gap-y-1">
-                <BotonesTsr sellos={sellos.registro.sellos} base={sellos.base} />
+                <BotonesTsr sellos={sellos.registro.sellos} base={sellos.base} ots={sellos.registro.ots}
+                  nombreOts={chat?.tipo === 'zip' ? `${chat.contenedor.nombre}.ots` : undefined}
+                />
               </div>
             )}
           </div>

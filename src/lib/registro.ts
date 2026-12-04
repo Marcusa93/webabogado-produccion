@@ -22,6 +22,8 @@ export interface Registro {
   numero: string | null;
   registrado: boolean;
   sellos: Sello[];
+  /** Comprobante OpenTimestamps (sello en Bitcoin), en base64. Nace pendiente y se completa en unas horas. */
+  ots?: string | null;
 }
 
 export type TipoInforme = 'archivo' | 'texto' | 'chat' | 'web';
@@ -57,7 +59,30 @@ export async function registrarInforme(sha256: string, tipo: TipoInforme): Promi
     numero: typeof datos.numero === 'string' ? datos.numero : null,
     registrado: datos.registrado === true,
     sellos: Array.isArray(datos.sellos) ? datos.sellos.filter(esSello) : [],
+    ots: typeof datos.ots === 'string' ? datos.ots : null,
   };
+}
+
+/** Estado del sello en Bitcoin (OpenTimestamps), tal como lo comprobó el servidor al consultar. */
+export interface BitcoinRegistrado {
+  /** Comprobante .ots en base64 (el más completo que se tiene). */
+  ots: string;
+  /** Calendarios que todavía no lo escribieron en Bitcoin. */
+  pendientes: number;
+  bloque?: number;
+  hora?: string;
+  /** El bloque tiene esa raíz: lo comprobó contra dos exploradores públicos de Bitcoin. */
+  verificado: boolean;
+}
+
+/** Resellado de conservación: vuelve a sellar la huella del informe junto con todos los sellos anteriores. */
+export interface ReselloRegistrado {
+  hora: string;
+  huella: string;
+  /** La huella rehecha coincide con la sellada. */
+  coincide: boolean;
+  sellos: Sello[];
+  bitcoin: BitcoinRegistrado | null;
 }
 
 export interface InformeRegistrado {
@@ -66,6 +91,8 @@ export interface InformeRegistrado {
   tipo: TipoInforme;
   creado: string;
   sellos: Sello[];
+  bitcoin?: BitcoinRegistrado | null;
+  resellos?: ReselloRegistrado[];
 }
 
 /** undefined: el registro no respondió; null: no existe ese número. */
@@ -83,10 +110,15 @@ export async function buscarPorHuella(
   return Array.isArray(datos.informes) ? datos.informes : [];
 }
 
-export function descargarTsr(sello: Sello, nombre: string) {
-  const binario = atob(sello.tsr);
+export const descargarTsr = (sello: Sello, nombre: string) => descargarBase64(sello.tsr, nombre, 'application/timestamp-reply');
+
+/** El comprobante del sello en Bitcoin: se verifica con `ots verify` o en opentimestamps.org. */
+export const descargarOts = (ots: string, nombre: string) => descargarBase64(ots, nombre, 'application/vnd.opentimestamps.v1');
+
+function descargarBase64(base64: string, nombre: string, tipo: string) {
+  const binario = atob(base64);
   const bytes = Uint8Array.from(binario, (c) => c.charCodeAt(0));
-  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/timestamp-reply' }));
+  const url = URL.createObjectURL(new Blob([bytes], { type: tipo }));
   const a = document.createElement('a');
   a.href = url;
   a.download = nombre;
