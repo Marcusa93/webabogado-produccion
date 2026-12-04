@@ -602,8 +602,9 @@ class Hoja {
     this.caja([`ots verify "${archivo}.ots"`], { etiqueta: 'Sello en Bitcoin (cliente oficial de OpenTimestamps)', tamano: 8 });
     this.parrafo(
       `Con «${archivo}» y su comprobante «${archivo}.ots» en la misma carpeta (el comprobante completo se baja de ` +
-        `${SITIO.replace('https://', '')}/verificar). También se puede cargar en opentimestamps.org. Indica el bloque ` +
-        'de Bitcoin y su fecha: la huella existía antes de ese bloque.',
+        `${SITIO.replace('https://', '')}/verificar). Sin el programa, en la web oficial de OpenTimestamps ` +
+        '(opentimestamps.org), un proyecto abierto e independiente del estudio: se cargan el comprobante y el archivo. ' +
+        'Las dos vías indican el bloque de Bitcoin y su fecha: la huella existía antes de ese bloque.',
       { tamano: 8.5, color: GRIS },
     );
   }

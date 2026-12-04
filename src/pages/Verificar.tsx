@@ -159,10 +159,26 @@ function Bitcoin({ bitcoin, nombre }: { bitcoin?: BitcoinRegistrado | null; nomb
             ? `Anclado en el bloque ${bitcoin.bloque!.toLocaleString('es-AR')} de Bitcoin${bitcoin.hora ? `, del ${fecha(bitcoin.hora)} (hora de Argentina)` : ''}: la huella existía antes de ese bloque.`
             : 'La huella ya está en los calendarios de OpenTimestamps; queda escrita en Bitcoin en unas horas.'}
         </p>
-        <p className="text-foreground/55 text-xs">
-          No depende del estudio ni de ninguna empresa, y no vence. Se verifica con el cliente oficial (
-          <span className="font-mono">ots verify</span>) o en opentimestamps.org, con el archivo y este comprobante.
-        </p>
+        <div className="text-foreground/60 text-xs leading-relaxed space-y-1.5 pt-1">
+          <p>
+            Esta página consulta el bloque en dos exploradores públicos de Bitcoin. No hace falta creerle al estudio: el
+            sello se comprueba también por fuera, con las herramientas oficiales de OpenTimestamps, un proyecto abierto e
+            independiente.
+          </p>
+          <p>
+            <span className="font-bold text-foreground/75">En la web oficial:</span> entrá a{' '}
+            <a href="https://opentimestamps.org" target="_blank" rel="noopener noreferrer" className="text-accent underline">
+              opentimestamps.org
+            </a>
+            , cargá el comprobante (.ots) y el archivo original: muestra el bloque de Bitcoin y su fecha.
+          </p>
+          <p>
+            <span className="font-bold text-foreground/75">Con el programa oficial</span> (lo usa un perito, contra su propia
+            copia de Bitcoin): <span className="font-mono">ots verify archivo.ots</span>, con el archivo original en la misma
+            carpeta.
+          </p>
+          <p>No depende del estudio ni de ninguna empresa, y no vence.</p>
+        </div>
         <button
           type="button"
           onClick={() => descargarOts(bitcoin.ots, nombre)}
