@@ -1,0 +1,13 @@
+{
+  "name": "Marco Rossi Abogado",
+  "short_name": "Marco Rossi",
+  "start_url": "/",
+  "display": "browser",
+  "theme_color": "#0a1929",
+  "background_color": "#0a1929",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

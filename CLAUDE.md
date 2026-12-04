@@ -9,8 +9,14 @@ El favicon, los logos, el OG image y todo elemento visible al usuario **deben pr
 ### Favicon oficial
 
 - Archivo: [public/favicon.svg](public/favicon.svg) — monograma **MR** blanco sobre fondo navy `#0a1929`, con esquinas redondeadas para máxima visibilidad en la pestaña.
-- Apple touch icon: [public/apple-touch-icon.png](public/apple-touch-icon.png) — monograma blanco.
-- Está enlazado desde [index.html](index.html) con `rel="icon" type="image/svg+xml"`, `rel="apple-touch-icon"` y `rel="mask-icon"`.
+- Para Safari, Google y los lectores de links que no toman SVG: [public/favicon.ico](public/favicon.ico) (16, 32 y 48 px) y [public/favicon-96x96.png](public/favicon-96x96.png), sacados del mismo SVG.
+- Apple touch icon: [public/apple-touch-icon.png](public/apple-touch-icon.png) — 180×180, monograma blanco sobre navy a sangre (iOS redondea las esquinas). Mismo diseño en `icon-192.png` e `icon-512.png` ([public/site.webmanifest](public/site.webmanifest)); `icon-512.png` es también el `logo` del JSON-LD.
+- Está enlazado desde [index.html](index.html) con `rel="icon"` (ico, SVG y PNG), `rel="apple-touch-icon"` y `rel="manifest"`.
+
+### Imagen al compartir el link (WhatsApp, redes)
+
+- [public/og-marcorossi.jpg](public/og-marcorossi.jpg) — 1200×630, isologo vertical blanco del manual (`Manual de marca/SVG/Isologo vertical blanco.svg`) centrado sobre navy. Centrado a propósito: WhatsApp a veces la recorta en cuadrado.
+- Si se cambia, usar **otro nombre de archivo**: Caddy la cachea una semana y WhatsApp y Facebook guardan la vista previa por URL.
 - `meta name="theme-color"` debe quedar alineado con el navy del favicon (`#0a1929`).
 
 Si se rediseña el favicon, debe seguir tres principios obligatorios:
