@@ -28,7 +28,7 @@ export async function pedirCopia(url: string): Promise<CopiaServidor> {
     const r = await fetch(`${SITIO}/api/captura`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url, servicios: serviciosElegidos() }),
+      body: JSON.stringify({ url, servicios: serviciosElegidos(), origen: 'extension' }),
       signal: ctrl.signal,
     });
     const d = await r.json().catch(() => null);

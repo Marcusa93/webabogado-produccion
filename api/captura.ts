@@ -127,7 +127,7 @@ export default async function handler(req: any, res: any) {
   const zip = Buffer.from(r.cuerpo.zip, 'base64');
   const sha256 = createHash('sha256').update(zip).digest('hex');
   const { sellos, fallas, ots, proximo } = await sellarCompleto(sha256, leerServicios(req.body?.servicios));
-  const { numero, registrado } = await registrarInforme(sha256, 'web', sellos, { ots, proximo_resello: proximo });
+  const { numero, registrado } = await registrarInforme(sha256, 'web', sellos, { ots, proximo_resello: proximo, origen: req.body?.origen === 'extension' ? 'extension' : 'web' });
 
   const codigo = randomBytes(18).toString('base64url');
   await mkdir(CARPETA, { recursive: true, mode: 0o700 });

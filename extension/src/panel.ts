@@ -732,7 +732,7 @@ async function registrar(sha256: string): Promise<Registro | null> {
     const r = await fetch(API, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sha256, tipo: 'web', servicios: serviciosElegidos() }),
+      body: JSON.stringify({ sha256, tipo: 'web', servicios: serviciosElegidos(), origen: 'extension' }),
       signal: ctrl.signal,
     });
     const d = await r.json().catch(() => null);

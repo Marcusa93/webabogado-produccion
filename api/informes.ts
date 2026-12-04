@@ -92,7 +92,7 @@ async function crear(req: any, res: any) {
 
   const inicio = Date.now();
   const { sellos, fallas, ots, proximo } = await sellarCompleto(sha256, leerServicios(req.body?.servicios));
-  const { numero, registrado } = await registrarInforme(sha256, tipo as TipoInforme, sellos, { ots, proximo_resello: proximo });
+  const { numero, registrado } = await registrarInforme(sha256, tipo as TipoInforme, sellos, { ots, proximo_resello: proximo, origen: req.body?.origen === 'extension' ? 'extension' : 'web' });
 
   console.log(
     `[informe] ${tipo} ${[...sellos.map((s) => s.servicio), ...(ots ? ['Bitcoin'] : [])].join('+') || 'sin sellos'}` +
