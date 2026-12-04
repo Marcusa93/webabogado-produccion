@@ -5,7 +5,7 @@
 // Lo que muestra no pasó por la computadora de la persona: es la parte que no depende de ella.
 
 import { huella } from '@/lib/huellas';
-import type { Sello } from '@/lib/registro';
+import { serviciosElegidos, type Sello } from '@/lib/registro';
 
 const SITIO = 'https://www.marcorossi.com.ar';
 
@@ -28,7 +28,7 @@ export async function pedirCopia(url: string): Promise<CopiaServidor> {
     const r = await fetch(`${SITIO}/api/captura`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url }),
+      body: JSON.stringify({ url, servicios: serviciosElegidos() }),
       signal: ctrl.signal,
     });
     const d = await r.json().catch(() => null);

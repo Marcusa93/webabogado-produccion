@@ -1223,7 +1223,12 @@ function pintarServicios() {
     c.checked = elegidos.includes(c.value as Servicio);
     c.disabled = c.checked && elegidos.length === 1;
   }
-  $('sellos-resumen').textContent = `Sellos: ${enumerar(elegidos)}`;
+  const rfc = elegidos.filter((s) => s !== 'Bitcoin');
+  $('sellos-resumen').textContent = rfc.length ? `Sellos: ${enumerar(rfc)}` : 'Sellos: ninguna empresa (solo Bitcoin)';
+  const btc = elegidos.includes('Bitcoin');
+  $('bitcoin-opcion').classList.toggle('activo', btc);
+  $('bitcoin-titulo').textContent = btc ? 'Sellado también en la blockchain de Bitcoin' : 'Sellar también en la blockchain de Bitcoin';
+  $('bitcoin-pastilla').textContent = btc ? 'Activado' : 'Activar';
 }
 for (const c of document.querySelectorAll<HTMLInputElement>('input[name="servicio"]')) {
   c.addEventListener('change', () => {

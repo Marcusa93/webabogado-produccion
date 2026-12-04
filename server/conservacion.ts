@@ -1,10 +1,10 @@
 // Conservación a largo plazo de los informes registrados (los de /herramientas, la extensión y /api/captura).
 //
-// 1. Sello en Bitcoin: cada informe nace con un comprobante OpenTimestamps «pendiente» (server/ots.ts). Cada
+// 1. Sello en Bitcoin (opcional, si la persona lo eligió): el informe nace con un comprobante OpenTimestamps «pendiente» (server/ots.ts). Cada
 //    6 horas se completan los pendientes con los calendarios y se guarda el bloque de Bitcoin donde quedaron.
 // 2. Resellado: los sellos RFC 3161 valen mientras se pueda confiar en el certificado que los firmó. Antes de que
 //    venza (seis meses antes, y como mucho cada dos años) se vuelve a sellar el conjunto: la huella del informe y
-//    todos sus sellos anteriores, con Sectigo, DigiCert y Bitcoin. Así el informe sigue siendo verificable aunque
+//    todos sus sellos anteriores, con Sectigo y DigiCert. Así el informe sigue siendo verificable aunque
 //    los certificados originales venzan o los servicios dejen de existir (el criterio de RFC 4998).
 //
 // Huella de cada resellado: SHA-256 del texto «MR-RESELLO-1», salto de línea, la huella del informe y luego, uno
@@ -28,15 +28,18 @@ export interface Resello {
 export const SERVICIOS_SELLO = ['Sectigo', 'DigiCert', 'Bitcoin'] as const;
 export type ServicioSello = (typeof SERVICIOS_SELLO)[number];
 
-/** Los servicios que pidió la persona (por defecto, los tres). Sin ninguno válido, los tres. */
+/** Bitcoin es opcional: por defecto, solo los dos sellos RFC 3161. */
+export const SERVICIOS_POR_DEFECTO: readonly ServicioSello[] = ['Sectigo', 'DigiCert'];
+
+/** Los servicios que pidió la persona. Sin pedido o sin ninguno válido, los de por defecto. */
 export function leerServicios(v: unknown): ServicioSello[] {
-  if (!Array.isArray(v)) return [...SERVICIOS_SELLO];
+  if (!Array.isArray(v)) return [...SERVICIOS_POR_DEFECTO];
   const elegidos = SERVICIOS_SELLO.filter((s) => v.includes(s));
-  return elegidos.length ? elegidos : [...SERVICIOS_SELLO];
+  return elegidos.length ? elegidos : [...SERVICIOS_POR_DEFECTO];
 }
 
 /** Sellos RFC 3161 y de Bitcoin al mismo tiempo (los que se pidieron), y cuándo volver a sellar. */
-export async function sellarCompleto(sha256: string, servicios: readonly ServicioSello[] = SERVICIOS_SELLO) {
+export async function sellarCompleto(sha256: string, servicios: readonly ServicioSello[] = SERVICIOS_POR_DEFECTO) {
   const rfcPedidos = servicios.filter((s) => s !== 'Bitcoin');
   const [rfc, btc] = await Promise.all([
     rfcPedidos.length ? sellar(sha256, rfcPedidos) : Promise.resolve({ sellos: [], fallas: [] as string[] }),
@@ -82,7 +85,8 @@ async function resellar() {
     : [];
   for (const inf of lista) {
     const huella = huellaDeResello(inf.sha256, inf.sellos ?? [], inf.resellos ?? []);
-    const { sellos, ots, proximo } = await sellarCompleto(huella);
+    // Se resella con los sellos RFC 3161, que son los que vencen; el comprobante de Bitcoin original no vence.
+    const { sellos, ots, proximo } = await sellarCompleto(huella, SERVICIOS_POR_DEFECTO);
     if (!sellos.length && !ots) {
       console.log(`[conservacion] ${inf.numero}: no se pudo resellar`);
       continue;

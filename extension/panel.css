@@ -111,3 +111,15 @@ a.boton { display: inline-block; text-decoration: none; text-align: center; }
 .tarjeta.oscura .titulo.claro { font-size: 13px; }
 label.tilde { display: flex; gap: 6px; align-items: flex-start; font-weight: 600; }
 label.tilde input { width: auto; margin-top: 1px; }
+
+/* Sello en Bitcoin: opcional y destacado. */
+label.bitcoin { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; padding: 10px; border: 1px solid rgba(247, 147, 26, 0.45); border-radius: 12px; background: rgba(247, 147, 26, 0.05); cursor: pointer; font-weight: 400; }
+label.bitcoin:hover { background: rgba(247, 147, 26, 0.1); }
+label.bitcoin.activo { border-color: #f7931a; background: rgba(247, 147, 26, 0.12); }
+label.bitcoin input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+label.bitcoin:focus-within { outline: 2px solid #f7931a; outline-offset: 2px; }
+.logo-btc { width: 30px; height: 30px; flex-shrink: 0; }
+.texto-btc { flex: 1; font-size: 11px; line-height: 1.4; }
+.texto-btc b { display: block; font-size: 12.5px; margin-bottom: 2px; }
+.pastilla-btc { flex-shrink: 0; padding: 4px 10px; border-radius: 999px; border: 1px solid #f7931a; color: #c4720f; font-size: 11px; font-weight: 800; }
+label.bitcoin.activo .pastilla-btc { background: #f7931a; color: #fff; }

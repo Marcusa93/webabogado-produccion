@@ -28,19 +28,20 @@ export interface Registro {
 
 export type TipoInforme = 'archivo' | 'texto' | 'chat' | 'web';
 
-/** Servicios de sellado que se pueden elegir. Por defecto, los tres. */
+/** Servicios de sellado que se pueden elegir. Bitcoin es opcional: por defecto, Sectigo y DigiCert. */
 export const SERVICIOS = ['Sectigo', 'DigiCert', 'Bitcoin'] as const;
 export type Servicio = (typeof SERVICIOS)[number];
-const CLAVE_SERVICIOS = 'sellos-elegidos';
+export const SERVICIOS_POR_DEFECTO: Servicio[] = ['Sectigo', 'DigiCert'];
+const CLAVE_SERVICIOS = 'sellos-elegidos-2';
 
 /** Los que eligió la persona la última vez (quedan guardados en su navegador). */
 export function serviciosElegidos(): Servicio[] {
   try {
     const v = JSON.parse(localStorage.getItem(CLAVE_SERVICIOS) ?? 'null');
     const elegidos = Array.isArray(v) ? SERVICIOS.filter((s) => v.includes(s)) : [];
-    return elegidos.length ? elegidos : [...SERVICIOS];
+    return elegidos.length ? elegidos : [...SERVICIOS_POR_DEFECTO];
   } catch {
-    return [...SERVICIOS];
+    return [...SERVICIOS_POR_DEFECTO];
   }
 }
 

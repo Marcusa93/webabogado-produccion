@@ -12,14 +12,31 @@ import {
   type Servicio,
 } from "@/lib/registro";
 
-const DESCRIPCION: Record<Servicio, string> = {
-  Sectigo: "empresa certificadora, hora exacta (RFC 3161)",
-  DigiCert: "empresa certificadora, hora exacta (RFC 3161)",
-  Bitcoin:
-    "OpenTimestamps: descentralizado, no depende de ninguna empresa y no vence; precisión de alrededor de una hora",
-};
+/** Logo de Bitcoin (el símbolo ₿ sobre el círculo naranja). */
+export function LogoBitcoin({ size = 28 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" className="shrink-0">
+      <circle cx="32" cy="32" r="32" fill="#F7931A" />
+      <text
+        x="32"
+        y="45"
+        textAnchor="middle"
+        fontSize="38"
+        fontWeight="800"
+        fill="#fff"
+        fontFamily="system-ui, -apple-system, 'Segoe UI', Arial, sans-serif"
+        transform="rotate(14 32 32)"
+      >
+        ₿
+      </text>
+    </svg>
+  );
+}
 
-/** Qué servicios sellan: los tres por defecto; se recuerda la elección. Al menos uno. */
+/**
+ * Qué servicios sellan. Sectigo y DigiCert van por defecto; Bitcoin es opcional y se ofrece aparte, destacado.
+ * Se recuerda la elección. Tiene que quedar al menos uno.
+ */
 export function ElegirServicios() {
   const [elegidos, setElegidos] = useState<Servicio[]>(serviciosElegidos);
   const cambiar = (s: Servicio, si: boolean) => {
@@ -30,26 +47,59 @@ export function ElegirServicios() {
     setElegidos(nuevos);
     guardarServicios(nuevos);
   };
+  const bitcoin = elegidos.includes("Bitcoin");
+  const soloUno = (s: Servicio) => elegidos.length === 1 && elegidos.includes(s);
   return (
-    <div className="flex flex-col gap-1.5 pl-7 pt-1">
-      {SERVICIOS.map((s) => (
-        <label
-          key={s}
-          className="flex items-start gap-2 text-xs text-foreground/70 cursor-pointer"
-        >
-          <input
-            type="checkbox"
-            checked={elegidos.includes(s)}
-            disabled={elegidos.length === 1 && elegidos.includes(s)}
-            onChange={(e) => cambiar(s, e.target.checked)}
-            className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[hsl(var(--accent))]"
-          />
-          <span>
-            <span className="font-bold text-foreground/85">{s}</span> ·{" "}
-            {DESCRIPCION[s]}
+    <div className="flex flex-col gap-3 pl-7 pt-2">
+      <label
+        className={`flex items-start gap-3 rounded-xl border p-3 cursor-pointer transition-colors ${
+          bitcoin
+            ? "border-[#F7931A] bg-[#F7931A]/10"
+            : "border-[#F7931A]/40 bg-[#F7931A]/[0.04] hover:bg-[#F7931A]/10"
+        }`}
+      >
+        <input
+          type="checkbox"
+          checked={bitcoin}
+          disabled={soloUno("Bitcoin")}
+          onChange={(e) => cambiar("Bitcoin", e.target.checked)}
+          className="sr-only"
+        />
+        <LogoBitcoin />
+        <span className="flex-1 text-xs text-foreground/75 leading-relaxed">
+          <span className="block text-sm font-bold text-foreground">
+            {bitcoin ? "Sellado también en la blockchain de Bitcoin" : "Sellar también en la blockchain de Bitcoin"}
           </span>
-        </label>
-      ))}
+          Tu prueba queda anclada en la red más segura del mundo: no depende de ninguna empresa, no vence y
+          cualquiera la verifica en opentimestamps.org. Gratis. El bloque se confirma en unas horas.
+        </span>
+        <span
+          className={`self-center shrink-0 rounded-full px-3 py-1 text-xs font-bold ${
+            bitcoin ? "bg-[#F7931A] text-white" : "border border-[#F7931A] text-[#c4720f]"
+          }`}
+        >
+          {bitcoin ? "Activado" : "Activar"}
+        </span>
+      </label>
+      <div className="flex flex-col gap-1.5">
+        {(["Sectigo", "DigiCert"] as const).map((s) => (
+          <label
+            key={s}
+            className="flex items-start gap-2 text-xs text-foreground/70 cursor-pointer"
+          >
+            <input
+              type="checkbox"
+              checked={elegidos.includes(s)}
+              disabled={soloUno(s)}
+              onChange={(e) => cambiar(s, e.target.checked)}
+              className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[hsl(var(--accent))]"
+            />
+            <span>
+              <span className="font-bold text-foreground/85">{s}</span> · empresa certificadora, hora exacta (RFC 3161)
+            </span>
+          </label>
+        ))}
+      </div>
     </div>
   );
 }
@@ -76,8 +126,8 @@ export function SelloOpcion({
             <Clock size={14} className="text-accent" aria-hidden="true" />
             Sellar y registrar el informe (recomendado)
           </span>{" "}
-          Suma sellos de tiempo independientes (Sectigo, DigiCert y Bitcoin, a
-          elección) y un QR para verificarlo online. Solo se envía la huella,
+          Suma sellos de tiempo independientes (Sectigo y DigiCert y, si querés,
+          la blockchain de Bitcoin) y un QR para verificarlo online. Solo se envía la huella,
           nunca el archivo ni tus datos.
         </span>
       </label>

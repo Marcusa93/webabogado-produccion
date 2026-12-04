@@ -5,7 +5,7 @@
 
 import { unzipSync } from 'fflate';
 import { huella, todasLasHuellas, type Algoritmo } from '@/lib/huellas';
-import type { Registro, Sello } from '@/lib/registro';
+import { serviciosElegidos, type Registro, type Sello } from '@/lib/registro';
 
 export interface DatosCaptura {
   pedido: string;
@@ -102,7 +102,7 @@ export async function capturarPagina(
     const resp = await fetch('/api/captura', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url }),
+      body: JSON.stringify({ url, servicios: serviciosElegidos() }),
       signal: ctrl.signal,
     });
     status = resp.status;

@@ -91,12 +91,20 @@
         <label>Conversación o cuenta <input id="contraparte" maxlength="300" placeholder="Ej.: chat con Juan Pérez (facebook.com/…)"></label>
         <label>Detalle <textarea id="detalle" maxlength="300" rows="3"></textarea></label>
       </details>
+      <label class="bitcoin" id="bitcoin-opcion">
+        <input type="checkbox" name="servicio" value="Bitcoin">
+        <svg class="logo-btc" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#F7931A"/><text x="32" y="45" text-anchor="middle" font-size="38" font-weight="800" fill="#fff" font-family="system-ui, -apple-system, 'Segoe UI', Arial, sans-serif" transform="rotate(14 32 32)">₿</text></svg>
+        <span class="texto-btc">
+          <b id="bitcoin-titulo">Sellar también en la blockchain de Bitcoin</b>
+          Tu prueba queda anclada en la red más segura del mundo: no depende de ninguna empresa, no vence y cualquiera la verifica en opentimestamps.org. Gratis.
+        </span>
+        <span class="pastilla-btc" id="bitcoin-pastilla">Activar</span>
+      </label>
       <details>
-        <summary id="sellos-resumen">Sellos: Sectigo, DigiCert y Bitcoin</summary>
-        <p class="chico sin-margen">Recomendamos los tres: se complementan. Tiene que quedar al menos uno.</p>
+        <summary id="sellos-resumen">Sellos: Sectigo y DigiCert</summary>
+        <p class="chico sin-margen">Dos empresas certificadoras con la hora exacta. Tiene que quedar al menos un sello.</p>
         <label class="tilde"><input type="checkbox" name="servicio" value="Sectigo"> <span><b>Sectigo</b> · empresa certificadora, hora exacta (RFC 3161)</span></label>
         <label class="tilde"><input type="checkbox" name="servicio" value="DigiCert"> <span><b>DigiCert</b> · empresa certificadora, hora exacta (RFC 3161)</span></label>
-        <label class="tilde"><input type="checkbox" name="servicio" value="Bitcoin"> <span><b>Bitcoin</b> · OpenTimestamps: descentralizado, no depende de ninguna empresa y no vence; precisión de alrededor de una hora</span></label>
       </details>
       <button id="sellar" class="boton verde" type="button">Sellar y descargar</button>
     </section>
