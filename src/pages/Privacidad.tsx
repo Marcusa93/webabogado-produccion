@@ -329,6 +329,13 @@ export default function Privacidad() {
                 archivos ni datos tuyos. La declaración de obtención que completes va solo al PDF.
               </p>
               <p>
+                La huella también se registra en Bitcoin por medio de los calendarios públicos de OpenTimestamps
+                (opentimestamps.org), que reciben solo un resumen de la huella. Podés elegir con qué servicios sellar
+                (Sectigo, DigiCert, Bitcoin): al menos uno. Para que el informe siga siendo verificable con los años,
+                nuestro servidor vuelve a sellar el registro antes de que venzan los certificados de los sellos; para
+                eso usa solo las huellas y los sellos anteriores.
+              </p>
+              <p>
                 En el modo <strong>Página web</strong>, nuestro servidor abre el link que pegás, sin iniciar sesión, y
                 arma el paquete con la captura. El paquete queda en el servidor 30 minutos para que lo descargues y
                 después se borra.
@@ -336,10 +343,20 @@ export default function Privacidad() {
               <p>
                 La <strong>extensión «Sellá tu prueba»</strong> (para Chrome y Edge) captura, solo cuando vos lo pedís,
                 la pestaña en la que la abriste (con el permiso «pestaña activa»): una imagen de lo que se ve y una copia
-                de la página. En la captura automática, además, desplaza la conversación o la página para capturar cada
-                pantalla. Todo queda en tu computadora. A nuestro servidor solo le manda la huella SHA-256 del paquete,
-                para sellarlo y registrarlo como en la web. No lee otras pestañas, no guarda historial, no usa cookies
-                propias ni comparte datos con terceros, salvo la huella con Sectigo y DigiCert.
+                de la página, o un video de la pestaña con su sonido mientras Chrome muestra el aviso de que se está
+                compartiendo. En la captura automática, además, desplaza la conversación o la página para capturar cada
+                pantalla. Todo queda en tu computadora. A nuestro servidor le manda solo huellas SHA-256: la de cada
+                captura o tramo de video mientras trabajás (para sellarlos a los pocos segundos, sin registro) y la del
+                paquete final, para sellarlo y registrarlo como en la web. No lee otras pestañas, no guarda historial,
+                no usa cookies propias ni comparte datos con terceros, salvo las huellas con los servicios de sello.
+              </p>
+              <p>
+                Solo si tocás un botón, la extensión manda algo más: con «Pedir copia al servidor del estudio», el link
+                de la página, para que nuestro servidor la abra por su cuenta, sin tu sesión, como en el modo Página web.
+                Con «Mandar la prueba al estudio», el nombre, teléfono o mail y el mensaje que escribas y, si dejás
+                marcada la opción, el paquete sellado, que se guarda en el sistema del estudio junto con tu consulta. Lo
+                usamos solo para responderte y atender tu caso, con el mismo resguardo que cualquier consulta (puntos
+                anteriores). Si subís un paquete y no llegás a mandar la consulta, se borra a las 48 horas.
               </p>
             </Section>
 

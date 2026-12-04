@@ -16,7 +16,8 @@ import { NUMERO, ipDe, limitador, registro } from '../server/registroInformes';
 import { sendTelegramMessage, tgEscape } from '../src/lib/telegram.js';
 
 export const MAX_PAQUETE = 50 * 1024 * 1024;
-const limites = { subida: limitador(6, 200), consulta: limitador(5, 200) };
+// Topes por hora: por IP y en total. La subida es lo caro (hasta 50 MB cada una): 4 por IP y 30 en total.
+const limites = { subida: limitador(4, 30), consulta: limitador(5, 60) };
 
 const texto = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const emailValido = (v: string) => (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? v.toLowerCase() : '');

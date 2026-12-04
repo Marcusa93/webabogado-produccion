@@ -28,6 +28,30 @@ export interface Registro {
 
 export type TipoInforme = 'archivo' | 'texto' | 'chat' | 'web';
 
+/** Servicios de sellado que se pueden elegir. Por defecto, los tres. */
+export const SERVICIOS = ['Sectigo', 'DigiCert', 'Bitcoin'] as const;
+export type Servicio = (typeof SERVICIOS)[number];
+const CLAVE_SERVICIOS = 'sellos-elegidos';
+
+/** Los que eligió la persona la última vez (quedan guardados en su navegador). */
+export function serviciosElegidos(): Servicio[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(CLAVE_SERVICIOS) ?? 'null');
+    const elegidos = Array.isArray(v) ? SERVICIOS.filter((s) => v.includes(s)) : [];
+    return elegidos.length ? elegidos : [...SERVICIOS];
+  } catch {
+    return [...SERVICIOS];
+  }
+}
+
+export function guardarServicios(servicios: Servicio[]) {
+  try {
+    localStorage.setItem(CLAVE_SERVICIOS, JSON.stringify(servicios));
+  } catch {
+    /* sin almacenamiento: vale para esta vez */
+  }
+}
+
 export const URL_VERIFICAR = 'https://www.marcorossi.com.ar/verificar';
 export const urlDeVerificacion = (numero: string) => `${URL_VERIFICAR}?n=${encodeURIComponent(numero)}`;
 
@@ -48,11 +72,11 @@ const esSello = (s: any): s is Sello =>
   s && typeof s.servicio === 'string' && typeof s.hora === 'string' && typeof s.tsr === 'string';
 
 /** Pide los dos sellos y registra el informe. null si el servidor no respondió. */
-export async function registrarInforme(sha256: string, tipo: TipoInforme): Promise<Registro | null> {
+export async function registrarInforme(sha256: string, tipo: TipoInforme, servicios = serviciosElegidos()): Promise<Registro | null> {
   const { status, datos } = await pedir('/api/informes', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ sha256, tipo }),
+    body: JSON.stringify({ sha256, tipo, servicios }),
   });
   if (status !== 200 || !datos?.ok) return null;
   return {

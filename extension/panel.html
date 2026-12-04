@@ -91,6 +91,13 @@
         <label>Conversación o cuenta <input id="contraparte" maxlength="300" placeholder="Ej.: chat con Juan Pérez (facebook.com/…)"></label>
         <label>Detalle <textarea id="detalle" maxlength="300" rows="3"></textarea></label>
       </details>
+      <details>
+        <summary id="sellos-resumen">Sellos: Sectigo, DigiCert y Bitcoin</summary>
+        <p class="chico sin-margen">Recomendamos los tres: se complementan. Tiene que quedar al menos uno.</p>
+        <label class="tilde"><input type="checkbox" name="servicio" value="Sectigo"> <span><b>Sectigo</b> · empresa certificadora, hora exacta (RFC 3161)</span></label>
+        <label class="tilde"><input type="checkbox" name="servicio" value="DigiCert"> <span><b>DigiCert</b> · empresa certificadora, hora exacta (RFC 3161)</span></label>
+        <label class="tilde"><input type="checkbox" name="servicio" value="Bitcoin"> <span><b>Bitcoin</b> · OpenTimestamps: descentralizado, no depende de ninguna empresa y no vence; precisión de alrededor de una hora</span></label>
+      </details>
       <button id="sellar" class="boton verde" type="button">Sellar y descargar</button>
     </section>
     <p id="estado" class="estado" hidden></p>
@@ -104,6 +111,7 @@
         <button id="otra-vez-pdf" class="boton chico-boton" type="button">Bajar el PDF de nuevo</button>
       </div>
       <div id="tsr" class="acciones"></div>
+      <p id="ots-aviso" class="chico" hidden></p>
       <button id="copiar-escrito" class="boton chico-boton ancho" type="button" hidden>Copiar texto para el escrito</button>
       <button id="nueva" class="enlace" type="button">Empezar otra captura</button>
     </section>

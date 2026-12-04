@@ -6,6 +6,7 @@
 //   Pide dos sellos RFC 3161 (Sectigo y DigiCert, server/sellos.ts), arma el
 //   número de informe (MR-AAAAMMDD-XXXXXXXX, al azar) y lo registra en MR
 //   System (ingesta-web, tipo informe_registrar).
+//   `servicios` (opcional): cuáles pedir de 'Sectigo', 'DigiCert' y 'Bitcoin' (por defecto, los tres).
 //   También pide el sello en Bitcoin (OpenTimestamps, server/ots.ts) y programa el resellado (server/conservacion.ts).
 //   → { ok, numero, registrado, sellos: [{ servicio, hora, serie, politica, firmante, tsr }], ots: base64 | null }
 // POST { sha256, tipo: 'avance' }
@@ -35,7 +36,7 @@
 import { HUELLA, revisarSello, sellar, verificarSello, type Sello } from '../server/sellos';
 import { NUMERO, ipDe, limitador, registrarInforme, registro, type TipoInforme } from '../server/registroInformes';
 import { esOts, revisarOts } from '../server/ots';
-import { huellaDeResello, sellarCompleto, type Resello } from '../server/conservacion';
+import { huellaDeResello, leerServicios, sellarCompleto, type Resello } from '../server/conservacion';
 
 // Del navegador llegan huellas de archivos, textos y chats, y de la extensión de
 // Chrome (extension/), la del paquete de capturas («web», como /api/captura).
@@ -61,9 +62,13 @@ const superaLimite = (tipo: keyof typeof limites, ip: string) => limites[tipo](i
 
 async function avance(req: any, res: any, sha256: string) {
   if (superaLimite('avance', ipDe(req))) return res.status(429).json({ ok: false, error: 'Demasiados sellos seguidos.' });
-  let { sellos, fallas } = await sellar(sha256, ['DigiCert']);
-  if (!sellos.length) {
-    const otro = await sellar(sha256, ['Sectigo']);
+  // Los que eligió la persona: primero DigiCert y, si falla, Sectigo.
+  const elegidos = leerServicios(req.body?.servicios).filter((s) => s !== 'Bitcoin');
+  if (!elegidos.length) return res.status(200).json({ ok: true, sellos: [] });
+  const [primero, segundo] = elegidos.includes('DigiCert') ? ['DigiCert', elegidos.includes('Sectigo') ? 'Sectigo' : null] : ['Sectigo', null];
+  let { sellos, fallas } = await sellar(sha256, [primero!]);
+  if (!sellos.length && segundo) {
+    const otro = await sellar(sha256, [segundo]);
     sellos = otro.sellos;
     fallas = [...fallas, ...otro.fallas];
   }
@@ -86,7 +91,7 @@ async function crear(req: any, res: any) {
   }
 
   const inicio = Date.now();
-  const { sellos, fallas, ots, proximo } = await sellarCompleto(sha256);
+  const { sellos, fallas, ots, proximo } = await sellarCompleto(sha256, leerServicios(req.body?.servicios));
   const { numero, registrado } = await registrarInforme(sha256, tipo as TipoInforme, sellos, { ots, proximo_resello: proximo });
 
   console.log(

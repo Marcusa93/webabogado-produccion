@@ -11,7 +11,7 @@
 import { strToU8, zipSync, type Zippable } from 'fflate';
 import { huella, todasLasHuellas } from '@/lib/huellas';
 import { vistaParaInforme } from '@/lib/vistaImagen';
-import { descargarOts, descargarTsr, urlDeVerificacion, type Registro, type Sello } from '@/lib/registro';
+import { descargarOts, descargarTsr, guardarServicios, serviciosElegidos, urlDeVerificacion, type Servicio, type Registro, type Sello } from '@/lib/registro';
 import { DECLARACION_VACIA } from '@/lib/declaracion';
 import { generarInformeNavegador, type CapturaNavegador, type DatosInformeNavegador } from '@/lib/informeIntegridad';
 import { WHATSAPP_NUMBER } from '@/data/estudio';
@@ -732,7 +732,7 @@ async function registrar(sha256: string): Promise<Registro | null> {
     const r = await fetch(API, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sha256, tipo: 'web' }),
+      body: JSON.stringify({ sha256, tipo: 'web', servicios: serviciosElegidos() }),
       signal: ctrl.signal,
     });
     const d = await r.json().catch(() => null);
@@ -755,7 +755,18 @@ const TRANSCRIPCION_ENCABEZADO =
   'Es el texto que la página tenía en las pantallas capturadas, en orden. Puede omitir imágenes, audios, stickers o\n' +
   'mensajes que no llegaron a mostrarse. Las capturas y el video son la prueba; esto sirve para leerla y citarla.\n\n';
 
-const LEEME = (urls: string[], desde: string, hasta: string, conVideo: boolean, conCopia: boolean, conAvance: boolean, conTranscripcion: boolean) => `CAPTURA DESDE EL NAVEGADOR — «Sellá tu prueba» · Estudio Marco Rossi (www.marcorossi.com.ar)
+function textoSellos(servicios: Servicio[]): string {
+  const rfc = servicios.filter((s) => s !== 'Bitcoin');
+  const partes = [
+    rfc.length ? ` y está sellada por ${rfc.join(' y ')} (estándar RFC 3161)` : '',
+    servicios.includes('Bitcoin')
+      ? `${rfc.length ? '' : ' y está'} anclada en Bitcoin con OpenTimestamps (el comprobante .ots se baja aparte,\n  desde el panel o desde www.marcorossi.com.ar/verificar; se verifica con «ots verify» o en\n  opentimestamps.org, la web oficial del proyecto)`
+      : '',
+  ].filter(Boolean);
+  return partes.join(rfc.length && servicios.includes('Bitcoin') ? '\n  y ' : '');
+}
+
+const LEEME = (urls: string[], desde: string, hasta: string, conVideo: boolean, conCopia: boolean, conAvance: boolean, conTranscripcion: boolean, servicios: Servicio[]) => `CAPTURA DESDE EL NAVEGADOR — «Sellá tu prueba» · Estudio Marco Rossi (www.marcorossi.com.ar)
 
 Hecha con la extensión para el navegador, en la computadora de quien la generó y con su sesión iniciada.
 Páginas: ${urls.join('\n         ')}
@@ -794,9 +805,7 @@ Qué hay en este paquete
                    cada cambio de dirección mientras se grababa.
 
 Cómo verificarlo
-  La huella SHA-256 de este .zip figura en el informe PDF y está sellada por Sectigo y DigiCert
-  (estándar RFC 3161) y anclada en Bitcoin con OpenTimestamps (el comprobante .ots se baja aparte, desde
-  el panel o desde www.marcorossi.com.ar/verificar; se verifica con «ots verify» o en opentimestamps.org).
+  La huella SHA-256 de este .zip figura en el informe PDF${textoSellos(servicios)}.
   Si el .zip da la misma huella, es idéntico bit a bit:
     Windows:      certutil -hashfile "nombre.zip" SHA256
     Mac o Linux:  shasum -a 256 "nombre.zip"
@@ -884,7 +893,7 @@ async function sellar() {
       {
         ...archivos,
         'datos.json': strToU8(JSON.stringify(datos, null, 2)),
-        'LEEME.txt': strToU8(LEEME(urls, horas[0]!, horas[horas.length - 1]!, vids.length > 0, cops.length > 0, avance.length > 0, transcripcion.mensajes.length > 0)),
+        'LEEME.txt': strToU8(LEEME(urls, horas[0]!, horas[horas.length - 1]!, vids.length > 0, cops.length > 0, avance.length > 0, transcripcion.mensajes.length > 0, serviciosElegidos())),
         ...(transcripcion.mensajes.length ? { 'transcripcion.txt': strToU8(TRANSCRIPCION_ENCABEZADO + transcripcion.texto() + '\n') } : {}),
       },
       { level: 6, mtime: new Date() },
@@ -892,7 +901,7 @@ async function sellar() {
     const zipBytes = new Uint8Array(zip.buffer.slice(zip.byteOffset, zip.byteOffset + zip.byteLength));
     const [sha256, huellas] = await Promise.all([huella('SHA-256', zipBytes), todasLasHuellas(zipBytes)]);
 
-    estado('Sellando con Sectigo, DigiCert y Bitcoin…');
+    estado(`Sellando con ${enumerar(serviciosElegidos())}…`);
     const registro = await registrar(sha256);
 
     estado('Armando el informe PDF…');
@@ -995,7 +1004,9 @@ function mostrarResultado(registro: Registro | null, base: string) {
   $('detalle-resultado').textContent =
     (sellos.length
       ? `Sellado por ${sellos.map((s) => s.servicio).join(' y ')} a las ${hora(sellos[0]!.hora)}${registro?.ots ? ', y anclado en Bitcoin (se confirma en unas horas)' : ''}. `
-      : 'No se pudieron pedir los sellos de tiempo: el informe vale con la hora de la computadora. ') +
+      : registro?.ots
+        ? 'Anclado en Bitcoin: queda escrito en un bloque en unas horas. '
+        : 'No se pudieron pedir los sellos de tiempo: el informe vale con la hora de la computadora. ') +
     (registro?.numero ? `Verificable en ${urlDeVerificacion(registro.numero).replace('https://', '')}. ` : '') +
     `Guardá juntos ${base}.zip y el PDF: el .zip es la prueba.`;
   const texto =
@@ -1021,14 +1032,49 @@ function mostrarResultado(registro: Registro | null, base: string) {
             b.type = 'button';
             b.className = 'boton chico-boton';
             b.textContent = 'Sello Bitcoin (.ots)';
-            b.title = 'Comprobante OpenTimestamps: queda completo en unas horas, al confirmarse el bloque.';
-            const ots = registro.ots;
-            b.onclick = () => descargarOts(ots, `${base}.zip.ots`);
+            b.title = 'Baja el comprobante más completo que haya: en unas horas queda escrito en un bloque de Bitcoin.';
+            const pendiente = registro.ots;
+            const numero = registro.numero;
+            b.onclick = () => void bajarOts(numero, pendiente, `${base}.zip.ots`, b);
             return b;
           })(),
         ]
       : []),
   );
+}
+
+/**
+ * El comprobante de Bitcoin nace pendiente y se completa en unas horas. Al bajarlo se pide al registro el más
+ * completo (el servidor lo completa con los calendarios); si todavía no está en un bloque, baja el pendiente y avisa.
+ */
+async function bajarOts(numero: string | null, pendiente: string, nombre: string, boton: HTMLButtonElement) {
+  const aviso = $('ots-aviso');
+  boton.disabled = true;
+  try {
+    let ots = pendiente;
+    let bloque: number | undefined;
+    let hora: string | undefined;
+    if (numero) {
+      const r = await fetch(`${API}?n=${encodeURIComponent(numero)}`).then((x) => x.json()).catch(() => null);
+      const b = r?.informe?.bitcoin;
+      if (b && typeof b.ots === 'string') {
+        ots = b.ots;
+        if (typeof b.bloque === 'number') {
+          bloque = b.bloque;
+          hora = b.hora;
+        }
+      }
+    }
+    descargarOts(ots, nombre);
+    aviso.hidden = false;
+    aviso.textContent = bloque
+      ? `Comprobante completo: quedó en el bloque ${bloque.toLocaleString('es-AR')} de Bitcoin${hora ? ` (${new Date(hora).toLocaleString('es-AR', { timeZone: ZONA })})` : ''}. Se verifica en opentimestamps.org o con «ots verify».`
+      : 'Por ahora el comprobante está pendiente: en unas horas queda escrito en Bitcoin. Volvé a bajarlo más tarde desde acá' +
+        (numero ? ` o desde ${urlDeVerificacion(numero).replace('https://', '')}` : '') +
+        ', y guardalo junto al .zip.';
+  } finally {
+    boton.disabled = false;
+  }
 }
 
 function reiniciar() {
@@ -1043,6 +1089,7 @@ function reiniciar() {
   void borrarSesion();
   ultimo = null;
   prepararEstudio(null);
+  $('ots-aviso').hidden = true;
   $('resultado').hidden = true;
   $('consulta').hidden = true;
   ($('nombre') as HTMLInputElement).value = '';
@@ -1162,3 +1209,27 @@ void mostrarPestana();
 void seguirPestanaActiva();
 void ofrecerRetomar();
 dibujar();
+
+// --- Elegir los sellos ---------------------------------------------------------------------------
+// Los tres por defecto; la elección queda guardada. Al menos uno.
+
+function enumerar(lista: readonly string[]): string {
+  return lista.length > 1 ? `${lista.slice(0, -1).join(', ')} y ${lista[lista.length - 1]}` : (lista[0] ?? '');
+}
+
+function pintarServicios() {
+  const elegidos = serviciosElegidos();
+  for (const c of document.querySelectorAll<HTMLInputElement>('input[name="servicio"]')) {
+    c.checked = elegidos.includes(c.value as Servicio);
+    c.disabled = c.checked && elegidos.length === 1;
+  }
+  $('sellos-resumen').textContent = `Sellos: ${enumerar(elegidos)}`;
+}
+for (const c of document.querySelectorAll<HTMLInputElement>('input[name="servicio"]')) {
+  c.addEventListener('change', () => {
+    const marcados = [...document.querySelectorAll<HTMLInputElement>('input[name="servicio"]:checked')].map((x) => x.value as Servicio);
+    if (marcados.length) guardarServicios(marcados);
+    pintarServicios();
+  });
+}
+pintarServicios();

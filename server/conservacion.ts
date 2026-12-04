@@ -25,9 +25,23 @@ export interface Resello {
   ots?: string;
 }
 
-/** Sellos RFC 3161 y de Bitcoin al mismo tiempo, y cuándo volver a sellar. */
-export async function sellarCompleto(sha256: string) {
-  const [rfc, btc] = await Promise.all([sellar(sha256), sellarBitcoin(sha256).catch(() => ({ ots: null, calendarios: [] }))]);
+export const SERVICIOS_SELLO = ['Sectigo', 'DigiCert', 'Bitcoin'] as const;
+export type ServicioSello = (typeof SERVICIOS_SELLO)[number];
+
+/** Los servicios que pidió la persona (por defecto, los tres). Sin ninguno válido, los tres. */
+export function leerServicios(v: unknown): ServicioSello[] {
+  if (!Array.isArray(v)) return [...SERVICIOS_SELLO];
+  const elegidos = SERVICIOS_SELLO.filter((s) => v.includes(s));
+  return elegidos.length ? elegidos : [...SERVICIOS_SELLO];
+}
+
+/** Sellos RFC 3161 y de Bitcoin al mismo tiempo (los que se pidieron), y cuándo volver a sellar. */
+export async function sellarCompleto(sha256: string, servicios: readonly ServicioSello[] = SERVICIOS_SELLO) {
+  const rfcPedidos = servicios.filter((s) => s !== 'Bitcoin');
+  const [rfc, btc] = await Promise.all([
+    rfcPedidos.length ? sellar(sha256, rfcPedidos) : Promise.resolve({ sellos: [], fallas: [] as string[] }),
+    servicios.includes('Bitcoin') ? sellarBitcoin(sha256).catch(() => ({ ots: null, calendarios: [] })) : Promise.resolve({ ots: null, calendarios: [] }),
+  ]);
   const proximo = rfc.sellos.length ? await proximoResello(rfc.sellos).catch(() => null) : null;
   return { sellos: rfc.sellos, fallas: rfc.fallas, ots: btc.ots, proximo };
 }
@@ -90,6 +104,8 @@ async function vuelta() {
   try {
     await completarBitcoin();
     await resellar();
+    // Paquetes de «Mandar al estudio» que se subieron y no terminaron en consulta.
+    await registro({ tipo: 'prueba_limpiar' });
   } catch (e) {
     console.log(`[conservacion] ${e instanceof Error ? e.message : e}`);
   } finally {

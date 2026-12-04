@@ -10,7 +10,7 @@
 // anteriores dejarían de verificar.
 
 import { bytesDeTexto, huella } from '@/lib/huellas';
-import type { Sello } from '@/lib/registro';
+import { serviciosElegidos, type Sello } from '@/lib/registro';
 
 const API = 'https://www.marcorossi.com.ar/api/informes';
 /** Como mucho un sello de avance cada tanto: alcanza para acotar la hora y no satura a los selladores. */
@@ -108,6 +108,9 @@ async function sellarAhora() {
   const cubre = eslabones.length;
   if (!cubre || (sellos[sellos.length - 1]?.cubre ?? 0) >= cubre) return;
   ultimoPedido = Date.now();
+  // Solo con los selladores que eligió la persona (Bitcoin no sirve acá: tarda horas en completarse).
+  const rfc = serviciosElegidos().filter((x) => x !== 'Bitcoin');
+  if (!rfc.length) return;
   const generacion = eslabones;
   const h = await huellaDeCadena(cubre);
   const ctrl = new AbortController();
@@ -116,7 +119,7 @@ async function sellarAhora() {
     const r = await fetch(API, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sha256: h, tipo: 'avance' }),
+      body: JSON.stringify({ sha256: h, tipo: 'avance', servicios: rfc }),
       signal: ctrl.signal,
     });
     const d = await r.json().catch(() => null);
