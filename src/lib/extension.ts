@@ -4,11 +4,8 @@
 
 import { trackEvent } from '@/lib/analytics';
 
-/**
- * Encender (true) el día que Chrome Web Store apruebe la extensión. Mientras
- * esté en false no se muestra nada: el link todavía da «no encontrado».
- */
-export const EXTENSION_PUBLICADA = false;
+/** Publicada en Chrome Web Store (04/12/2026). En false no se muestra nada en la web. */
+export const EXTENSION_PUBLICADA = true;
 
 /** Ficha en la tienda (el número del elemento es fijo desde que se creó el borrador). */
 export const EXTENSION_URL = 'https://chromewebstore.google.com/detail/lfjlhnckeebdlcpadaifgboomghmnecn';
