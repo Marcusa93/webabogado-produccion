@@ -147,7 +147,7 @@ export default function QuienesSomos() {
     <section
       id="quienes-somos"
       ref={ref}
-      className="relative py-20 md:py-28 bg-background transition-colors duration-500 overflow-hidden"
+      className="relative py-14 md:py-28 bg-background transition-colors duration-500 overflow-hidden"
     >
       <div className="absolute inset-0 tech-grid opacity-10" />
 
@@ -172,15 +172,15 @@ export default function QuienesSomos() {
         </div>
 
         {/* Marco Rossi Highlighted Profile */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 md:gap-12 lg:gap-16 items-start mb-12 md:mb-16">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 md:gap-12 lg:gap-16 items-start mb-10 md:mb-16">
           {/* Left Column: Photo & Main Info */}
           <div className="lg:col-span-7 flex flex-col gap-8">
-            <div className="flex flex-col md:flex-row gap-8 items-center">
+            <div className="flex flex-col md:flex-row gap-6 md:gap-8 items-center">
               {/* Picture with 3D Effect */}
               <div
-                className={`shrink-0 w-full md:w-[350px] aspect-square rounded-[2rem] overflow-hidden shadow-2xl border border-foreground/10 relative group ${
-                  isInView ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-12'
-                } transition-all duration-1000 order-1`}
+                className={`shrink-0 w-full max-w-[280px] md:max-w-none md:w-[350px] aspect-square rounded-[2rem] overflow-hidden shadow-2xl border border-foreground/10 relative group ${
+                  isInView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
+                } transition-all duration-300 order-1`}
               >
                 <div
                   ref={marcoCardRef}
@@ -207,13 +207,13 @@ export default function QuienesSomos() {
 
               {/* Short Bio */}
               <div className="flex-1 order-2">
-                <h3 className="text-4xl lg:text-5xl font-black text-foreground mb-3 font-montserrat tracking-tight">
+                <h3 className="text-3xl md:text-4xl lg:text-5xl font-black text-foreground mb-3 font-montserrat tracking-tight">
                   {principal.name}
                 </h3>
-                <div className="text-accent font-bold text-lg mb-6 uppercase tracking-wider">
+                <div className="text-accent font-bold text-sm md:text-lg mb-4 md:mb-6 uppercase tracking-wider">
                   {principal.role}
                 </div>
-                <p className="text-foreground/70 text-lg leading-relaxed font-medium mb-8">
+                <p className="text-foreground/70 text-base md:text-lg leading-relaxed font-medium mb-6 md:mb-8">
                   {principal.bio}
                 </p>
                 <Link
@@ -231,7 +231,7 @@ export default function QuienesSomos() {
           </div>
 
           {/* Right Column: Credentials Sidebar */}
-          <div className="lg:col-span-5 bg-foreground/5 p-8 rounded-[2rem] border border-foreground/10 relative overflow-hidden">
+          <div className="hidden lg:block lg:col-span-5 bg-foreground/5 p-8 rounded-[2rem] border border-foreground/10 relative overflow-hidden">
             <div className="absolute top-0 right-0 p-4 opacity-10 text-foreground">
               <Scale size={120} />
             </div>
@@ -265,8 +265,8 @@ export default function QuienesSomos() {
           }`}
         >
           <div className="absolute -top-24 -right-24 w-80 h-80 bg-accent/10 rounded-full blur-[100px] pointer-events-none" />
-          <div className="relative flex flex-col md:flex-row gap-8 md:gap-12 p-8 md:p-12 items-center md:items-stretch text-center md:text-left">
-            <div className="w-48 md:w-56 aspect-[3/4] rounded-[2rem] overflow-hidden shadow-2xl border border-foreground/10 shrink-0">
+          <div className="relative flex flex-col md:flex-row gap-5 md:gap-12 p-6 md:p-12 items-center md:items-stretch text-center md:text-left">
+            <div className="w-32 md:w-56 aspect-[3/4] rounded-2xl md:rounded-[2rem] overflow-hidden shadow-2xl border border-foreground/10 shrink-0">
               <img
                 src={partner.image}
                 alt={partner.name}
@@ -275,7 +275,7 @@ export default function QuienesSomos() {
               />
             </div>
             <div className="flex-1 flex flex-col">
-              <span className="inline-flex self-center md:self-start items-center gap-2 px-3 py-1 rounded-full bg-accent/10 border border-accent/20 mb-5">
+              <span className="inline-flex self-center md:self-start items-center gap-2 px-3 py-1 rounded-full bg-accent/10 border border-accent/20 mb-3 md:mb-5">
                 <Scale size={12} className="text-accent" />
                 <span className="text-[10px] font-black tracking-[0.2em] text-accent uppercase font-montserrat">
                   Socio
@@ -284,14 +284,14 @@ export default function QuienesSomos() {
               <h3 className="text-3xl md:text-4xl lg:text-5xl font-black text-foreground mb-3 font-montserrat tracking-tight">
                 {partner.name}
               </h3>
-              <div className="text-accent font-bold text-sm md:text-base uppercase tracking-wider mb-6">
+              <div className="text-accent font-bold text-sm md:text-base uppercase tracking-wider mb-4 md:mb-6">
                 {partner.role}
               </div>
-              <p className="text-foreground/70 text-base md:text-lg leading-relaxed font-medium mb-8 max-w-2xl">
+              <p className="text-foreground/70 text-base md:text-lg leading-relaxed font-medium mb-6 md:mb-8 max-w-2xl">
                 {partner.bio}
               </p>
 
-              <div className="mt-auto flex items-center justify-between gap-4 pt-6 border-t border-foreground/5">
+              <div className="mt-auto flex items-center justify-between gap-4 pt-4 md:pt-6 border-t border-foreground/5">
                 <ProfileLink href={partner.link} />
                 <div className="flex items-center gap-3" title="Marca personal del abogado">
                   <span className="hidden sm:inline text-[10px] font-black uppercase tracking-[0.2em] text-foreground/60">

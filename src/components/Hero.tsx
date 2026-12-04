@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
 import { MessageCircle, MapPin, Scale, Award, Newspaper } from 'lucide-react';
 import BookingButton from './BookingButton';
+import BarraFija from './BarraFija';
 import TurnoLibre from './TurnoLibre';
 import { useWhatsappHref } from '@/lib/whatsapp';
 import { areas } from '@/data/areas';
@@ -23,56 +23,14 @@ const RESPALDO = [
 ];
 
 export default function Hero() {
-  // Sticky CTA bar aparece después de scrollear el primer viewport — combina
-  // Reservar (CTA primario) + WhatsApp (acción rápida secundaria).
-  const [showStickyCta, setShowStickyCta] = useState(false);
   const whatsappHref = useWhatsappHref();
-
-  useEffect(() => {
-    const handleScroll = () => {
-      // Mostrar el sticky CTA bar después del primer viewport.
-      setShowStickyCta(window.scrollY > window.innerHeight);
-    };
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
 
   return (
     <section
       id="inicio"
       className="relative min-h-screen flex items-center justify-center overflow-hidden bg-background px-4 md:px-0 transition-colors duration-500"
     >
-      {/* Sticky CTA Bar (post-scroll)
-          Mobile: full-width fija al fondo, dos elementos.
-          Desktop: cluster compacto bottom-right con Reservar + WhatsApp.
-          La idea: que la acción dominante post-scroll sea reservar, no chatear. */}
-      <div
-        className={`fixed bottom-3 left-3 right-3 sm:left-auto sm:right-6 sm:bottom-6 z-40 flex items-center gap-2 transition-all duration-500 ${
-          showStickyCta ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10 pointer-events-none'
-        }`}
-      >
-        <BookingButton
-          source="sticky"
-          label="Diagnóstico inicial sin cargo"
-          variant="primary"
-          icon={true}
-          className="flex-1 sm:flex-initial inline-flex items-center justify-center text-center leading-tight gap-2 px-4 py-3 sm:px-6 sm:py-3.5 bg-foreground text-background font-black rounded-2xl text-[13px] sm:text-base shadow-2xl hover:bg-accent hover:text-white transition-all duration-300 ring-1 ring-black/5 dark:ring-white/10"
-        />
-        <a
-          href={whatsappHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={() => trackWhatsAppClick('sticky')}
-          className="shrink-0 flex items-center justify-center w-[52px] h-[52px] sm:w-[54px] sm:h-[54px] rounded-2xl shadow-2xl transition-all duration-300 hover:scale-105 ring-1 ring-black/5"
-          style={{ backgroundColor: 'var(--whatsapp-green)' }}
-          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--whatsapp-green-hover)')}
-          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'var(--whatsapp-green)')}
-          aria-label="Pregunta rápida por WhatsApp"
-        >
-          <MessageCircle size={24} className="text-white fill-white" />
-        </a>
-      </div>
+      <BarraFija source="sticky" whatsappHref={whatsappHref} />
 
       {/* Gradient Overlays */}
       <div className="absolute inset-0 bg-gradient-to-b from-background/40 via-transparent to-background z-[1]" />

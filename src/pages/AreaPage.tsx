@@ -4,6 +4,7 @@ import { Check, ChevronDown, MessageCircle } from 'lucide-react';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
 import BookingButton from '@/components/BookingButton';
+import BarraFija from '@/components/BarraFija';
 import { areaIcons } from '@/components/areaIcons';
 import { areas, areaPath, workSteps } from '@/data/areas';
 import { guiaPath, guiasDeArea } from '@/data/guias';
@@ -184,6 +185,7 @@ export default function AreaPage() {
         </div>
       </main>
 
+      <BarraFija source={`area-${area.slug}-sticky`} area={area.slug} whatsappHref={whatsappHref} />
       <Footer />
     </div>
   );

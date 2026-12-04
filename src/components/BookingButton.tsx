@@ -180,7 +180,7 @@ export default function BookingButton({
       </button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-[960px] w-[95vw] h-[85vh] sm:h-[90vh] p-0 overflow-hidden bg-card">
+        <DialogContent sinBotonCerrar className="max-w-[960px] w-[95vw] h-[85vh] sm:h-[90vh] p-0 overflow-hidden bg-card">
           <DialogTitle className="sr-only">Agendar consulta</DialogTitle>
           <DialogDescription className="sr-only">
             Elegí día y horario para tu consulta. Recibís confirmación por mail.
@@ -189,7 +189,9 @@ export default function BookingButton({
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="absolute top-3 right-3 z-50 w-9 h-9 flex items-center justify-center rounded-full bg-foreground/10 hover:bg-foreground/20 text-foreground transition-colors"
+            // El calendario de Cal.com es siempre claro: colores fijos, no los del tema
+            // (en modo oscuro la cruz quedaba blanca sobre blanco).
+            className="absolute top-3 right-3 z-50 w-9 h-9 flex items-center justify-center rounded-full bg-[#0a1929] hover:bg-[#0a1929]/80 text-white shadow-md transition-colors"
             aria-label="Cerrar"
           >
             <X size={18} />

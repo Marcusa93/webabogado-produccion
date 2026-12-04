@@ -4,6 +4,7 @@ import { ChevronDown, MessageCircle } from 'lucide-react';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
 import BookingButton from '@/components/BookingButton';
+import BarraFija from '@/components/BarraFija';
 import GuiaDinamica from '@/components/GuiaDinamica';
 import { areas, areaPath } from '@/data/areas';
 import { guiaPath, guiasPublicadas, type Guia } from '@/data/guias';
@@ -137,6 +138,7 @@ function GuiaEstatica({ guia }: { guia: Guia }) {
         </article>
       </main>
 
+      <BarraFija source={`guia-${guia.slug}-sticky`} area={guia.area} whatsappHref={whatsappHref} />
       <Footer />
     </div>
   );

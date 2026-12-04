@@ -130,17 +130,19 @@ export default function Contacto() {
   const isSuccess = submitState === 'success';
 
   return (
-    <section id="contacto" className="relative py-24 md:py-32 pb-16 md:pb-24 transition-colors duration-500 overflow-hidden bg-background">
+    <section id="contacto" className="relative pt-14 md:pt-32 pb-16 md:pb-24 transition-colors duration-500 overflow-hidden bg-background">
       {/* Background Elements */}
       <div className="absolute inset-0 tech-grid opacity-[0.02]" />
       <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_top_left,_#577C8E_0%,_transparent_50%)] opacity-5" />
       <div className="absolute top-0 left-0 w-[600px] h-[600px] bg-blue-500/5 rounded-full blur-[140px] -z-10" />
 
       <div ref={ref} className="section-container relative z-10">
-        <div className="grid lg:grid-cols-2 gap-16 lg:gap-24 items-start">
+        <div className="grid lg:grid-cols-2 gap-10 lg:gap-24 items-start">
 
-          {/* Left Column: Intake Paragraph & Benefits */}
-          <div className={`transition-all duration-1000 ${isInView ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-12'}`}>
+          {/* Columna izquierda. En el celular se abre (display: contents) para intercalar el formulario:
+              texto, turnos, formulario y dirección. Desde lg vuelve a ser una columna. */}
+          <div className={`contents lg:block transition-all duration-300 ${isInView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'}`}>
+            <div className="order-1 lg:order-none">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/5 border border-accent/10 mb-8">
               <span className="text-[10px] font-bold tracking-[0.2em] text-accent uppercase">Contacto</span>
             </div>
@@ -151,27 +153,30 @@ export default function Contacto() {
               className="text-[clamp(2rem,5vw,3.75rem)] md:text-5xl lg:text-6xl font-black text-foreground mb-8 leading-[1.1] justify-start text-left"
             />
 
-            <p className="text-lg md:text-xl text-foreground/80 font-medium leading-relaxed mb-12 max-w-xl">
+            <p className="text-lg md:text-xl text-foreground/80 font-medium leading-relaxed mb-8 lg:mb-12 max-w-xl">
               En el diagnóstico inicial sin cargo escuchamos qué pasó, miramos tus papeles y te decimos cómo seguir y cuánto costaría. Son 20 minutos, por videollamada o en la oficina.
             </p>
 
             {/* Benefits Cards - Visual Separation */}
-            <div className="grid sm:grid-cols-3 gap-4 mb-12">
+            {/* En el celular, las tres en una línea y sin texto chico; desde sm, tarjetas completas. */}
+            <div className="grid grid-cols-3 gap-2 sm:gap-4 lg:mb-12">
               {[
                 { icon: Shield, title: "Secreto profesional", desc: "Lo que nos contás queda entre vos y el estudio." },
                 { icon: Clock, title: "Respuesta rápida", desc: "Te respondemos en menos de 24 horas hábiles." },
                 { icon: Smartphone, title: "Prueba digital", desc: "Sabemos preservar chats, mails y archivos para que sirvan como prueba." }
               ].map((benefit, i) => (
-                <div key={i} className="bg-card p-6 rounded-2xl border-2 border-foreground/10 shadow-md hover:shadow-lg transition-all duration-500 hover:-translate-y-1 group">
-                  <div className="w-12 h-12 rounded-xl bg-foreground/5 border border-foreground/10 flex items-center justify-center text-accent mb-4 group-hover:bg-accent group-hover:text-white transition-all duration-500 icon-hover">
-                    <benefit.icon size={24} />
+                <div key={i} className="bg-card p-3 sm:p-6 rounded-xl sm:rounded-2xl border sm:border-2 border-foreground/10 sm:shadow-md text-center sm:text-left">
+                  <div className="w-9 h-9 sm:w-12 sm:h-12 mx-auto sm:mx-0 rounded-lg sm:rounded-xl bg-foreground/5 border border-foreground/10 flex items-center justify-center text-accent mb-2 sm:mb-4">
+                    <benefit.icon className="w-[18px] h-[18px] sm:w-6 sm:h-6" />
                   </div>
-                  <h3 className="font-black text-foreground text-base mb-2">{benefit.title}</h3>
-                  <p className="text-foreground/60 text-sm font-medium leading-relaxed">{benefit.desc}</p>
+                  <h3 className="font-black text-foreground text-[12px] sm:text-base leading-tight sm:mb-2">{benefit.title}</h3>
+                  <p className="hidden sm:block text-foreground/60 text-sm font-medium leading-relaxed">{benefit.desc}</p>
                 </div>
               ))}
             </div>
+            </div>
 
+            <div className="order-2 lg:order-none">
             {/* Inline preview de los próximos 3 slots — reduce friction
                 mostrando disponibilidad real arriba del CTA tradicional.
                 Si Cal.com API falla / sin slots → BookingPreview retorna null
@@ -202,9 +207,10 @@ export default function Contacto() {
               </span>
               <span>¿Pregunta rápida? Escribime por WhatsApp →</span>
             </button>
+            </div>
 
-            {/* Oficina: dirección y horarios (fuente: src/data/estudio.ts) */}
-            <address className="not-italic mt-8 flex items-start gap-4 p-5 rounded-2xl border border-foreground/10 bg-card/60">
+            {/* Oficina: dirección y horarios (fuente: src/data/estudio.ts). En el celular va después del formulario. */}
+            <address className="order-4 lg:order-none not-italic lg:mt-8 flex items-start gap-4 p-5 rounded-2xl border border-foreground/10 bg-card/60">
               <span className="flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-xl bg-foreground/5 border border-foreground/10 text-accent">
                 <MapPin size={20} aria-hidden="true" />
               </span>
@@ -227,14 +233,14 @@ export default function Contacto() {
           </div>
 
           {/* Right Column: Form */}
-          <div className={`transition-all duration-1000 delay-200 ${isInView ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-12'}`}>
+          <div className={`order-3 lg:order-none transition-all duration-300 delay-75 ${isInView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'}`}>
             <div className="relative">
               <div className="absolute -inset-1 bg-gradient-to-r from-accent to-blue-500 rounded-[3rem] blur-2xl opacity-10" />
 
               <form
                 onSubmit={handleSubmit(onSubmit)}
                 noValidate
-                className="relative p-10 md:p-14 bg-card rounded-[3rem] border border-foreground/5 shadow-strong flex flex-col gap-8 group/form overflow-hidden"
+                className="relative p-6 sm:p-10 md:p-14 bg-card rounded-[2rem] sm:rounded-[3rem] border border-foreground/5 shadow-strong flex flex-col gap-8 group/form overflow-hidden"
               >
                 {/* Visual Indicator */}
                 <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-transparent via-accent to-transparent scale-x-0 group-hover/form:scale-x-100 transition-transform duration-1000" />
@@ -279,6 +285,7 @@ export default function Contacto() {
                       <input
                         id="contact-name"
                         type="text"
+                        autoComplete="name"
                         placeholder="Nombre completo o razón social"
                         aria-invalid={!!errors.nombre}
                         aria-describedby={errors.nombre ? 'contact-name-error' : undefined}

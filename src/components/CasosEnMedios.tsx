@@ -69,7 +69,7 @@ export default function CasosEnMedios() {
         <section
             id="casos-prensa"
             ref={ref}
-            className="relative py-20 md:py-28 bg-background transition-colors duration-500 overflow-hidden"
+            className="relative py-14 md:py-28 bg-background transition-colors duration-500 overflow-hidden"
         >
             {/* Background accents — consistentes con el resto del sitio */}
             <div className="absolute inset-0 tech-grid opacity-5 dark:tech-grid-dark dark:opacity-10 pointer-events-none" />
@@ -80,7 +80,7 @@ export default function CasosEnMedios() {
                 {/* Header */}
                 <div className="max-w-3xl mb-10 md:mb-14">
                     <div
-                        className={`inline-flex items-center gap-2 px-3 py-1 rounded-full bg-foreground/5 border border-foreground/10 mb-6 transition-all duration-700 ${isInView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
+                        className={`inline-flex items-center gap-2 px-3 py-1 rounded-full bg-foreground/5 border border-foreground/10 mb-6 transition-all duration-300 ${isInView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
                             }`}
                     >
                         <Scale size={12} className="text-accent" />
@@ -105,11 +105,11 @@ export default function CasosEnMedios() {
                     {cases.map((c, i) => (
                         <article
                             key={c.url}
-                            className={`group relative bg-card rounded-[2rem] border border-foreground/10 shadow-md hover:shadow-2xl transition-all duration-500 overflow-hidden ${isInView
+                            className={`group relative bg-card rounded-[2rem] border border-foreground/10 shadow-md hover:shadow-2xl transition-all duration-300 overflow-hidden ${isInView
                                 ? 'opacity-100 translate-y-0'
-                                : 'opacity-0 translate-y-12'
+                                : 'opacity-0 translate-y-3'
                                 }`}
-                            style={{ transitionDelay: `${200 + i * 150}ms` }}
+                            style={{ transitionDelay: `${i * 60}ms` }}
                         >
                             {/* Subtle hover glow */}
                             <div

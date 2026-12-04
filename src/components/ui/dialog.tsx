@@ -29,8 +29,11 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
+    /** true cuando el contenido trae su propio botón de cerrar (si no, quedan dos superpuestos). */
+    sinBotonCerrar?: boolean;
+  }
+>(({ className, children, sinBotonCerrar = false, ...props }, ref) => (
   <DialogPortal>
     <DialogOverlay />
     <DialogPrimitive.Content
@@ -42,10 +45,10 @@ const DialogContent = React.forwardRef<
       {...props}
     >
       {children}
-      <DialogPrimitive.Close className="absolute right-4 top-4 rounded-full p-2.5 bg-foreground/5 hover:bg-foreground/10 opacity-70 ring-offset-background transition-all data-[state=open]:bg-accent data-[state=open]:text-muted-foreground hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none z-[60]">
+      {!sinBotonCerrar && <DialogPrimitive.Close className="absolute right-4 top-4 rounded-full p-2.5 bg-foreground/5 hover:bg-foreground/10 opacity-70 ring-offset-background transition-all data-[state=open]:bg-accent data-[state=open]:text-muted-foreground hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none z-[60]">
         <X className="h-5 w-5" />
         <span className="sr-only">Cerrar</span>
-      </DialogPrimitive.Close>
+      </DialogPrimitive.Close>}
     </DialogPrimitive.Content>
   </DialogPortal>
 ));

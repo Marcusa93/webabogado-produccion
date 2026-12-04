@@ -32,8 +32,8 @@ export default function StaggeredTitle({ text, className = "", wordClassName = "
                             dentro del flex no se dibuja (la separación la da gap-x-3). */}
                         {i > 0 && ' '}
                         <span
-                            className={`inline-block transition-all duration-700 ${isInView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}
-                            style={{ transitionDelay: `${100 + (i * 50)}ms` }}
+                            className={`inline-block transition-all duration-300 ${isInView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'}`}
+                            style={{ transitionDelay: `${i * 30}ms` }}
                         >
                             {isHighlighted ? (
                                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-accent to-blue-400">{word}</span>

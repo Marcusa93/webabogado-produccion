@@ -7,12 +7,16 @@ import logoNavy from '@/assets/logo-navy.svg';
 
 const isAnchor = (href: string) => href.startsWith('#');
 
+// Una ruta queda marcada también en sus páginas internas (/guias → /guias/me-despidieron-que-hacer).
+const enRuta = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
+
 // Cada link puede ser un anchor del home (`#section`) o una ruta absoluta (`/path`).
 // El handler en `scrollToSection` discrimina y usa router en lugar de scroll cuando es ruta.
 const navLinks = [
   { href: '#inicio', label: 'Inicio' },
   { href: '#especialidades', label: 'Áreas' },
   { href: '/herramientas', label: 'Herramientas' },
+  { href: '/guias', label: 'Guías' },
   { href: '#quienes-somos', label: 'Nuestro Equipo' },
   { href: '#contacto', label: 'Contacto' },
 ];
@@ -155,11 +159,11 @@ export default function Navigation() {
             </a>
 
             {/* Desktop Navigation */}
-            <ul className="hidden lg:flex items-center gap-6 xl:gap-8 mx-auto">
+            <ul className="hidden lg:flex items-center gap-4 xl:gap-8 mx-auto">
               {navLinks.map((link) => {
                 const isActive = isAnchor(link.href)
                   ? location.pathname === '/' && activeSection === link.href.substring(1)
-                  : location.pathname === link.href;
+                  : enRuta(location.pathname, link.href);
                 const isDark = theme === 'dark';
 
                 return (
@@ -213,7 +217,7 @@ export default function Navigation() {
                 ? 'text-foreground fixed top-4 right-4'
                 : (theme === 'dark' ? 'text-white' : 'text-navy-deep')
                 }`}
-              aria-label="Toggle menu"
+              aria-label={isMobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
               aria-expanded={isMobileMenuOpen}
             >
               {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
@@ -250,7 +254,7 @@ export default function Navigation() {
                   className={`block py-1.5 text-xl font-black transition-colors ${
                     (isAnchor(link.href)
                       ? location.pathname === '/' && activeSection === link.href.substring(1)
-                      : location.pathname === link.href)
+                      : enRuta(location.pathname, link.href))
                       ? 'text-accent'
                       : 'text-foreground/90 dark:text-white/90 hover:text-accent'
                   }`}

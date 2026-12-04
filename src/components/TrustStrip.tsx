@@ -134,7 +134,7 @@ export default function TrustStrip() {
     >
       <div className="section-container">
         <div
-          className={`text-center mb-7 md:mb-9 transition-all duration-700 ${
+          className={`text-center mb-7 md:mb-9 transition-all duration-300 ${
             isInView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
           }`}
         >
@@ -144,7 +144,7 @@ export default function TrustStrip() {
         </div>
 
         <ul
-          className={`flex flex-wrap items-center justify-center gap-x-10 gap-y-7 md:gap-x-14 lg:gap-x-16 transition-all duration-700 delay-150 ${
+          className={`flex flex-wrap items-center justify-center gap-x-10 gap-y-7 md:gap-x-14 lg:gap-x-16 transition-all duration-300 delay-75 ${
             isInView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
           }`}
         >
