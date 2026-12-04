@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --navy: #0a1929;
+        --tinta: #1c2a37;
+        --gris: #5d6c79;
+        --acento: #567c8f;
+        --fondo: #f4f7f9;
+        --linea: #d9e1e6;
+        --verde: #0f8a5f;
+        --verde-claro: #34d399;
+        --btc: #f7931a;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--navy);
+      }
+      #root {
+        width: 100%;
+        height: 100%;
+        font-family: "Montserrat", sans-serif;
+      }
+      #fondo {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(1200px 700px at 30% 20%, rgba(86, 124, 143, 0.28), rgba(10, 25, 41, 0) 70%),
+          var(--navy);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="31.5"
+      data-width="1920"
+      data-height="1080"
+    >
+      <div id="fondo"></div>
+      <div
+        id="navegador"
+        data-composition-id="navegador"
+        data-composition-src="compositions/navegador.html"
+        data-start="0"
+        data-duration="18.05"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+        style="z-index: 1"
+      ></div>
+      <div
+        id="informe"
+        data-composition-id="informe"
+        data-composition-src="compositions/informe.html"
+        data-start="17.95"
+        data-duration="4.65"
+        data-track-index="2"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+        style="z-index: 2"
+      ></div>
+      <div
+        id="verificar"
+        data-composition-id="verificar"
+        data-composition-src="compositions/verificar.html"
+        data-start="22.6"
+        data-duration="3.9"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+        style="z-index: 3"
+      ></div>
+      <div
+        id="cierre"
+        data-composition-id="cierre"
+        data-composition-src="compositions/cierre.html"
+        data-start="26.2"
+        data-duration="5.3"
+        data-track-index="2"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+        style="z-index: 4"
+      ></div>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

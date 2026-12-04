@@ -1,0 +1,310 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Montserrat", sans-serif;
+    }
+    #v-telefono {
+      position: absolute;
+      left: 330px;
+      top: 60px;
+      width: 470px;
+      height: 960px;
+      border-radius: 64px;
+      background: #04101b;
+      box-shadow: 0 40px 100px rgba(0, 0, 0, 0.55), inset 0 0 0 3px #22384c;
+      transform-origin: 235px 350px;
+    }
+    #v-pantalla {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      width: 442px;
+      height: 932px;
+      border-radius: 52px;
+      overflow: hidden;
+      background: #1b2630;
+    }
+    /* Vista de la cámara */
+    #v-camara {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(500px 600px at 50% 40%, #3a4650, #151d24);
+    }
+    #v-papel {
+      position: absolute;
+      left: 41px;
+      top: 156px;
+      width: 360px;
+      height: 360px;
+      border-radius: 10px;
+      background: #f4f7f9;
+    }
+    #v-papel img {
+      position: absolute;
+      left: 30px;
+      top: 30px;
+      width: 300px;
+      height: 300px;
+    }
+    .v-esq {
+      position: absolute;
+      width: 54px;
+      height: 54px;
+      border-color: #34d399;
+      border-style: solid;
+    }
+    #v-linea {
+      position: absolute;
+      left: 61px;
+      top: 186px;
+      width: 320px;
+      height: 4px;
+      border-radius: 2px;
+      background: #34d399;
+      box-shadow: 0 0 18px #34d399;
+    }
+    #v-apunta {
+      position: absolute;
+      left: 0;
+      top: 600px;
+      width: 442px;
+      text-align: center;
+      color: #fff;
+      font-size: 20px;
+      font-weight: 700;
+    }
+    /* Página de verificación */
+    #v-web {
+      position: absolute;
+      inset: 0;
+      background: #fff;
+      clip-path: circle(0px at 221px 336px);
+      color: #0a1929;
+    }
+    #v-url {
+      position: absolute;
+      left: 22px;
+      top: 54px;
+      width: 398px;
+      height: 50px;
+      border-radius: 25px;
+      background: #f1f4f7;
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 50px;
+      padding-left: 46px;
+      color: #1c2a37;
+      white-space: nowrap;
+    }
+    #v-url svg {
+      position: absolute;
+      left: 18px;
+      top: 15px;
+      width: 18px;
+      height: 20px;
+    }
+    #v-logo {
+      position: absolute;
+      left: 28px;
+      top: 128px;
+      height: 42px;
+    }
+    #v-tit {
+      position: absolute;
+      left: 28px;
+      top: 192px;
+      font-size: 29px;
+      font-weight: 800;
+    }
+    #v-tarjeta {
+      position: absolute;
+      left: 22px;
+      top: 248px;
+      width: 398px;
+      height: 476px;
+      border-radius: 28px;
+      border: 3px solid rgba(16, 185, 129, 0.45);
+      padding: 22px 22px;
+    }
+    #v-reg {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    #v-reg svg {
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+    }
+    #v-reg b {
+      display: block;
+      font-size: 24px;
+      font-weight: 900;
+    }
+    #v-reg span {
+      display: block;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 15px;
+      color: #5d6c79;
+    }
+    #v-ok {
+      margin-top: 22px;
+      height: 84px;
+      border-radius: 20px;
+      background: #059669;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      font-size: 36px;
+      font-weight: 900;
+    }
+    #v-ok svg {
+      width: 42px;
+      height: 42px;
+    }
+    .v-fila {
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: #f4f7f9;
+      border: 1px solid #e4e9ed;
+    }
+    .v-fila b {
+      display: block;
+      font-size: 20px;
+      font-weight: 900;
+    }
+    .v-fila span {
+      display: block;
+      font-size: 16px;
+      font-weight: 700;
+      color: #059669;
+      margin-top: 2px;
+    }
+    #v-huella {
+      position: absolute;
+      left: 22px;
+      top: 744px;
+      width: 398px;
+    }
+    #v-huella b {
+      display: block;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: #5d6c79;
+    }
+    #v-huella div {
+      margin-top: 8px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: #f1f4f7;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 15px;
+      line-height: 22px;
+      color: #1c2a37;
+    }
+    /* Texto de la derecha */
+    #v-texto {
+      position: absolute;
+      left: 900px;
+      top: 360px;
+      width: 960px;
+      color: #fff;
+    }
+    .v-l1 {
+      font-size: 66px;
+      line-height: 82px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    .v-l2 {
+      font-size: 40px;
+      line-height: 60px;
+      font-weight: 600;
+      color: #c9d5de;
+      margin-top: 8px;
+    }
+    .v-l3 {
+      font-size: 44px;
+      line-height: 62px;
+      font-weight: 800;
+      color: #34d399;
+      white-space: nowrap;
+    }
+  </style>
+  <div id="root" data-composition-id="verificar" data-width="1920" data-height="1080">
+    <div id="v-telefono">
+      <div id="v-pantalla">
+        <div id="v-camara">
+          <div id="v-papel"><img src="assets/qr-verificar.svg" alt="" /></div>
+          <div class="v-esq" style="left: 25px; top: 140px; border-width: 6px 0 0 6px; border-radius: 16px 0 0 0"></div>
+          <div class="v-esq" style="left: 363px; top: 140px; border-width: 6px 6px 0 0; border-radius: 0 16px 0 0"></div>
+          <div class="v-esq" style="left: 25px; top: 478px; border-width: 0 0 6px 6px; border-radius: 0 0 0 16px"></div>
+          <div class="v-esq" style="left: 363px; top: 478px; border-width: 0 6px 6px 0; border-radius: 0 0 16px 0"></div>
+          <div id="v-linea"></div>
+          <div id="v-apunta">Apuntá al código QR</div>
+        </div>
+        <div id="v-web">
+          <div id="v-url">
+            <svg viewBox="0 0 18 20"><rect x="1" y="8" width="16" height="11" rx="2" fill="#5d6c79" /><path d="M4.5 8V6a4.5 4.5 0 0 1 9 0v2" stroke="#5d6c79" stroke-width="2.2" fill="none" /></svg>
+            www.marcorossi.com.ar/verificar
+          </div>
+          <img id="v-logo" src="assets/logo-mr.png" alt="Marco Rossi Abogado" />
+          <div id="v-tit">Verificar un informe</div>
+          <div id="v-tarjeta">
+            <div id="v-reg">
+              <svg viewBox="0 0 40 40"><path d="M20 3l14 5v10c0 9-6 16-14 19C12 34 6 27 6 18V8z" fill="#10b981" /><path d="M13 20l5 5 9-10" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              <div><b>Informe registrado</b><span>MR-20261204-7KQ4D2XA</span></div>
+            </div>
+            <div id="v-ok">
+              <svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="19" fill="none" stroke="#fff" stroke-width="3.5" /><path d="M12 21.5l6 6 12-13" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              Verificado
+            </div>
+            <div id="v-f1" class="v-fila"><b>Sectigo</b><span>Firma verificada ahora</span></div>
+            <div id="v-f2" class="v-fila"><b>DigiCert</b><span>Firma verificada ahora</span></div>
+            <div id="v-f3" class="v-fila"><b>Bitcoin</b><span>Confirmado en la blockchain</span></div>
+          </div>
+          <div id="v-huella">
+            <b>HUELLA SHA-256 REGISTRADA</b>
+            <div>9f2c4a7e1b83d05c6e4f9a12b7c8d3e0<br />5a6f1c2b9d8e7f40a3b5c6d7e8f9012a</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="v-texto">
+      <div class="v-l1">Cualquiera lo verifica.</div>
+      <div class="v-l2">Con el código QR o en</div>
+      <div class="v-l3">www.marcorossi.com.ar/verificar</div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+
+      // Llega desde el QR del informe: el teléfono arranca grande, con el QR en el centro
+      tl.fromTo("#v-telefono", { scale: 3.6, x: 395, y: 130 }, { scale: 1, x: 0, y: 0, duration: 0.75, ease: "expo.out" }, 0);
+      tl.fromTo("#v-linea", { opacity: 0 }, { opacity: 1, duration: 0.1 }, 0.7);
+      tl.fromTo("#v-linea", { y: 0 }, { y: 300, duration: 0.55, ease: "power1.inOut", immediateRender: false }, 0.75);
+      tl.fromTo("#v-web", { clipPath: "circle(0px at 221px 336px)" }, { clipPath: "circle(1000px at 221px 336px)", duration: 0.35, ease: "power2.in" }, 1.3);
+
+      tl.fromTo("#v-ok", { opacity: 0, scale: 0.86 }, { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(1.6)" }, 1.75);
+      tl.fromTo("#v-f1, #v-f2, #v-f3", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.3, stagger: 0.15, ease: "power3.out" }, 2.0);
+
+      // Texto
+      tl.fromTo(".v-l1", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2 }, 0.45);
+      tl.fromTo(".v-l2, .v-l3", { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.4, stagger: 0.12, ease: "expo.out" }, 0.8);
+
+      // Salida
+      tl.to("#v-texto", { opacity: 0, filter: "blur(8px)", duration: 0.2 }, 3.4);
+      tl.to("#v-telefono", { y: 260, opacity: 0, duration: 0.4, ease: "power3.in" }, 3.4);
+
+      window.__timelines["verificar"] = tl;
+    })();
+  </script>
+</template>

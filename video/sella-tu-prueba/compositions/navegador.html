@@ -1,0 +1,987 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Montserrat", sans-serif;
+      color: #1c2a37;
+    }
+    #n-camara {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+      transform-origin: 0 0;
+    }
+    /* Ventana del navegador (genérica, sin marcas) */
+    #n-ventana {
+      position: absolute;
+      left: 80px;
+      top: 170px;
+      width: 1760px;
+      height: 870px;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #fff;
+      box-shadow: 0 40px 90px rgba(0, 0, 0, 0.45);
+    }
+    .n-pestanas {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1760px;
+      height: 44px;
+      background: #dde4ea;
+    }
+    .n-puntos {
+      position: absolute;
+      left: 22px;
+      top: 15px;
+      display: flex;
+      gap: 9px;
+    }
+    .n-puntos i {
+      display: block;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #b7c3cc;
+    }
+    .n-tab {
+      position: absolute;
+      left: 110px;
+      top: 8px;
+      width: 300px;
+      height: 36px;
+      border-radius: 10px 10px 0 0;
+      background: #fff;
+      font-size: 17px;
+      font-weight: 600;
+      line-height: 36px;
+      padding-left: 18px;
+      color: #1c2a37;
+    }
+    .n-barra {
+      position: absolute;
+      left: 0;
+      top: 44px;
+      width: 1760px;
+      height: 56px;
+      background: #fff;
+      border-bottom: 1px solid #d9e1e6;
+    }
+    .n-flechas {
+      position: absolute;
+      left: 24px;
+      top: 14px;
+      font-size: 22px;
+      color: #5d6c79;
+      letter-spacing: 14px;
+      font-weight: 700;
+    }
+    .n-url {
+      position: absolute;
+      left: 150px;
+      top: 9px;
+      width: 1440px;
+      height: 38px;
+      border-radius: 19px;
+      background: #f1f4f7;
+      font-size: 18px;
+      line-height: 38px;
+      padding-left: 22px;
+      color: #2c3a46;
+    }
+    #n-icono {
+      position: absolute;
+      left: 1692px;
+      top: 9px;
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+    }
+    /* App de chat ficticia */
+    .n-lateral {
+      position: absolute;
+      left: 0;
+      top: 100px;
+      width: 360px;
+      height: 770px;
+      background: #f4f7f9;
+      border-right: 1px solid #d9e1e6;
+    }
+    .n-lateral h3 {
+      font-size: 24px;
+      font-weight: 800;
+      color: #0a1929;
+      padding: 24px 24px 14px;
+    }
+    .n-contacto {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      height: 84px;
+      padding: 0 24px;
+      border-top: 1px solid #e4e9ed;
+    }
+    .n-contacto.activo {
+      background: #e3ebf0;
+    }
+    .n-av {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 52px;
+      text-align: center;
+      color: #fff;
+      background: #6a8291;
+    }
+    .n-contacto b {
+      display: block;
+      font-size: 19px;
+      font-weight: 700;
+      color: #0a1929;
+    }
+    .n-contacto span {
+      display: block;
+      font-size: 16px;
+      color: #4f5d69;
+      white-space: nowrap;
+    }
+    .n-chat {
+      position: absolute;
+      left: 360px;
+      top: 100px;
+      width: 800px;
+      height: 770px;
+      background: #eef2f5;
+    }
+    .n-chat-cab {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 800px;
+      height: 76px;
+      background: #fff;
+      border-bottom: 1px solid #d9e1e6;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 0 24px;
+    }
+    .n-chat-cab b {
+      display: block;
+      font-size: 21px;
+      font-weight: 700;
+      color: #0a1929;
+    }
+    .n-chat-cab span {
+      display: block;
+      font-size: 16px;
+      color: #4f5d69;
+    }
+    #n-area {
+      position: absolute;
+      left: 0;
+      top: 76px;
+      width: 800px;
+      height: 618px;
+      overflow: hidden;
+    }
+    #n-lista {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 800px;
+      padding: 40px 28px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .m {
+      max-width: 620px;
+      padding: 14px 20px;
+      border-radius: 18px;
+      font-size: 22px;
+      line-height: 32px;
+      background: #fff;
+      color: #1c2a37;
+      align-self: flex-start;
+      box-shadow: 0 1px 0 rgba(10, 25, 41, 0.08);
+    }
+    .m.yo {
+      align-self: flex-end;
+      background: #d6e6ef;
+    }
+    .m.l1 {
+      height: 60px;
+      white-space: nowrap;
+    }
+    .m.l2 {
+      height: 92px;
+    }
+    .m.adj {
+      font-weight: 700;
+      color: #3b6276;
+    }
+    .chip {
+      align-self: center;
+      height: 44px;
+      padding: 0 20px;
+      border-radius: 22px;
+      background: #dbe3e9;
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 44px;
+      color: #4b5b68;
+    }
+    #n-amenaza {
+      background: #fff;
+      border: 2px solid #e3b6b0;
+    }
+    .n-escribir {
+      position: absolute;
+      left: 0;
+      top: 694px;
+      width: 800px;
+      height: 76px;
+      background: #fff;
+      border-top: 1px solid #d9e1e6;
+    }
+    .n-escribir div {
+      position: absolute;
+      left: 24px;
+      top: 15px;
+      width: 752px;
+      height: 46px;
+      border-radius: 23px;
+      background: #f1f4f7;
+      font-size: 18px;
+      line-height: 46px;
+      padding-left: 22px;
+      color: #5d6c79;
+    }
+    #n-flash {
+      position: absolute;
+      left: 360px;
+      top: 176px;
+      width: 800px;
+      height: 618px;
+      background: #fff;
+      opacity: 0;
+    }
+    .n-detalles {
+      position: absolute;
+      left: 1160px;
+      top: 100px;
+      width: 600px;
+      height: 770px;
+      background: #fff;
+      border-left: 1px solid #d9e1e6;
+      text-align: center;
+      padding-top: 70px;
+    }
+    .n-detalles .n-av {
+      width: 130px;
+      height: 130px;
+      line-height: 130px;
+      font-size: 44px;
+      margin: 0 auto 22px;
+    }
+    .n-detalles b {
+      display: block;
+      font-size: 26px;
+      color: #0a1929;
+    }
+    .n-detalles span {
+      display: block;
+      font-size: 18px;
+      color: #4f5d69;
+      margin-top: 6px;
+    }
+    /* Panel lateral de la extensión: copia de extension/panel.css, a escala */
+    #n-panel {
+      position: absolute;
+      left: 1160px;
+      top: 100px;
+      width: 600px;
+      height: 770px;
+      background: #fff;
+      border-left: 1px solid #d9e1e6;
+      overflow: hidden;
+      box-shadow: -20px 0 40px rgba(10, 25, 41, 0.12);
+    }
+    .p-cab {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 600px;
+      height: 100px;
+      background: #0a1929;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      padding: 0 26px;
+      z-index: 2;
+    }
+    .p-cab img {
+      width: 58px;
+      height: 58px;
+      border-radius: 12px;
+    }
+    .p-cab strong {
+      display: block;
+      font-size: 27px;
+      font-weight: 800;
+    }
+    .p-cab span {
+      display: block;
+      font-size: 18px;
+      color: #b9c7d1;
+    }
+    #p-scroll {
+      position: absolute;
+      left: 0;
+      top: 100px;
+      width: 600px;
+    }
+    .p-bloque {
+      position: absolute;
+      left: 24px;
+      width: 552px;
+    }
+    .tarjeta {
+      background: #f4f7f9;
+      border: 2px solid #d9e1e6;
+      border-radius: 18px;
+      padding: 16px 20px;
+    }
+    .rotulo {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #567c8f;
+      margin-bottom: 6px;
+    }
+    .p-titulo {
+      font-size: 21px;
+      font-weight: 700;
+      color: #0a1929;
+    }
+    .p-chico {
+      font-size: 17px;
+      color: #5d6c79;
+      margin-top: 2px;
+    }
+    .boton {
+      border-radius: 14px;
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #fff;
+      text-align: center;
+    }
+    .boton.primario {
+      background: #0a1929;
+      height: 64px;
+      line-height: 64px;
+    }
+    .p-dos {
+      display: flex;
+      gap: 12px;
+    }
+    .chico-boton {
+      flex: 1;
+      height: 58px;
+      line-height: 54px;
+      font-size: 16px;
+      background: #fff;
+      color: #0a1929;
+      border: 2px solid #d9e1e6;
+    }
+    #p-subir.activo-b {
+      border-color: #567c8f;
+    }
+    .p-grilla {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 8px;
+    }
+    .mini {
+      border: 2px solid #d9e1e6;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fff;
+      height: 186px;
+    }
+    .mini-img {
+      height: 150px;
+      background: #eef2f5;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .mini-img i {
+      display: block;
+      height: 18px;
+      border-radius: 9px;
+      background: #fff;
+      width: 62%;
+    }
+    .mini-img i.y {
+      align-self: flex-end;
+      background: #c4dae6;
+      width: 54%;
+    }
+    .mini-img i.c {
+      align-self: center;
+      width: 30%;
+      background: #d4dde3;
+      height: 14px;
+    }
+    .mini-img i.r {
+      border: 2px solid #e3b6b0;
+      width: 80%;
+      height: 28px;
+    }
+    .mini-pie {
+      height: 32px;
+      font-size: 14px;
+      line-height: 32px;
+      padding-left: 10px;
+      color: #5d6c79;
+      white-space: nowrap;
+      border-top: 1px solid #e4e9ed;
+    }
+    .p-cuenta {
+      position: relative;
+      height: 22px;
+    }
+    .p-cuenta span {
+      position: absolute;
+      left: 0;
+      top: 0;
+    }
+    /* Opción Bitcoin, igual que label.bitcoin del panel real */
+    #p-btc {
+      height: 150px;
+      border: 2px solid rgba(247, 147, 26, 0.45);
+      border-radius: 18px;
+      background: rgba(247, 147, 26, 0.05);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 0 18px;
+      overflow: hidden;
+    }
+    #p-btc-activo {
+      position: absolute;
+      inset: 0;
+      border: 3px solid #f7931a;
+      border-radius: 18px;
+      background: rgba(247, 147, 26, 0.12);
+      opacity: 0;
+    }
+    .logo-btc {
+      position: relative;
+      width: 54px;
+      height: 54px;
+      flex-shrink: 0;
+    }
+    .texto-btc {
+      position: relative;
+      flex: 1;
+      font-size: 16px;
+      line-height: 22px;
+      color: #1c2a37;
+    }
+    .btc-tit {
+      position: relative;
+      height: 52px;
+      margin-bottom: 4px;
+    }
+    .btc-tit b {
+      position: absolute;
+      left: 0;
+      top: 0;
+      font-size: 19px;
+      line-height: 26px;
+      font-weight: 800;
+      color: #0a1929;
+    }
+    .pastilla {
+      position: relative;
+      flex-shrink: 0;
+      width: 132px;
+      height: 40px;
+    }
+    .pastilla span {
+      position: absolute;
+      inset: 0;
+      border-radius: 20px;
+      border: 2px solid #f7931a;
+      font-size: 17px;
+      font-weight: 800;
+      line-height: 36px;
+      text-align: center;
+    }
+    #p-pas-1 {
+      color: #c4720f;
+      background: #fff;
+    }
+    #p-pas-2 {
+      color: #fff;
+      background: #f7931a;
+      opacity: 0;
+    }
+    #p-sellos {
+      height: 176px;
+      border: 2px solid #d9e1e6;
+      border-radius: 16px;
+      padding: 14px 18px;
+    }
+    #p-sellos .sum {
+      font-size: 19px;
+      font-weight: 700;
+      color: #0a1929;
+      margin-bottom: 10px;
+    }
+    .tilde {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      height: 54px;
+      padding: 0 10px;
+      border-radius: 10px;
+      font-size: 17px;
+      color: #5d6c79;
+    }
+    .tilde b {
+      color: #0a1929;
+    }
+    .tilde-luz {
+      position: absolute;
+      inset: 0;
+      border-radius: 10px;
+      background: rgba(86, 124, 143, 0.16);
+      opacity: 0;
+    }
+    .caja {
+      position: relative;
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      border: 2px solid #567c8f;
+      background: #fff;
+      flex-shrink: 0;
+    }
+    .caja svg {
+      position: absolute;
+      left: -2px;
+      top: -2px;
+      width: 26px;
+      height: 26px;
+    }
+    .tilde > span {
+      position: relative;
+    }
+    #p-sellar {
+      position: relative;
+      height: 72px;
+      line-height: 72px;
+      background: #0f8a5f;
+      font-size: 20px;
+      overflow: hidden;
+    }
+    #p-progreso {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background: #0b6e4b;
+      transform-origin: 0 50%;
+      transform: scaleX(0);
+    }
+    .sellar-txt {
+      position: absolute;
+      inset: 0;
+    }
+    #p-estado {
+      position: relative;
+      height: 40px;
+      font-size: 18px;
+      font-weight: 700;
+      color: #567c8f;
+    }
+    #p-estado span {
+      position: absolute;
+      left: 0;
+      top: 8px;
+      white-space: nowrap;
+    }
+    #n-cursor {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 46px;
+      height: 56px;
+      opacity: 0;
+      z-index: 10;
+    }
+    #n-flood {
+      position: absolute;
+      inset: 0;
+      background: #0f8a5f;
+      opacity: 0;
+      clip-path: inset(783px 205px 189px 887px round 21px);
+      z-index: 20;
+    }
+    /* Títulos */
+    .tit {
+      position: absolute;
+      left: 80px;
+      top: 44px;
+      padding: 16px 30px;
+      border-radius: 18px;
+      background: rgba(10, 25, 41, 0.94);
+      font-size: 50px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: #fff;
+      white-space: nowrap;
+      z-index: 30;
+    }
+    .tit .w {
+      display: inline-block;
+    }
+    .tit .a {
+      color: #34d399;
+    }
+    .tit .btc {
+      color: #f7931a;
+    }
+  </style>
+  <div id="root" data-composition-id="navegador" data-width="1920" data-height="1080">
+    <div id="n-camara" data-layout-allow-overflow>
+      <div id="n-ventana">
+        <div class="n-pestanas">
+          <div class="n-puntos"><i></i><i></i><i></i></div>
+          <div class="n-tab">Mensajes · Ricardo Gómez</div>
+        </div>
+        <div class="n-barra">
+          <div class="n-flechas">‹ › ↻</div>
+          <div class="n-url">chat.example.com/conversaciones/ricardo-gomez</div>
+          <img id="n-icono" src="assets/icono-128.png" alt="" />
+        </div>
+        <div class="n-lateral">
+          <h3>Mensajes</h3>
+          <div class="n-contacto activo">
+            <div class="n-av" style="background: #b5654f">RG</div>
+            <div><b>Ricardo Gómez</b><span>Si el viernes no está la…</span></div>
+          </div>
+          <div class="n-contacto">
+            <div class="n-av">LP</div>
+            <div><b>Laura Paz</b><span>Nos vemos el lunes.</span></div>
+          </div>
+          <div class="n-contacto">
+            <div class="n-av" style="background: #7c9a83">CF</div>
+            <div><b>Consorcio Fénix</b><span>Expensas de noviembre</span></div>
+          </div>
+          <div class="n-contacto">
+            <div class="n-av" style="background: #9a8bb0">MS</div>
+            <div><b>Martín Sosa</b><span>Gracias, igualmente.</span></div>
+          </div>
+        </div>
+        <div class="n-chat">
+          <div class="n-chat-cab" data-layout-allow-occlusion>
+            <div class="n-av" style="background: #b5654f">RG</div>
+            <div><b>Ricardo Gómez</b><span>Propietario · en línea</span></div>
+          </div>
+          <div id="n-area" data-layout-allow-overflow>
+            <div id="n-lista">
+              <div class="chip">10 de octubre</div>
+              <div class="m l2">Buen día. Le escribo por el departamento de calle Laprida. El contrato arranca el 1.</div>
+              <div class="m yo l1">Perfecto. Le transfiero el depósito hoy.</div>
+              <div class="m l1">Recibido. Le paso el CBU para los meses.</div>
+              <div class="m l1">Cualquier cosa me escribe por acá.</div>
+              <div class="m yo l1">Muchas gracias. Pago el 10 de cada mes.</div>
+              <div class="chip">10 de noviembre</div>
+              <div class="m yo l1">Ya le transferí noviembre. Va el comprobante.</div>
+              <div class="m yo l1 adj">Comprobante-noviembre.pdf</div>
+              <div class="m l1">No me figura nada.</div>
+              <div class="m yo l2">Está en el comprobante del banco, operación 48213. Cualquier cosa me avisa.</div>
+              <div class="m l1">Lo reviso y le digo.</div>
+              <div class="chip">Ayer</div>
+              <div class="m l1">Necesito el departamento libre para enero.</div>
+              <div class="m yo l2">El contrato es por dos años. Estoy al día con todos los pagos.</div>
+              <div class="m l1">Eso lo vamos a ver.</div>
+              <div class="chip">Hoy</div>
+              <div class="m l1">Ya son tres meses sin pagar.</div>
+              <div id="n-m7" class="m yo l1">Le pagué todos los meses. Tengo los comprobantes.</div>
+              <div id="n-amenaza" class="m l2">Si el viernes no está la plata, le cambio la cerradura y le saco las cosas a la calle.</div>
+            </div>
+          </div>
+          <div class="n-escribir" data-layout-allow-occlusion><div>Escribí un mensaje</div></div>
+        </div>
+        <div class="n-detalles" data-layout-ignore>
+          <div class="n-av" style="background: #b5654f">RG</div>
+          <b>Ricardo Gómez</b>
+          <span>Propietario del departamento</span>
+          <span>3 archivos compartidos</span>
+        </div>
+        <div id="n-panel" data-layout-allow-overflow data-layout-allow-occlusion>
+          <div class="p-cab" data-layout-allow-occlusion data-layout-allow-overlap>
+            <img src="assets/icono-128.png" alt="" />
+            <div><strong>Sellá tu prueba</strong><span>Estudio Marco Rossi</span></div>
+          </div>
+          <div id="p-scroll">
+            <div class="p-bloque tarjeta" style="top: 24px; height: 118px">
+              <div class="rotulo">Pestaña</div>
+              <div class="p-titulo">Mensajes · Ricardo Gómez</div>
+              <div class="p-chico">chat.example.com/conversaciones/…</div>
+            </div>
+            <div class="p-bloque boton primario" style="top: 158px">Capturar lo que se ve</div>
+            <div class="p-bloque tarjeta" style="top: 238px; height: 132px">
+              <div class="rotulo">Chat o página larga</div>
+              <div class="p-dos">
+                <div id="p-subir" class="boton chico-boton">Subir capturando</div>
+                <div class="boton chico-boton">Bajar capturando</div>
+              </div>
+            </div>
+            <div class="p-bloque" style="top: 386px; height: 416px">
+              <div class="rotulo p-cuenta">
+                <span id="p-c1">1 captura</span><span id="p-c2">2 capturas</span><span id="p-c3">3 capturas</span><span id="p-c4">4 capturas</span>
+              </div>
+              <div class="p-grilla">
+                <div id="p-mini1" class="mini">
+                  <div class="mini-img"><i></i><i class="y"></i><i></i><i class="r"></i></div>
+                  <div class="mini-pie">Captura 1 · 12:41:03</div>
+                </div>
+                <div id="p-mini2" class="mini">
+                  <div class="mini-img"><i class="c"></i><i></i><i class="y"></i><i></i></div>
+                  <div class="mini-pie">Captura 2 · 12:41:04</div>
+                </div>
+                <div id="p-mini3" class="mini">
+                  <div class="mini-img"><i class="y"></i><i class="y"></i><i></i><i class="c"></i></div>
+                  <div class="mini-pie">Captura 3 · 12:41:05</div>
+                </div>
+                <div id="p-mini4" class="mini">
+                  <div class="mini-img"><i class="c"></i><i></i><i class="y"></i><i></i></div>
+                  <div class="mini-pie">Captura 4 · 12:41:06</div>
+                </div>
+              </div>
+            </div>
+            <div id="p-cierre-1" class="p-bloque" style="top: 818px">
+              <div id="p-btc">
+                <div id="p-btc-activo"></div>
+                <svg class="logo-btc" viewBox="0 0 64 64" aria-hidden="true">
+                  <circle cx="32" cy="32" r="32" fill="#F7931A" />
+                  <text x="32" y="45" text-anchor="middle" font-size="38" font-weight="800" fill="#fff" font-family="Montserrat, sans-serif" transform="rotate(14 32 32)">₿</text>
+                </svg>
+                <div class="texto-btc">
+                  <div class="btc-tit">
+                    <b id="p-btc-t1">Sellar también en la blockchain de Bitcoin</b>
+                    <b id="p-btc-t2" style="opacity: 0">Sellado también en la blockchain de Bitcoin</b>
+                  </div>
+                  No depende de ninguna empresa, no vence y cualquiera la verifica. Gratis.
+                </div>
+                <div class="pastilla">
+                  <span id="p-pas-1">Activar</span>
+                  <span id="p-pas-2">Activado</span>
+                </div>
+              </div>
+            </div>
+            <div id="p-cierre-2" class="p-bloque" style="top: 980px">
+              <div id="p-sellos">
+                <div class="sum">Sellos: Sectigo y DigiCert</div>
+                <div class="tilde">
+                  <div id="p-luz1" class="tilde-luz"></div>
+                  <div class="caja"><svg viewBox="0 0 26 26"><rect width="26" height="26" rx="6" fill="#567c8f" /><path d="M7 13.5l4 4 8-9" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg></div>
+                  <span><b>Sectigo</b> · empresa certificadora, hora exacta</span>
+                </div>
+                <div class="tilde">
+                  <div id="p-luz2" class="tilde-luz"></div>
+                  <div class="caja"><svg viewBox="0 0 26 26"><rect width="26" height="26" rx="6" fill="#567c8f" /><path d="M7 13.5l4 4 8-9" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg></div>
+                  <span><b>DigiCert</b> · empresa certificadora, hora exacta</span>
+                </div>
+              </div>
+            </div>
+            <div id="p-cierre-3" class="p-bloque" style="top: 1172px">
+              <div id="p-sellar" class="boton">
+                <div id="p-progreso"></div>
+                <span id="p-s1" class="sellar-txt">Sellar y descargar</span>
+                <span id="p-s2" class="sellar-txt" style="opacity: 0">Sellando…</span>
+                <span id="p-s3" class="sellar-txt" style="opacity: 0">Listo</span>
+              </div>
+            </div>
+            <div id="p-cierre-4" class="p-bloque" style="top: 1256px">
+              <div id="p-estado">
+                <span id="p-e1" style="opacity: 0">Sellando con Sectigo, DigiCert y Bitcoin…</span>
+                <span id="p-e2" style="opacity: 0; color: #0f8a5f">Informe PDF descargado.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="n-flash" data-layout-allow-occlusion></div>
+      <svg id="n-cursor" viewBox="0 0 46 56" aria-hidden="true">
+        <path d="M3 3 L3 45 L14 35 L21 52 L29 48.5 L22 32 L37 32 Z" fill="#fff" stroke="#0a1929" stroke-width="3" stroke-linejoin="round" />
+      </svg>
+    </div>
+    <div id="n-flood" data-layout-allow-occlusion></div>
+
+    <div id="n-t1" class="tit clip" data-layout-allow-occlusion data-layout-allow-overlap data-start="0.3" data-duration="3.3">
+      <span class="w">Una</span> <span class="w">amenaza</span> <span class="w">por</span> <span class="w">chat</span>
+      <span class="w">se</span> <span class="w">puede</span> <span class="w a">borrar</span> <span class="w">en</span>
+      <span class="w">un</span> <span class="w">segundo.</span>
+    </div>
+    <div id="n-t2" class="tit clip" data-layout-allow-occlusion data-layout-allow-overlap data-start="3.75" data-duration="2.95">
+      <span id="n-t2-in">Abrí <span class="a">«Sellá tu prueba»</span> en el navegador.</span>
+    </div>
+    <div id="n-t3" class="tit clip" data-layout-allow-occlusion data-layout-allow-overlap data-start="6.85" data-duration="3.85">
+      <span class="w">Captura</span> <span class="w">sola</span> <span class="w a">todo</span> <span class="w a">el</span>
+      <span class="w a">chat,</span> <span class="w">pantalla</span> <span class="w">por</span> <span class="w">pantalla.</span>
+    </div>
+    <div id="n-t4" class="tit clip" data-layout-allow-occlusion data-layout-allow-overlap data-start="10.9" data-duration="2.75">
+      <span class="w">Sumá</span> <span class="w">el</span> <span class="w">sello</span> <span class="w">en</span>
+      <span class="w btc">Bitcoin.</span>
+    </div>
+    <div id="n-t5" class="tit clip" data-layout-allow-occlusion data-layout-allow-overlap data-start="13.8" data-duration="2.4">
+      <span id="n-t5-in">Y la hora exacta de <span class="a">Sectigo</span> y <span class="a">DigiCert</span>.</span>
+    </div>
+    <div id="n-t6" class="tit clip" data-layout-allow-occlusion data-layout-allow-overlap data-start="16.25" data-duration="1.4">
+      <span id="n-t6-in">Sellar y descargar.</span>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      const q = (s) => s;
+
+      // Estado inicial
+      gsap.set(q("#n-lista"), { y: 180 });
+      gsap.set(q("#n-panel"), { x: 620 });
+      gsap.set(q("#n-cursor"), { x: 1520, y: 760, opacity: 0 });
+      gsap.set(q("#n-camara"), { scale: 1, x: 0, y: 0 });
+      gsap.set(q("#p-scroll"), { y: 0 });
+      gsap.set([q("#p-mini1"), q("#p-mini2"), q("#p-mini3"), q("#p-mini4")], { opacity: 0 });
+      gsap.set([q("#p-c1"), q("#p-c2"), q("#p-c3"), q("#p-c4")], { opacity: 0 });
+      gsap.set([q("#p-cierre-1"), q("#p-cierre-2"), q("#p-cierre-3"), q("#p-cierre-4")], { opacity: 0 });
+
+      // Llegan los mensajes
+      tl.fromTo(q("#n-lista"), { y: 180 }, { y: 106, duration: 0.45, ease: "power3.out" }, 0.7);
+      tl.fromTo(q("#n-m7"), { opacity: 0, scale: 0.94 }, { opacity: 1, scale: 1, duration: 0.3, ease: "power3.out" }, 0.7);
+      tl.fromTo(q("#n-lista"), { y: 106 }, { y: 0, immediateRender: false, duration: 0.45, ease: "power3.out" }, 1.7);
+      tl.fromTo(q("#n-amenaza"), { opacity: 0, scale: 0.94 }, { opacity: 1, scale: 1, duration: 0.3, ease: "power3.out" }, 1.7);
+
+      // Título 1: palabra por palabra con desenfoque
+      tl.fromTo(q("#n-t1 .w"), { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.15, stagger: 0.067, ease: "power2.out" }, 0.3);
+      tl.to(q("#n-t1"), { opacity: 0, duration: 0.2, ease: "power2.in" }, 3.35);
+
+      // Cursor al ícono de la extensión
+      tl.to(q("#n-cursor"), { opacity: 1, duration: 0.2 }, 3.45);
+      tl.to(q("#n-cursor"), { x: 1790, y: 236, duration: 0.75, ease: "power3.inOut" }, 3.5);
+      tl.to(q("#n-cursor"), { scale: 0.82, duration: 0.08, yoyo: true, repeat: 1, ease: "power2.inOut" }, 4.3);
+      tl.to(q("#n-icono"), { scale: 0.88, duration: 0.08, yoyo: true, repeat: 1, ease: "power2.inOut" }, 4.3);
+
+      // Título 2: la línea entera con desenfoque
+      tl.fromTo(q("#n-t2-in"), { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power2.out" }, 3.75);
+      tl.to(q("#n-t2-in"), { opacity: 0, filter: "blur(8px)", duration: 0.18, ease: "power2.in" }, 6.45);
+
+      // Se abre el panel lateral
+      tl.fromTo(q("#n-panel"), { x: 620 }, { x: 0, duration: 0.6, ease: "expo.out" }, 4.45);
+
+      // Cursor a «Subir capturando»
+      tl.to(q("#n-cursor"), { x: 1404, y: 680, duration: 0.65, ease: "power3.inOut" }, 5.3);
+      tl.to(q("#n-cursor"), { scale: 0.82, duration: 0.08, yoyo: true, repeat: 1 }, 6.0);
+      tl.to(q("#p-subir"), { scale: 0.95, duration: 0.08, yoyo: true, repeat: 1 }, 6.0);
+      tl.to(q("#p-subir"), { borderColor: "#567c8f", duration: 0.15 }, 6.1);
+      tl.to(q("#n-cursor"), { x: 1500, y: 980, opacity: 0, duration: 0.5, ease: "power2.in" }, 6.4);
+
+      // Título 3: palabra por palabra de gris a blanco
+      tl.fromTo(q("#n-t3 .w"), { color: "#4b6272" }, { color: (i, el) => (el.classList.contains("a") ? "#34d399" : "#ffffff"), duration: 0.12, stagger: 0.08 }, 6.85);
+      tl.to(q("#n-t3"), { opacity: 0, duration: 0.2 }, 10.45);
+
+      // Capturas: destello, miniatura, y el chat sube
+      const capturas = [6.35, 7.45, 8.55, 9.65];
+      capturas.forEach((t, i) => {
+        tl.fromTo(q("#n-flash"), { opacity: 0.65 }, { opacity: 0, duration: 0.3, ease: "power2.out", immediateRender: false }, t);
+        tl.fromTo(q("#p-mini" + (i + 1)), { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.35, ease: "expo.out" }, t + 0.05);
+        if (i > 0) tl.set(q("#p-c" + i), { opacity: 0 }, t + 0.05);
+        tl.set(q("#p-c" + (i + 1)), { opacity: 1 }, t + 0.05);
+        if (i < 3) {
+          tl.fromTo(q("#n-lista"), { y: i * 330 }, { y: (i + 1) * 330, duration: 0.55, ease: "power2.inOut", immediateRender: false }, t + 0.35);
+        }
+      });
+      // El panel baja para mostrar la segunda fila
+      tl.fromTo(q("#p-scroll"), { y: 0 }, { y: -230, duration: 0.5, ease: "power2.inOut", immediateRender: false }, 8.1);
+
+      // Aparece el cierre y el panel baja hasta él; la cámara se acerca
+      tl.to([q("#p-cierre-1"), q("#p-cierre-2"), q("#p-cierre-3"), q("#p-cierre-4")], { opacity: 1, duration: 0.3, stagger: 0.05 }, 10.1);
+      tl.fromTo(q("#p-scroll"), { y: -230 }, { y: -650, duration: 0.7, ease: "power2.inOut", immediateRender: false }, 10.3);
+      tl.fromTo(q("#n-camara"), { scale: 1, x: 0, y: 0 }, { scale: 1.5, x: -1010, y: -555, duration: 0.75, ease: "power2.inOut", immediateRender: false }, 10.45);
+
+      // Título 4
+      tl.fromTo(q("#n-t4 .w"), { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.15, stagger: 0.08, ease: "power2.out" }, 10.9);
+      tl.to(q("#n-t4 .w"), { opacity: 0, filter: "blur(6px)", duration: 0.15, stagger: 0.03 }, 13.35);
+
+      // Cursor activa Bitcoin
+      tl.set(q("#n-cursor"), { x: 1250, y: 820, scale: 1 }, 11.2);
+      tl.to(q("#n-cursor"), { opacity: 1, duration: 0.2 }, 11.2);
+      tl.to(q("#n-cursor"), { x: 1306, y: 608, duration: 0.7, ease: "power3.inOut" }, 11.25);
+      tl.to(q("#n-cursor"), { scale: 0.82, duration: 0.08, yoyo: true, repeat: 1 }, 12.0);
+      tl.to(q("#p-btc"), { scale: 0.98, duration: 0.08, yoyo: true, repeat: 1 }, 12.0);
+      tl.to(q("#p-btc-activo"), { opacity: 1, duration: 0.25, ease: "power2.out" }, 12.1);
+      tl.to(q("#p-pas-1"), { opacity: 0, duration: 0.15 }, 12.1);
+      tl.fromTo(q("#p-pas-2"), { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2)" }, 12.1);
+      tl.to(q("#p-btc-t1"), { opacity: 0, filter: "blur(6px)", duration: 0.15 }, 12.1);
+      tl.fromTo(q("#p-btc-t2"), { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.18 }, 12.22);
+
+      // Título 5 y los sellos de Sectigo y DigiCert
+      tl.fromTo(q("#n-t5-in"), { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2 }, 13.8);
+      tl.to(q("#n-t5-in"), { opacity: 0, filter: "blur(8px)", duration: 0.18 }, 15.98);
+      tl.fromTo(q("#p-luz1"), { opacity: 0 }, { opacity: 1, duration: 0.25 }, 14.0);
+      tl.fromTo(q("#p-luz2"), { opacity: 0 }, { opacity: 1, duration: 0.25 }, 14.35);
+      tl.to(q("#n-cursor"), { x: 1230, y: 720, duration: 0.6, ease: "power3.inOut" }, 12.6);
+
+      // Sellar y descargar
+      tl.fromTo(q("#n-t6-in"), { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2 }, 16.25);
+      tl.to(q("#n-cursor"), { x: 1560, y: 922, duration: 0.6, ease: "power3.inOut" }, 15.2);
+      tl.to(q("#n-cursor"), { scale: 0.82, duration: 0.08, yoyo: true, repeat: 1 }, 15.85);
+      tl.to(q("#p-sellar"), { scale: 0.97, duration: 0.08, yoyo: true, repeat: 1 }, 15.85);
+      tl.to(q("#p-s1"), { opacity: 0, duration: 0.12 }, 15.95);
+      tl.to(q("#p-s2"), { opacity: 1, duration: 0.12 }, 16.0);
+      tl.to(q("#p-e1"), { opacity: 1, duration: 0.2 }, 16.0);
+      tl.fromTo(q("#p-progreso"), { scaleX: 0 }, { scaleX: 1, duration: 0.95, ease: "none" }, 16.0);
+      tl.to(q("#p-s2"), { opacity: 0, duration: 0.1 }, 16.95);
+      tl.to(q("#p-s3"), { opacity: 1, duration: 0.12 }, 17.0);
+      tl.to(q("#p-e1"), { opacity: 0, duration: 0.1 }, 16.95);
+      tl.to(q("#p-e2"), { opacity: 1, duration: 0.15 }, 17.0);
+      tl.to(q("#n-cursor"), { opacity: 0, duration: 0.2 }, 17.0);
+
+      // El botón verde crece y se vuelve la hoja del informe
+      tl.set(q("#n-flood"), { opacity: 1 }, 17.3);
+      tl.fromTo(
+        q("#n-flood"),
+        { clipPath: "inset(783px 205px 189px 887px round 21px)", backgroundColor: "#0f8a5f" },
+        { clipPath: "inset(0px 0px 0px 0px round 0px)", backgroundColor: "#ffffff", duration: 0.6, ease: "power3.in", immediateRender: false },
+        17.3,
+      );
+      tl.to(q("#n-t6"), { opacity: 0, duration: 0.15 }, 17.35);
+
+      window.__timelines["navegador"] = tl;
+    })();
+  </script>
+</template>

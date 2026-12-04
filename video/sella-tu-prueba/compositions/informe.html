@@ -1,0 +1,300 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Montserrat", sans-serif;
+    }
+    #i-camara {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+      transform-origin: 0 0;
+    }
+    #i-texto {
+      position: absolute;
+      left: 110px;
+      top: 330px;
+      width: 800px;
+      color: #fff;
+    }
+    #i-rotulo {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #8fb3c4;
+      margin-bottom: 22px;
+    }
+    .i-linea {
+      font-size: 58px;
+      line-height: 74px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+    .i-linea .a {
+      color: #34d399;
+    }
+    /* Hoja del informe: estética de src/lib/informeIntegridad.ts */
+    #i-hoja {
+      position: absolute;
+      left: 960px;
+      top: 60px;
+      width: 900px;
+      height: 1216px;
+      background: #fff;
+      border-radius: 6px;
+      box-shadow: 0 40px 100px rgba(0, 0, 0, 0.5);
+      transform-origin: 50% 50%;
+      color: #0a1929;
+    }
+    .h-abs {
+      position: absolute;
+    }
+    #h-logo {
+      left: 56px;
+      top: 44px;
+      height: 54px;
+    }
+    #h-rot {
+      right: 56px;
+      top: 50px;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      color: #4d7183;
+    }
+    #h-num {
+      right: 56px;
+      top: 76px;
+      font-size: 16px;
+      color: #5d6c79;
+    }
+    #h-raya {
+      left: 56px;
+      top: 122px;
+      width: 788px;
+      height: 3px;
+      background: #0a1929;
+    }
+    #h-tit {
+      left: 56px;
+      top: 146px;
+    }
+    #h-tit b {
+      display: block;
+      font-size: 38px;
+      font-weight: 800;
+    }
+    #h-tit span {
+      display: block;
+      font-size: 19px;
+      color: #5d6c79;
+      margin-top: 6px;
+    }
+    #h-qr {
+      left: 56px;
+      top: 250px;
+      width: 788px;
+      height: 200px;
+      border-radius: 14px;
+      background: #f4f7f9;
+    }
+    #h-qr-blanco {
+      position: absolute;
+      left: 12px;
+      top: 12px;
+      width: 176px;
+      height: 176px;
+      border-radius: 8px;
+      background: #fff;
+    }
+    #h-qr-blanco img {
+      position: absolute;
+      left: 12px;
+      top: 12px;
+      width: 152px;
+      height: 152px;
+    }
+    #h-qr-txt {
+      position: absolute;
+      left: 210px;
+      top: 22px;
+      width: 560px;
+    }
+    #h-qr-txt b {
+      display: block;
+      font-size: 25px;
+      font-weight: 800;
+    }
+    #h-qr-txt p {
+      font-size: 17px;
+      line-height: 25px;
+      color: #5d6c79;
+      margin-top: 8px;
+    }
+    #h-qr-txt i {
+      display: block;
+      font-style: normal;
+      font-size: 16px;
+      font-weight: 700;
+      color: #4d7183;
+      margin-top: 12px;
+      white-space: nowrap;
+    }
+    .h-sec {
+      left: 56px;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      color: #4d7183;
+    }
+    #h-caja {
+      left: 56px;
+      top: 516px;
+      width: 788px;
+      height: 130px;
+      border-radius: 12px;
+      border: 2px solid #0a1929;
+      background: #f4f7f9;
+      padding: 14px 22px;
+    }
+    #h-caja b {
+      display: block;
+      font-size: 17px;
+      font-weight: 700;
+    }
+    #h-hash {
+      position: relative;
+      margin-top: 8px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 23px;
+      line-height: 32px;
+      font-weight: 400;
+      letter-spacing: 0.02em;
+    }
+    .h-fila {
+      left: 56px;
+      width: 788px;
+      height: 58px;
+      border-bottom: 1px solid #d9e1e6;
+      display: flex;
+      align-items: center;
+      font-size: 19px;
+    }
+    .h-fila .et {
+      width: 190px;
+      color: #5d6c79;
+      font-size: 18px;
+    }
+    .h-fila .va {
+      flex: 1;
+      font-weight: 600;
+    }
+    .h-fila svg {
+      width: 32px;
+      height: 32px;
+    }
+    .h-fila .et.btc {
+      color: #c4720f;
+      font-weight: 700;
+    }
+    #h-minis {
+      left: 56px;
+      top: 942px;
+      width: 788px;
+      display: flex;
+      gap: 16px;
+    }
+    #h-minis div {
+      flex: 1;
+      height: 230px;
+      border: 1px solid #d2d8e0;
+      background: #eef2f5;
+    }
+  </style>
+  <div id="root" data-composition-id="informe" data-width="1920" data-height="1080">
+    <div id="i-camara" data-layout-allow-overflow>
+      <div id="i-texto">
+        <div id="i-rotulo">Un clic: «Sellar y descargar»</div>
+        <div class="i-linea">Un informe PDF</div>
+        <div class="i-linea">con la huella <span class="a">SHA-256</span>,</div>
+        <div class="i-linea">los sellos y un <span class="a">código QR</span>.</div>
+      </div>
+      <div id="i-hoja" data-layout-allow-overflow>
+        <img id="h-logo" class="h-abs h-in" src="assets/logo-mr.png" alt="Marco Rossi Abogado" />
+        <div id="h-rot" class="h-abs h-in">INFORME DE INTEGRIDAD DIGITAL</div>
+        <div id="h-num" class="h-abs h-in">N.º MR-20261204-7KQ4D2XA</div>
+        <div id="h-raya" class="h-abs h-in"></div>
+        <div id="h-tit" class="h-abs h-in">
+          <b>Captura de conversación</b>
+          <span>Chat con Ricardo Gómez · 4 capturas · chat.example.com</span>
+        </div>
+        <div id="h-qr" class="h-abs h-in">
+          <div id="h-qr-blanco"><img src="assets/qr-verificar.svg" alt="" /></div>
+          <div id="h-qr-txt">
+            <b>Verificá este informe online</b>
+            <p>Escaneá el código o entrá a www.marcorossi.com.ar/verificar con el número del informe.</p>
+            <i>www.marcorossi.com.ar/verificar?n=MR-20261204-7KQ4D2XA</i>
+          </div>
+        </div>
+        <div class="h-abs h-sec h-in" style="top: 484px">1. HUELLA DIGITAL</div>
+        <div id="h-caja" class="h-abs h-in">
+          <b>SHA-256 del conjunto (la que se sella)</b>
+          <div id="h-hash">9f2c4a7e1b83d05c6e4f9a12b7c8d3e0<br />5a6f1c2b9d8e7f40a3b5c6d7e8f9012a</div>
+        </div>
+        <div class="h-abs h-sec h-in" style="top: 676px">2. FECHA Y HORA CIERTA</div>
+        <div id="h-f1" class="h-abs h-fila" style="top: 704px">
+          <span class="et">Sectigo</span><span class="va">04/12/2026 12:41:07 · hora de Argentina</span>
+          <svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#0f8a5f" /><path d="M9 16.5l4.5 4.5 9.5-10" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </div>
+        <div id="h-f2" class="h-abs h-fila" style="top: 764px">
+          <span class="et">DigiCert</span><span class="va">04/12/2026 12:41:07 · hora de Argentina</span>
+          <svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#0f8a5f" /><path d="M9 16.5l4.5 4.5 9.5-10" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </div>
+        <div id="h-f3" class="h-abs h-fila" style="top: 824px">
+          <span class="et btc">Bitcoin</span><span class="va">Huella anclada en la blockchain (OpenTimestamps)</span>
+          <svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#F7931A" /><text x="16" y="22.5" text-anchor="middle" font-size="19" font-weight="800" fill="#fff" font-family="Montserrat, sans-serif" transform="rotate(14 16 16)">₿</text></svg>
+        </div>
+        <div class="h-abs h-sec h-in" style="top: 910px">3. LAS CAPTURAS</div>
+        <div id="h-minis" class="h-abs h-in"><div></div><div></div><div></div><div></div></div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+
+      gsap.set("#i-camara", { scale: 1, x: 0, y: 0 });
+      gsap.set(".h-in, .h-fila", { opacity: 0 });
+
+      // La hoja blanca que llenaba la pantalla se achica hasta su lugar
+      tl.fromTo("#i-hoja", { scale: 3.8 }, { scale: 1, duration: 0.85, ease: "expo.out" }, 0);
+
+      // Se arma el informe
+      tl.to("#h-logo, #h-rot, #h-num, #h-raya", { opacity: 1, duration: 0.3, stagger: 0.05 }, 0.45);
+      tl.fromTo("#h-tit", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 0.6);
+      tl.fromTo("#h-qr", { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.4, ease: "expo.out" }, 0.8);
+      tl.to(".h-sec", { opacity: 1, duration: 0.25, stagger: 0.5 }, 1.05);
+      tl.to("#h-caja", { opacity: 1, duration: 0.25 }, 1.1);
+      tl.fromTo("#h-hash", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.7, ease: "none" }, 1.2);
+      tl.fromTo("#h-f1, #h-f2, #h-f3", { opacity: 0, x: -12 }, { opacity: 1, x: 0, duration: 0.3, stagger: 0.22, ease: "power3.out" }, 1.6);
+      tl.to("#h-minis", { opacity: 1, duration: 0.3 }, 2.2);
+
+      // Texto de la izquierda, línea por línea
+      tl.fromTo("#i-rotulo", { opacity: 0 }, { opacity: 1, duration: 0.25 }, 0.4);
+      tl.fromTo(".i-linea", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, stagger: 0.14, ease: "power2.out" }, 0.55);
+      tl.to("#i-texto", { opacity: 0, filter: "blur(8px)", duration: 0.2 }, 3.25);
+
+      // La cámara va al QR y entra por él
+      tl.to("#i-camara", { scale: 1.7, x: -897, y: -157, duration: 0.6, ease: "power2.inOut" }, 3.3);
+      tl.to("#i-camara", { scale: 7, x: -6852, y: -2330, duration: 0.5, ease: "power3.in" }, 4.12);
+
+      window.__timelines["informe"] = tl;
+    })();
+  </script>
+</template>

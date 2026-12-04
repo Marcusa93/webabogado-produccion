@@ -3,6 +3,7 @@ import { Wrench } from 'lucide-react';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
 import Toolkit from '@/components/Toolkit';
+import VideoExtension from '@/components/VideoExtension';
 import StaggeredTitle from '@/components/StaggeredTitle';
 import { pagesMeta } from '@/data/seo';
 
@@ -67,6 +68,7 @@ export default function Herramientas() {
 
         {/* Reuse the existing Toolkit component which already has the full grid + dialogs */}
         <Toolkit />
+        <VideoExtension />
       </main>
 
       <Footer />

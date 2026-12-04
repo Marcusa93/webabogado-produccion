@@ -1,0 +1,98 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Montserrat", sans-serif;
+      color: #fff;
+    }
+    #c-bloque {
+      position: absolute;
+      left: 0;
+      top: 130px;
+      width: 1920px;
+      text-align: center;
+    }
+    #c-icono {
+      width: 128px;
+      height: 128px;
+      border-radius: 26px;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.18);
+    }
+    #c-tit {
+      margin-top: 26px;
+      font-size: 128px;
+      line-height: 140px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+    #c-tit .w {
+      display: inline-block;
+    }
+    #c-sub {
+      margin-top: 22px;
+      font-size: 36px;
+      line-height: 50px;
+      font-weight: 500;
+      color: #c9d5de;
+    }
+    #c-pastillas {
+      margin-top: 46px;
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+    }
+    .c-pas {
+      height: 80px;
+      padding: 0 38px;
+      border-radius: 40px;
+      font-size: 32px;
+      line-height: 80px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    #c-gratis {
+      background: #34d399;
+      color: #0a1929;
+    }
+    #c-web {
+      border: 3px solid rgba(255, 255, 255, 0.55);
+      line-height: 74px;
+      color: #fff;
+    }
+    #c-logo {
+      position: absolute;
+      left: 810px;
+      top: 900px;
+      width: 300px;
+    }
+  </style>
+  <div id="root" data-composition-id="cierre" data-width="1920" data-height="1080">
+    <div id="c-bloque">
+      <img id="c-icono" src="assets/icono-128.png" alt="" />
+      <div id="c-tit"><span class="w">Sellá</span> <span class="w">tu</span> <span class="w">prueba</span></div>
+      <div id="c-sub">
+        Congelá un chat o una página como prueba,<br />con hora cierta y verificable. En segundos y gratis.
+      </div>
+      <div id="c-pastillas">
+        <div id="c-gratis" class="c-pas">Gratis para Chrome y Edge</div>
+        <div id="c-web" class="c-pas">marcorossi.com.ar/herramientas</div>
+      </div>
+    </div>
+    <img id="c-logo" src="assets/logo-blanco.svg" alt="Marco Rossi Abogado" />
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#c-icono", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.6, ease: "back.out(1.5)" }, 0.15);
+      tl.fromTo("#c-tit .w", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.18, stagger: 0.1, ease: "power2.out" }, 0.3);
+      tl.fromTo("#c-sub", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.25 }, 0.55);
+      tl.fromTo("#c-gratis, #c-web", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.45, stagger: 0.14, ease: "expo.out" }, 0.85);
+      tl.fromTo("#c-logo", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 1.15);
+      // Salida para el empalme del loop de la web (la versión de YouTube corta antes)
+      tl.to("#c-bloque, #c-logo", { opacity: 0, filter: "blur(8px)", duration: 0.22, ease: "power2.in" }, 4.7);
+      window.__timelines["cierre"] = tl;
+    })();
+  </script>
+</template>
