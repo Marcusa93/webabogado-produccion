@@ -135,56 +135,74 @@ function Comparar({ informe }: { informe: InformeRegistrado }) {
 }
 
 /** El sello en Bitcoin de un informe registrado. */
-function Bitcoin({ bitcoin, nombre }: { bitcoin?: BitcoinRegistrado | null; nombre: string }) {
+function Bitcoin({ bitcoin, nombre, pedido, conSellos }: { bitcoin?: BitcoinRegistrado | null; nombre: string; pedido: string; conSellos: boolean }) {
   if (!bitcoin) return null;
   const completo = typeof bitcoin.bloque === 'number';
+  const bloque = completo ? bitcoin.bloque!.toLocaleString('es-AR') : '';
   return (
     <div className="space-y-3">
       <h3 className="font-bold text-foreground">Sello en Bitcoin</h3>
-      <div className="p-4 rounded-2xl bg-foreground/5 border border-foreground/10 space-y-1.5 text-sm">
+      <div className="p-4 rounded-2xl bg-foreground/5 border border-foreground/10 space-y-2 text-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-black text-foreground">OpenTimestamps</span>
           {completo && bitcoin.verificado ? (
             <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400">
-              <CheckCircle2 size={14} /> Bloque verificado ahora
+              <CheckCircle2 size={14} /> Escrito en Bitcoin · bloque verificado ahora
             </span>
           ) : completo ? (
-            <span className="text-xs font-bold text-foreground/60">En Bitcoin (no se pudo consultar el bloque ahora)</span>
+            <span className="text-xs font-bold text-foreground/60">Escrito en Bitcoin (no se pudo consultar el bloque ahora)</span>
           ) : (
-            <span className="text-xs font-bold text-amber-600 dark:text-amber-400">Esperando la confirmación del bloque</span>
+            <span className="text-xs font-bold text-amber-600 dark:text-amber-400">Pedido · todavía no está en un bloque</span>
           )}
         </div>
-        <p className="text-foreground/75">
-          {completo
-            ? `Anclado en el bloque ${bitcoin.bloque!.toLocaleString('es-AR')} de Bitcoin${bitcoin.hora ? `, del ${fecha(bitcoin.hora)} (hora de Argentina)` : ''}: la huella existía antes de ese bloque.`
-            : 'La huella ya está en los calendarios de OpenTimestamps; queda escrita en Bitcoin en unas horas.'}
-        </p>
+        {completo ? (
+          <>
+            <p className="text-foreground/80">
+              La huella de este informe está escrita en el <span className="font-bold">bloque N.º {bloque}</span> de
+              Bitcoin{bitcoin.hora ? `, del ${fecha(bitcoin.hora)} (hora de Argentina)` : ''}. Prueba que el contenido
+              existía, tal cual, antes de ese bloque. Nadie puede cambiarlo: ni el estudio, ni OpenTimestamps.
+            </p>
+            <a
+              href={`https://mempool.space/block/${bitcoin.bloque}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-accent text-xs font-bold underline"
+            >
+              Ver el bloque N.º {bloque} en mempool.space, un explorador público de Bitcoin
+            </a>
+          </>
+        ) : (
+          <p className="text-foreground/80">
+            Se pidió el {fecha(pedido)}. OpenTimestamps junta muchas huellas y las escribe juntas en un bloque de
+            Bitcoin: suele tardar unas horas. Volvé a entrar más tarde con este mismo número; cuando esté, acá vas a ver
+            el número de bloque y su fecha.
+          </p>
+        )}
         <div className="text-foreground/60 text-xs leading-relaxed space-y-1.5 pt-1">
           <p>
-            Esta página consulta el bloque en dos exploradores públicos de Bitcoin. No hace falta creerle al estudio: el
-            sello se comprueba también por fuera, con las herramientas oficiales de OpenTimestamps, un proyecto abierto e
-            independiente.
+            <span className="font-bold text-foreground/75">Cómo funciona.</span> Bitcoin es un registro público que
+            copian miles de computadoras en todo el mundo. Cada diez minutos, más o menos, se le agrega un bloque con su
+            fecha, y lo anterior ya no se puede cambiar. No se guarda el archivo, solo su huella, combinada con muchas
+            otras: nadie puede ver qué se selló. El comprobante (.ots) es la cuenta matemática que une la huella con ese
+            bloque. La hora del bloque la fija la red, con un margen de hasta dos horas
+            {conSellos ? '; la hora exacta la dan los sellos de arriba.' : '.'}
           </p>
           <p>
-            <span className="font-bold text-foreground/75">En la web oficial:</span> entrá a{' '}
+            <span className="font-bold text-foreground/75">Verificarlo sin el estudio.</span> En{' '}
             <a href="https://opentimestamps.org" target="_blank" rel="noopener noreferrer" className="text-accent underline">
               opentimestamps.org
-            </a>
-            , cargá el comprobante (.ots) y el archivo original: muestra el bloque de Bitcoin y su fecha.
+            </a>{' '}
+            (un proyecto abierto e independiente) se cargan el comprobante (.ots) y el archivo original, y muestra el
+            bloque y su fecha. Un perito puede usar el programa oficial contra su propia copia de Bitcoin:{' '}
+            <span className="font-mono">ots verify archivo.ots</span>, con el archivo en la misma carpeta.
           </p>
-          <p>
-            <span className="font-bold text-foreground/75">Con el programa oficial</span> (lo usa un perito, contra su propia
-            copia de Bitcoin): <span className="font-mono">ots verify archivo.ots</span>, con el archivo original en la misma
-            carpeta.
-          </p>
-          <p>No depende del estudio ni de ninguna empresa, y no vence.</p>
         </div>
         <button
           type="button"
           onClick={() => descargarOts(bitcoin.ots, nombre)}
           className="inline-flex items-center gap-1 text-accent text-[11px] font-black uppercase tracking-widest pt-1"
         >
-          <FileDown size={13} /> Bajar comprobante (.ots)
+          <FileDown size={13} /> {completo ? 'Bajar comprobante completo (.ots)' : 'Bajar comprobante (.ots), todavía incompleto'}
         </button>
       </div>
     </div>
@@ -260,7 +278,7 @@ function Resultado({ informe }: { informe: InformeRegistrado }) {
         )}
       </div>
 
-      <Bitcoin bitcoin={informe.bitcoin} nombre={`${informe.numero}.ots`} />
+      <Bitcoin bitcoin={informe.bitcoin} nombre={`${informe.numero}.ots`} pedido={informe.creado} conSellos={informe.sellos.length > 0} />
 
       {(informe.resellos ?? []).length > 0 && (
         <div className="space-y-3">

@@ -6,7 +6,7 @@ import { registrarInforme, type Registro } from '@/lib/registro';
 import { DECLARACION_VACIA } from '@/lib/declaracion';
 import { esImagen, leerDatosFoto, type DatosFoto } from '@/lib/datosFoto';
 import { esVideo, leerDatosVideo, type DatosVideo } from '@/lib/datosVideo';
-import { BotonesTsr, SelloOpcion, mensajeDeResultado } from './SelloOpcion';
+import { BotonesTsr, EstadoBitcoin, SelloOpcion, mensajeDeResultado } from './SelloOpcion';
 import DeclaracionCampos from './DeclaracionCampos';
 import GuiaOriginal from './GuiaOriginal';
 import { MODOS, type Modo } from '@/lib/modosSellar';
@@ -17,6 +17,7 @@ import InformeChat from './InformeChat';
 import CapturaWeb from './CapturaWeb';
 import ConsultaPrueba from './ConsultaPrueba';
 import CompartirInforme from './CompartirInforme';
+import CopiarEscrito from './CopiarEscrito';
 
 // «Sellá tu prueba» (/herramientas): la persona elige qué quiere sellar (foto o
 // video, chat de WhatsApp, página web, archivo o texto) y sale un informe PDF de
@@ -157,6 +158,8 @@ export default function Hasher({ modoInicial = 'foto' }: { modoInicial?: Modo })
   const [informes, setInformes] = useState<Partial<Record<Bloque, string | null>>>({});
   // El PDF de lo último descargado, para «Compartir informe».
   const [pdfs, setPdfs] = useState<Partial<Record<Bloque, File>>>({});
+  // El modelo de ofrecimiento de la prueba de cada informe, para el botón «Copiar texto para el escrito».
+  const [escritos, setEscritos] = useState<Partial<Record<Bloque, string>>>({});
   const [declaracion, setDeclaracion] = useState(DECLARACION_VACIA);
 
   useEffect(() => () => cancelar.current?.abort(), []);
@@ -172,6 +175,7 @@ export default function Hasher({ modoInicial = 'foto' }: { modoInicial?: Modo })
     setSellos((prev) => ({ ...prev, text: undefined }));
     setInformes((prev) => ({ ...prev, text: undefined }));
     setPdfs((prev) => ({ ...prev, text: undefined }));
+    setEscritos((prev) => ({ ...prev, text: undefined }));
     if (!text.trim()) {
       setTextHuellas(null);
       return;
@@ -224,6 +228,7 @@ export default function Hasher({ modoInicial = 'foto' }: { modoInicial?: Modo })
     setSellos((prev) => ({ ...prev, file: undefined }));
     setInformes((prev) => ({ ...prev, file: undefined }));
     setPdfs((prev) => ({ ...prev, file: undefined }));
+    setEscritos((prev) => ({ ...prev, file: undefined }));
     if (archivo && archivo.size > MAX_ARCHIVO) {
       toast.error(`El archivo pesa ${gb(archivo.size)} GB. El máximo es ${gb(MAX_ARCHIVO)} GB.`);
       archivo = null;
@@ -262,7 +267,7 @@ export default function Hasher({ modoInicial = 'foto' }: { modoInicial?: Modo })
         conSello ? registrarInforme(huellas['SHA-256'], type === 'text' ? 'texto' : 'archivo') : Promise.resolve(null),
         type !== 'file' ? null : esImagen(file!) ? vistaParaInforme(file!) : esVideo(file!) ? vistaDeVideo(file!) : null,
       ]);
-      const { base, archivo } = await descargarInforme({
+      const { base, archivo, escrito } = await descargarInforme({
         tipo: type === 'text' ? 'texto' : 'archivo',
         nombre: type === 'file' ? file!.name : undefined,
         bytes: type === 'file' ? file!.size : bytesDeTexto(text).byteLength,
@@ -282,6 +287,7 @@ export default function Hasher({ modoInicial = 'foto' }: { modoInicial?: Modo })
       setSellos((prev) => ({ ...prev, [type]: registro?.sellos.length ? { registro, base } : undefined }));
       setInformes((prev) => ({ ...prev, [type]: registro?.numero ?? null }));
       setPdfs((prev) => ({ ...prev, [type]: archivo }));
+      setEscritos((prev) => ({ ...prev, [type]: escrito }));
       const aviso = mensajeDeResultado(registro, conSello);
       toast[aviso.tipo](aviso.texto);
     } catch (err) {
@@ -462,6 +468,7 @@ export default function Hasher({ modoInicial = 'foto' }: { modoInicial?: Modo })
                   />
                 </div>
               )}
+              {sellos[bloque] && <EstadoBitcoin registro={sellos[bloque]!.registro} />}
               {informes[bloque] !== undefined && <ConsultaPrueba origen={origen} numero={informes[bloque] ?? null} />}
             </Paso>
           )}
@@ -475,6 +482,7 @@ export default function Hasher({ modoInicial = 'foto' }: { modoInicial?: Modo })
                   {generando === bloque ? 'Armando el informe…' : pdfs[bloque] ? 'Descargar de nuevo' : 'Descargar informe PDF'}
                 </button>
                 <CompartirInforme archivo={pdfs[bloque] ?? null} origen={origen} />
+                <CopiarEscrito texto={escritos[bloque] ?? null} origen={origen} />
               </div>
             </div>
           )}

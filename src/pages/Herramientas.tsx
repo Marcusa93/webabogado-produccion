@@ -4,6 +4,7 @@ import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
 import Toolkit from '@/components/Toolkit';
 import VideoExtension from '@/components/VideoExtension';
+import ParaColegas from '@/components/ParaColegas';
 import StaggeredTitle from '@/components/StaggeredTitle';
 import { pagesMeta } from '@/data/seo';
 
@@ -46,7 +47,7 @@ export default function Herramientas() {
             <div className="hidden md:inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/10 border border-accent/20 mb-6">
               <Wrench size={12} className="text-accent" />
               <span className="text-[10px] font-bold tracking-[0.2em] text-accent uppercase font-montserrat">
-                Recursos para clientes
+                Recursos para clientes y colegas
               </span>
             </div>
 
@@ -69,6 +70,7 @@ export default function Herramientas() {
         {/* Reuse the existing Toolkit component which already has the full grid + dialogs */}
         <Toolkit />
         <VideoExtension />
+        <ParaColegas />
       </main>
 
       <Footer />

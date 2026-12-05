@@ -386,7 +386,7 @@ export async function leerDatosVideo(archivo: File): Promise<DatosVideo | null> 
     alerta(
       `Por el nombre del archivo, este video pasó por ${canal}: es la copia que guardó la app, recomprimida y distinta ` +
         `del original${tieneDatos ? '' : ', y por eso no trae el celular ni la ubicación'}. Si se consigue el original, ` +
-        'conviene certificar ese.',
+        'conviene sellar ese.',
     );
   } else if (!tieneDatos) {
     alerta(

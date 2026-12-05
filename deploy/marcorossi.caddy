@@ -31,6 +31,12 @@
 (marcorossi_web) {
 	encode zstd gzip
 
+	# Link corto de las clases y del QR de las diapositivas: abre «Sellá tu prueba» y deja
+	# anotado que la persona llegó desde una clase (atribucion.ts → «Los conocí en una clase.»).
+	# 302 para poder cambiar el destino sin que los navegadores lo guarden para siempre.
+	redir /sella /herramientas?utm_source=clase&utm_medium=qr 302
+	redir /sella/ /herramientas?utm_source=clase&utm_medium=qr 302
+
 	# Registro de accesos para el vigía (visitas, 404, errores) SIN datos personales:
 	# se borran la IP, las cookies y los encabezados de identificación. 14 días.
 	# OJO: el archivo lo tiene que crear Caddy (caddy:caddy); si lo crea root el reload falla.

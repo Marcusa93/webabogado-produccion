@@ -15,9 +15,10 @@ import { toast } from 'sonner';
 import { avisosDeCaptura, capturarPagina, type CapturaSellada } from '@/lib/captura';
 import { DECLARACION_VACIA } from '@/lib/declaracion';
 import { urlDeVerificacion } from '@/lib/registro';
-import { BotonesTsr, mensajeDeResultado } from './SelloOpcion';
+import { BotonesTsr, EstadoBitcoin, mensajeDeResultado } from './SelloOpcion';
 import ConsultaPrueba from './ConsultaPrueba';
 import CompartirInforme from './CompartirInforme';
+import CopiarEscrito from './CopiarEscrito';
 import DeclaracionCampos from './DeclaracionCampos';
 import AvisoExtension from './ExtensionChrome';
 
@@ -68,6 +69,7 @@ export default function CapturaWeb() {
   const [generando, setGenerando] = useState(false);
   const [declaracion, setDeclaracion] = useState(DECLARACION_VACIA);
   const [pdf, setPdf] = useState<File | null>(null);
+  const [escrito, setEscrito] = useState<string | null>(null);
 
   useEffect(() => {
     if (!capturando) return;
@@ -89,6 +91,7 @@ export default function CapturaWeb() {
     setZipBajado(false);
     setPdfBajado(false);
     setPdf(null);
+    setEscrito(null);
     setCapturando(true);
     setDescarga(null);
     try {
@@ -114,7 +117,7 @@ export default function CapturaWeb() {
     setGenerando(true);
     try {
       const { descargarInforme } = await import('@/lib/informeIntegridad');
-      const { archivo } = await descargarInforme({
+      const { archivo, escrito } = await descargarInforme({
         web: {
           datos: captura.datos,
           sha256: captura.sha256,
@@ -130,6 +133,7 @@ export default function CapturaWeb() {
       });
       setPdfBajado(true);
       setPdf(archivo);
+      setEscrito(escrito);
       if (!zipBajado) toast.info('Bajá también el paquete .zip: es la prueba, y el estudio no se queda con una copia.');
     } catch (e) {
       console.error(e);
@@ -337,6 +341,7 @@ export default function CapturaWeb() {
                 {generando ? 'Armando el informe…' : 'Descargar informe PDF'}
               </button>
               <CompartirInforme archivo={pdf} origen="sellar-web" />
+              <CopiarEscrito texto={escrito} origen="sellar-web" />
               {captura.registro.sellos.length > 0 && (
                 <div className="flex flex-wrap gap-x-4 gap-y-1">
                   <BotonesTsr sellos={captura.registro.sellos} base={captura.base} ots={captura.registro.ots} nombreOts={`${captura.base}.zip.ots`} />
@@ -344,6 +349,7 @@ export default function CapturaWeb() {
               )}
             </div>
           </div>
+          {(zipBajado || pdfBajado) && <EstadoBitcoin registro={captura.registro} />}
           {(zipBajado || pdfBajado) && <ConsultaPrueba origen="sellar-web" numero={captura.registro.numero} />}
         </div>
       )}

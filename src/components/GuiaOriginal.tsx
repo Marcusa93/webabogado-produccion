@@ -52,7 +52,7 @@ export default function GuiaOriginal() {
           ))}
         </ol>
         <p className="text-xs text-foreground/70 leading-relaxed">
-          Si solo tenés la copia que te llegó por WhatsApp, certificala igual: deja asentado lo que recibiste y cuándo.
+          Si solo tenés la copia que te llegó por WhatsApp, sellala igual: deja asentado lo que recibiste y cuándo.
           En «Datos de obtención», elegí cómo te llegó.
         </p>
       </div>

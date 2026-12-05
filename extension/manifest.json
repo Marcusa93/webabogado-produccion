@@ -3,7 +3,7 @@
   "name": "Sellá tu prueba · Estudio Marco Rossi",
   "short_name": "Sellá tu prueba",
   "version": "1.4.0",
-  "description": "Capturá o grabá una página con tu sesión (Facebook, Instagram, mail), sellala con hora certificada y llevate un informe PDF.",
+  "description": "Capturá o grabá una página con tu sesión (Facebook, Instagram, mail), sellala con sello de tiempo y llevate un informe PDF.",
   "homepage_url": "https://www.marcorossi.com.ar/herramientas",
   "minimum_chrome_version": "116",
   "icons": {

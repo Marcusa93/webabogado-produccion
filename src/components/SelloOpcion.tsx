@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { Clock, FileDown } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { CheckCircle2, Clock, FileDown, Hourglass } from "lucide-react";
 import {
   SERVICIOS,
   descargarOts,
@@ -70,8 +71,9 @@ export function ElegirServicios() {
           <span className="block text-sm font-bold text-foreground">
             {bitcoin ? "Sellado también en la blockchain de Bitcoin" : "Sellar también en la blockchain de Bitcoin"}
           </span>
-          Tu prueba queda anclada en la red más segura del mundo: no depende de ninguna empresa, no vence y
-          cualquiera la verifica en opentimestamps.org. Gratis. El bloque se confirma en unas horas.
+          Además de los sellos de hoy, la huella queda escrita en Bitcoin, un registro público que nadie puede
+          borrar ni modificar. No depende de ninguna empresa ni del estudio, y no vence. Gratis. Tarda unas horas:
+          después lo ves en /verificar.
         </span>
         <span
           className={`self-center shrink-0 rounded-full px-3 py-1 text-xs font-bold ${
@@ -95,7 +97,7 @@ export function ElegirServicios() {
               className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[hsl(var(--accent))]"
             />
             <span>
-              <span className="font-bold text-foreground/85">{s}</span> · empresa certificadora, hora exacta (RFC 3161)
+              <span className="font-bold text-foreground/85">{s}</span> · sello de tiempo internacional, hora exacta (RFC 3161)
             </span>
           </label>
         ))}
@@ -175,6 +177,79 @@ export function BotonesTsr({
   );
 }
 
+/**
+ * Qué pasa con el sello en Bitcoin después de bajar el informe. El comprobante nace pendiente: OpenTimestamps
+ * junta muchas huellas y las escribe juntas en un bloque, en unas horas. Sin esta explicación, lo único visible
+ * era un botón que baja un archivo .ots que nadie sabe abrir.
+ */
+export function EstadoBitcoin({ registro }: { registro: Registro | null | undefined }) {
+  if (!registro?.ots) return null;
+  const numero = registro.registrado ? registro.numero : null;
+  const pasos: { hecho: boolean; cuando: string; texto: ReactNode }[] = [
+    {
+      hecho: true,
+      cuando: "Hoy",
+      texto: "La huella de tu prueba se mandó a OpenTimestamps, un servicio abierto que la junta con muchas otras. Solo viaja la huella, nunca el contenido.",
+    },
+    {
+      hecho: false,
+      cuando: "En unas horas",
+      texto: "Queda escrita en un bloque de Bitcoin: un registro público que copian miles de computadoras y que nadie puede borrar ni modificar, ni siquiera el estudio.",
+    },
+    {
+      hecho: false,
+      cuando: "Desde entonces",
+      texto: numero ? (
+        <>
+          En{" "}
+          <Link to={`/verificar?n=${numero}`} className="font-bold text-accent underline">
+            /verificar
+          </Link>
+          , con el N.º <span className="font-mono">{numero}</span>, ves el número de bloque y su fecha. Prueba que
+          el contenido existía, tal cual, antes de ese bloque.
+        </>
+      ) : (
+        "Con el comprobante «Sello Bitcoin» (.ots) y el archivo, en opentimestamps.org ves el número de bloque y su fecha. Prueba que el contenido existía, tal cual, antes de ese bloque."
+      ),
+    },
+  ];
+  return (
+    <div className="rounded-2xl border border-[#F7931A]/40 bg-[#F7931A]/[0.05] p-4 md:p-5 space-y-3">
+      <div className="flex items-center gap-3">
+        <LogoBitcoin size={24} />
+        <p className="text-sm font-bold text-foreground leading-snug">
+          Sello en Bitcoin: pedido. Se completa solo, en unas horas.
+        </p>
+      </div>
+      <ol className="space-y-2.5">
+        {pasos.map((p) => (
+          <li key={p.cuando} className="flex items-start gap-2.5 text-xs text-foreground/75 leading-relaxed">
+            {p.hecho ? (
+              <CheckCircle2 size={16} className="mt-px shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+            ) : (
+              <Hourglass size={16} className="mt-px shrink-0 text-[#c4720f]" aria-hidden="true" />
+            )}
+            <span>
+              <span className="font-bold text-foreground">{p.cuando}:</span> {p.texto}
+            </span>
+          </li>
+        ))}
+      </ol>
+      <p className="flex items-start gap-2.5 text-[11px] text-foreground/55 leading-relaxed border-t border-[#F7931A]/20 pt-3">
+        <FileDown size={14} className="mt-px shrink-0" aria-hidden="true" />
+        <span>
+          No tenés que hacer nada más. El botón «Sello Bitcoin» baja el comprobante técnico (.ots), que sirve para un
+          perito; el de hoy está incompleto{numero ? " y el completo se baja de /verificar cuando el bloque se confirme" : ""}.
+          {registro.sellos.length > 0 &&
+            ` La hora exacta la ${registro.sellos.length > 1 ? "dan los sellos" : "da el sello"} de ${registro.sellos
+              .map((s) => s.servicio)
+              .join(" y ")}; Bitcoin suma un registro que no depende de nadie.`}
+        </span>
+      </p>
+    </div>
+  );
+}
+
 /** Mensaje al terminar el informe, según lo que se pudo sellar y registrar. */
 export function mensajeDeResultado(
   registro: Registro | null,
@@ -211,6 +286,8 @@ export function mensajeDeResultado(
   }
   return {
     tipo: "success",
-    texto: `Informe descargado con ${n === 1 ? "un sello" : `${n} sellos`} y QR de verificación. Guardá también ${n === 1 ? "el sello" : "los sellos"} (.tsr).`,
+    texto:
+      `Informe descargado con ${n === 1 ? "un sello" : `${n} sellos`} y QR de verificación. Guardá también ${n === 1 ? "el sello" : "los sellos"} (.tsr).` +
+      (registro.ots ? " El sello en Bitcoin se completa solo en unas horas." : ""),
   };
 }

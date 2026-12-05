@@ -585,12 +585,18 @@ class Hoja {
   /** El sello en Bitcoin (OpenTimestamps), si llegó. */
   bitcoin(registro: Registro | null | undefined) {
     if (!registro?.ots) return;
-    this.lugar(18);
+    this.lugar(24);
+    // Al armar el PDF el sello está pendiente: no decir que «quedó anclada» todavía.
+    const donde =
+      registro.registrado && registro.numero
+        ? `en ${SITIO.replace('https://', '')}/verificar, con el N.º ${registro.numero}, figuran`
+        : 'con el comprobante (.ots) y el archivo, en opentimestamps.org figuran';
     this.fila(
       'Sello en Bitcoin',
-      'OpenTimestamps: la huella quedó anclada en la cadena de bloques de Bitcoin, que no depende de ninguna empresa ' +
-        'y no vence. El comprobante (.ots) se completa en unas horas, cuando se confirma el bloque; desde entonces, ' +
-        `${SITIO.replace('https://', '')}/verificar muestra el número de bloque y su hora.`,
+      'Pedido a OpenTimestamps junto con este informe. En unas horas la huella queda escrita en un bloque de ' +
+        'Bitcoin, un registro público que copian miles de computadoras y que nadie puede modificar, ni siquiera el ' +
+        `estudio. Desde entonces, ${donde} el número de bloque y su fecha: prueba que el contenido existía antes de ` +
+        'ese bloque. No depende de ninguna empresa y no vence.',
     );
     this.y += 1.5;
   }
@@ -810,6 +816,8 @@ export async function generarInforme(d: DatosInforme): Promise<jsPDF> {
   h.verificarSellos(sellos, sha256, base);
   if (esArchivo && d.nombre) h.verificarBitcoin(d.registro, d.nombre);
 
+  seccionEscrito(h, textoParaEscritoArchivo(d));
+
   h.seccion('Alcance', 28);
   h.parrafo(
     `Este informe deja constancia de la huella digital del ${esArchivo ? 'archivo' : 'texto'} ` +
@@ -950,6 +958,8 @@ export async function generarInformeChat(d: DatosInformeChat): Promise<jsPDF> {
   h.verificarSellos(sellos, sha256, base);
   if (chat.tipo === 'zip') h.verificarBitcoin(d.registro, chat.contenedor.nombre);
 
+  seccionEscrito(h, textoParaEscritoChat(d));
+
   h.seccion('Alcance', 34);
   h.parrafo(
     'Este informe deja constancia de las huellas digitales del chat exportado y de sus archivos ' +
@@ -1080,6 +1090,8 @@ export async function generarInformeWeb(d: DatosInformeWeb): Promise<jsPDF> {
   h.verificarSellos(sellos, sha256, base);
   h.verificarBitcoin(d.registro, nombreZip);
 
+  seccionEscrito(h, textoParaEscritoWeb(d));
+
   h.seccion('Alcance', 40);
   h.parrafo(
     'Este informe deja constancia de lo que el servidor del estudio recibió al abrir esa dirección, de forma automática ' +
@@ -1195,6 +1207,137 @@ const hostCorto = (url: string) => {
     return url.slice(0, 60);
   }
 };
+
+// --- Texto para el escrito en los informes de la web (archivo, foto, video, texto, chat, página) ---
+// Mismo criterio que el de la extensión (textoParaEscrito): qué se ofrece, cómo se acredita la integridad,
+// la pericial para el caso de desconocimiento y el art. 319 CCyC. El colega lo revisa y lo adapta.
+
+const diaLargo = (iso: string) =>
+  new Date(iso).toLocaleDateString('es-AR', { timeZone: ZONA, day: 'numeric', month: 'long', year: 'numeric' });
+
+const SANA_CRITICA =
+  'Su valoración corresponde conforme a las reglas de la sana crítica (art. 319 del Código Civil y Comercial de la Nación).';
+
+/** «Su integridad se acredita con…»: la huella, los sellos de tiempo y el número de registro. */
+function fraseIntegridad(d: Comunes, sha256: string, de: string): string {
+  const sellos = sellosDe(d);
+  const numero = d.registro?.registrado ? d.registro.numero : null;
+  return (
+    `Su integridad se acredita con la huella digital SHA-256 ${de} ${sha256}` +
+    (sellos.length
+      ? ` y con sellos de tiempo emitidos por ${enumerar(sellos.map((s) => s.servicio))} conforme al estándar RFC 3161, ` +
+        `a las ${horaCorta(sellos[0]!.hora)} del ${diaLargo(sellos[0]!.hora)} (hora de Argentina)`
+      : '') +
+    (numero ? `, registrados con el N.º ${numero}, verificable en ${SITIO}/verificar` : '') +
+    '.'
+  );
+}
+
+/** «Para el caso de desconocimiento, ofrezco prueba pericial…» con los puntos que correspondan. */
+function frasePericial(d: Comunes, de: string, extra: string[]): string {
+  const tareas = [
+    `verifique que la huella digital ${de} coincide con la consignada`,
+    ...(sellosDe(d).length ? ['compruebe la validez de los sellos de tiempo'] : []),
+    ...extra,
+  ];
+  const inicio = 'Para el caso de desconocimiento, ofrezco prueba pericial informática a fin de que el perito';
+  if (tareas.length === 1) return `${inicio} ${tareas[0]}.`;
+  const puntos = tareas.map((t, i) => `${String.fromCharCode(97 + i)}) ${t}`);
+  return `${inicio}: ${puntos.slice(0, -1).join('; ')}; y ${puntos[puntos.length - 1]}.`;
+}
+
+/** Modelo de ofrecimiento para el informe de un archivo, una foto, un video o un texto. */
+export function textoParaEscritoArchivo(d: DatosInforme): string {
+  const sha256 = d.huellas['SHA-256'];
+  const nombre = d.nombre ? ` «${d.nombre}»` : '';
+  const esTexto = d.tipo === 'texto';
+  const objeto = esTexto
+    ? 'el texto transcripto en el informe de integridad que acompaño'
+    : d.foto
+      ? `la fotografía digital${nombre}, de ${tamano(d.bytes)}`
+      : d.video
+        ? `el video digital${nombre}, de ${tamano(d.bytes)}`
+        : `el archivo digital${nombre}, de ${tamano(d.bytes)}`;
+  const de = esTexto ? 'del texto' : d.foto ? 'de la fotografía' : d.video ? 'del video' : 'del archivo';
+  const soporte = esTexto ? '' : ` y ${d.foto ? 'la fotografía' : d.video ? 'el video' : 'el archivo'} en soporte digital`;
+  const extra = esTexto
+    ? []
+    : d.foto || d.video
+      ? ['analice sus metadatos y determine si presenta signos de edición o manipulación']
+      : ['determine si presenta signos de alteración'];
+  return [
+    `Ofrezco como prueba documental electrónica ${objeto}.`,
+    `${fraseIntegridad(d, sha256, de)} Acompaño el informe de integridad en formato PDF${soporte}.`,
+    frasePericial(d, de, extra),
+    SANA_CRITICA,
+  ].join('\n\n');
+}
+
+/** Modelo de ofrecimiento para el informe de un chat de WhatsApp exportado. */
+export function textoParaEscritoChat(d: DatosInformeChat): string {
+  const { chat } = d;
+  const r = chat.resumen;
+  const sha256 = huellaPrincipal(d);
+  const adjuntos = chat.archivos.length - (r ? 1 : 0);
+  const participantes = r?.participantes ?? [];
+  const entre = participantes.length
+    ? `, entre ${enumerar(participantes.slice(0, 8))}${participantes.length > 8 ? ' y otros participantes' : ''}`
+    : '';
+  const periodo = r?.primero && r?.ultimo ? `, con mensajes desde el ${r.primero} hasta el ${r.ultimo}` : '';
+  const contenido = enumerar([
+    ...(r ? [`${miles(r.mensajes)} ${r.mensajes === 1 ? 'mensaje' : 'mensajes'}`] : []),
+    ...(adjuntos > 0 ? [`${miles(adjuntos)} ${adjuntos === 1 ? 'archivo adjunto' : 'archivos adjuntos'}`] : []),
+  ]);
+  const objeto =
+    chat.tipo === 'zip' ? `la exportación del chat de WhatsApp «${chat.contenedor.nombre}»` : 'la exportación de un chat de WhatsApp';
+  const de = chat.tipo === 'zip' ? 'de la exportación' : 'del conjunto de archivos';
+  return [
+    `Ofrezco como prueba documental electrónica ${objeto}${entre}${periodo}${contenido ? `, que contiene ${contenido}` : ''}.`,
+    `${fraseIntegridad(d, sha256, de)} Acompaño el informe de integridad en formato PDF y la exportación en soporte digital.`,
+    frasePericial(d, de, [
+      'constate en el dispositivo de origen la existencia de la conversación y su correspondencia con la exportación',
+    ]) +
+      ' Asimismo, solicito se libre oficio a las empresas de telefonía que correspondan para que informen la ' +
+      'titularidad de las líneas de los participantes.',
+    SANA_CRITICA,
+  ].join('\n\n');
+}
+
+/** Modelo de ofrecimiento para el informe de la captura de una página hecha por el servidor del estudio. */
+export function textoParaEscritoWeb(d: DatosInformeWeb): string {
+  const { web } = d;
+  const x = web.datos;
+  const url = x.final || x.pedido;
+  let host = '';
+  try {
+    host = new URL(url).hostname.replace(/^www\.|^web\.|^m\./, '');
+  } catch {
+    /* dirección rara: el oficio va genérico */
+  }
+  const de = 'del paquete';
+  return [
+    `Ofrezco como prueba documental electrónica el paquete digital «${web.base}.zip», con la copia de la página ${url}` +
+      (x.titulo ? ` («${x.titulo}»)` : '') +
+      `, obtenida el ${diaLargo(x.inicio)} a las ${horaCorta(x.inicio)} (hora de Argentina) por el servidor del Estudio ` +
+      'Marco Rossi, sin iniciar sesión.',
+    `${fraseIntegridad(d, web.sha256, de)} Acompaño el informe de integridad en formato PDF y el paquete en soporte digital.`,
+    frasePericial(d, de, ['determine si el contenido del paquete se corresponde con lo publicado en esa dirección']) +
+      ` Asimismo, solicito se libre oficio a ${plataformaDe(host ? [host] : [])} para que informe la existencia y ` +
+      'la fecha de la publicación y, en su caso, la titularidad de la cuenta que la realizó.',
+    SANA_CRITICA,
+  ].join('\n\n');
+}
+
+/** La sección «Texto para el escrito» del PDF. */
+function seccionEscrito(h: Hoja, texto: string) {
+  h.seccion('Texto para el escrito', 40);
+  h.parrafo('Modelo para ofrecer esta prueba. Revisalo y adaptalo a tu caso antes de presentarlo.', {
+    tamano: 8.5,
+    color: GRIS,
+    despues: 2,
+  });
+  for (const p of texto.split('\n\n')) h.parrafo(p, { tamano: 9, despues: 2 });
+}
 
 export async function generarInformeNavegador(d: DatosInformeNavegador): Promise<jsPDF> {
   const x = d.navegador;
@@ -1520,13 +1663,7 @@ export async function generarInformeNavegador(d: DatosInformeNavegador): Promise
   h.verificarSellos(sellos, sha256, base);
   h.verificarBitcoin(d.registro, nombreZip);
 
-  h.seccion('Texto para el escrito', 40);
-  h.parrafo('Modelo para ofrecer esta prueba. Revisalo y adaptalo a tu caso antes de presentarlo.', {
-    tamano: 8.5,
-    color: GRIS,
-    despues: 2,
-  });
-  for (const p of textoParaEscrito(d).split('\n\n')) h.parrafo(p, { tamano: 9, despues: 2 });
+  seccionEscrito(h, textoParaEscrito(d));
 
   h.seccion('Alcance', 40);
   h.parrafo(
@@ -1550,7 +1687,7 @@ export async function generarInformeNavegador(d: DatosInformeNavegador): Promise
  * Arma el PDF y lo descarga. Devuelve el nombre base (sin extensión), para los
  * .tsr, y el PDF como archivo, para compartirlo desde el celular.
  */
-export async function descargarInforme(d: Datos): Promise<{ base: string; archivo: File }> {
+export async function descargarInforme(d: Datos): Promise<{ base: string; archivo: File; escrito: string }> {
   const doc =
     'web' in d
       ? await generarInformeWeb(d)
@@ -1562,5 +1699,13 @@ export async function descargarInforme(d: Datos): Promise<{ base: string; archiv
   const base = nombreBase(d);
   const archivo = new File([doc.output('blob')], `${base}.pdf`, { type: 'application/pdf' });
   doc.save(`${base}.pdf`);
-  return { base, archivo };
+  const escrito =
+    'web' in d
+      ? textoParaEscritoWeb(d)
+      : 'navegador' in d
+        ? textoParaEscrito(d)
+        : 'chat' in d
+          ? textoParaEscritoChat(d)
+          : textoParaEscritoArchivo(d);
+  return { base, archivo, escrito };
 }

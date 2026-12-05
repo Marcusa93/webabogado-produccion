@@ -4,9 +4,10 @@ import { toast } from 'sonner';
 import { leerChat, MAX_BYTES_CHAT, type ChatLeido } from '@/lib/chatWhatsapp';
 import { registrarInforme, type Registro } from '@/lib/registro';
 import { DECLARACION_VACIA } from '@/lib/declaracion';
-import { BotonesTsr, SelloOpcion, mensajeDeResultado } from './SelloOpcion';
+import { BotonesTsr, EstadoBitcoin, SelloOpcion, mensajeDeResultado } from './SelloOpcion';
 import ConsultaPrueba from './ConsultaPrueba';
 import CompartirInforme from './CompartirInforme';
+import CopiarEscrito from './CopiarEscrito';
 import DeclaracionCampos from './DeclaracionCampos';
 import AvisoExtension from './ExtensionChrome';
 
@@ -41,6 +42,7 @@ export default function InformeChat() {
   const [informe, setInforme] = useState<string | null | undefined>(undefined);
   const [declaracion, setDeclaracion] = useState(DECLARACION_VACIA);
   const [pdf, setPdf] = useState<File | null>(null);
+  const [escrito, setEscrito] = useState<string | null>(null);
 
   const cargar = async (lista: File[]) => {
     if (!lista.length) return;
@@ -48,6 +50,7 @@ export default function InformeChat() {
     setSellos(null);
     setInforme(undefined);
     setPdf(null);
+    setEscrito(null);
     setError('');
     setLeyendo(true);
     setAvance(null);
@@ -70,8 +73,9 @@ export default function InformeChat() {
         import('@/lib/informeIntegridad'),
         conSello ? registrarInforme(huellaPrincipal, 'chat') : Promise.resolve(null),
       ]);
-      const { base, archivo } = await descargarInforme({ chat, fecha: new Date(), registro, registroPedido: conSello, declaracion });
+      const { base, archivo, escrito } = await descargarInforme({ chat, fecha: new Date(), registro, registroPedido: conSello, declaracion });
       setPdf(archivo);
+      setEscrito(escrito);
       setSellos(registro?.sellos.length ? { registro, base } : null);
       setInforme(registro?.numero ?? null);
       const aviso = mensajeDeResultado(registro, conSello);
@@ -251,6 +255,7 @@ export default function InformeChat() {
               {generando ? 'Armando el informe…' : 'Descargar informe PDF'}
             </button>
             <CompartirInforme archivo={pdf} origen="sellar-chat" />
+            <CopiarEscrito texto={escrito} origen="sellar-chat" />
             {sellos && (
               <div className="flex flex-wrap gap-x-4 gap-y-1">
                 <BotonesTsr sellos={sellos.registro.sellos} base={sellos.base} ots={sellos.registro.ots}
@@ -259,6 +264,7 @@ export default function InformeChat() {
               </div>
             )}
           </div>
+          {sellos && <EstadoBitcoin registro={sellos.registro} />}
           {informe !== undefined && <ConsultaPrueba origen="sellar-chat" numero={informe} />}
         </div>
       )}
