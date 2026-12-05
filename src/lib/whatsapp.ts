@@ -49,7 +49,6 @@ const FRASE_CANAL: Record<string, string> = {
   X: 'Los vi en X.',
   ChatGPT: 'Me los recomendó ChatGPT.',
   Perplexity: 'Me los recomendó Perplexity.',
-  Clase: 'Los conocí en una clase.',
 };
 
 export function conCanal(mensaje: string): string {

@@ -304,9 +304,7 @@ function contarAcceso(estado: Estado, linea: string, nov: NovedadesAccesos): voi
 
   semana.visitas++;
   sumar(semana.paginas, ruta.replace(/\/index\.html$/, '/').replace(/(.)\/$/, '$1'), 1, 100);
-  // El link de las clases (/sella) redirige con utm_source=clase y llega sin Referer.
-  const utm = /[?&]utm_source=([^&#]+)/.exec(String(req.uri ?? ''))?.[1];
-  const desde = utm === 'clase' ? 'Clase (link /sella)' : fuente(String(req.headers?.Referer?.[0] ?? ''));
+  const desde = fuente(String(req.headers?.Referer?.[0] ?? ''));
   sumar(semana.fuentes, desde ?? 'directo o sin dato', 1, 60);
   if (Number(e.duration) > 3) semana.lentas++;
 }

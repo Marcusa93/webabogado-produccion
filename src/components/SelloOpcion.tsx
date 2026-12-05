@@ -97,7 +97,7 @@ export function ElegirServicios() {
               className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[hsl(var(--accent))]"
             />
             <span>
-              <span className="font-bold text-foreground/85">{s}</span> · sello de tiempo internacional, hora exacta (RFC 3161)
+              <span className="font-bold text-foreground/85">{s}</span> · empresa certificadora, hora exacta (RFC 3161)
             </span>
           </label>
         ))}

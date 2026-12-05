@@ -164,7 +164,7 @@ export async function leerDatosFoto(archivo: File): Promise<DatosFoto | null> {
     alerta(
       `Por el nombre del archivo, esta imagen pasó por ${canal}: es la copia que guardó la app, comprimida y distinta ` +
         `de la foto original${tieneDatos ? '' : ', y por eso no trae la fecha de la toma, el celular ni la ubicación'}. ` +
-        'Si se consigue el original, conviene sellar ese.',
+        'Si se consigue el original, conviene certificar ese.',
     );
   } else if (!tieneDatos) {
     alerta(
@@ -232,9 +232,9 @@ export async function leerDatosFoto(archivo: File): Promise<DatosFoto | null> {
 export const etiquetaFecha = (f: DatosFoto) =>
   f.pareceCaptura ? 'Captura de pantalla hecha el' : 'Se sacó (según la cámara)';
 
-/** Lo que cubre el informe, para que no se confunda con «la foto» en abstracto. */
+/** Lo que certifica el informe, para que no se confunda con «la foto» en abstracto. */
 export const AVISO_COPIA =
-  'El informe vale para este archivo exacto. Una copia que pasó por WhatsApp, redes o un mail comprimido es otro ' +
+  'El informe certifica este archivo exacto. Una copia que pasó por WhatsApp, redes o un mail comprimido es otro ' +
   'archivo, con otra huella y, en general, sin estos datos.';
 
 export const textoUbicacion = (g: { lat: number; lon: number }) => `${g.lat.toFixed(6)}, ${g.lon.toFixed(6)}`;

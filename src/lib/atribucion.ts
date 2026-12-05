@@ -32,8 +32,6 @@ const CANALES: [RegExp, string][] = [
   [/duckduckgo\.com$/, 'DuckDuckGo'],
   [/youtube\.com$|^youtube$/, 'YouTube'],
   [/^mr-system$|^email$|^mail$/, 'Mail del estudio'],
-  // marcorossi.com.ar/sella (el link y el QR de las clases) llega con utm_source=clase.
-  [/^clase$|^curso$/, 'Clase'],
 ];
 
 const PROPIO = /(^|\.)marcorossi\.com\.ar$|sslip\.io$|^localhost$/;

@@ -19,7 +19,7 @@ import {
 
 /** Guía con capturas para mandar a clientes y colegas (public/, se rearma desde entregables/guia-informe). */
 // ?v= cambia con cada versión de la guía: el PDF tiene una semana de caché.
-export const GUIA_PDF = '/guia-sella-tu-prueba.pdf?v=3';
+const GUIA_PDF = '/guia-sella-tu-prueba.pdf?v=3';
 
 // #sellar-video abre el mismo modo que #sellar-foto («Foto o video»).
 const HASH_SELLAR = /^#sellar(?:-(foto|video|chat|web|archivo|texto))?$/;
@@ -70,7 +70,7 @@ const SellarCard = ({ onAbrir }: { onAbrir: (modo: Modo) => void }) => (
 
             <div className="lg:col-start-1 lg:row-start-2 lg:self-start">
                 <p className="text-white/70 text-sm md:text-base leading-relaxed max-w-xl mb-6 md:mb-7">
-                    Calcula la huella digital, la sella con la hora exacta de dos servicios internacionales de sellado de tiempo
+                    Calcula la huella digital, la sella con la hora exacta de dos certificadoras internacionales
                     (Sectigo y DigiCert) y te da un informe PDF con código QR que cualquiera puede verificar. Tu
                     archivo no se sube a internet.
                 </p>
