@@ -513,7 +513,7 @@ export default function Verificar() {
               <Link to="/herramientas#sellar" className="underline font-bold">
                 Herramientas
               </Link>
-              , o consultanos para preservarla con acta notarial o pericia.
+              , o consultanos cómo usarla en tu caso.
             </p>
             <BookingButton
               source="verificar"

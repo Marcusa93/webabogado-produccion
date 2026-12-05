@@ -3,6 +3,7 @@
 // Opera en la computadora; en el celular ningún navegador la admite.
 
 import { trackEvent } from '@/lib/analytics';
+import { contarUso } from '@/lib/uso';
 
 /** Publicada en Chrome Web Store (04/12/2026). En false no se muestra nada en la web. */
 export const EXTENSION_PUBLICADA = true;
@@ -38,4 +39,7 @@ export function navegadorExtension(nav: DatosNavegador): NavegadorExtension {
 }
 
 /** Clic en «Agregar a Chrome» o en el link de la extensión, para medir de dónde viene. */
-export const clicExtension = (lugar: string) => trackEvent('extension_click', { lugar, category: 'conversion' });
+export const clicExtension = (lugar: string) => {
+  trackEvent('extension_click', { lugar, category: 'conversion' });
+  contarUso('extension', lugar);
+};

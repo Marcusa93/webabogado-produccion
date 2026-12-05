@@ -6,6 +6,7 @@ import react from '@vitejs/plugin-react-swc';
 import { areas, areaPath } from '../src/data/areas';
 import { pagesMeta, SITE_URL } from '../src/data/seo';
 import { guiaPath, guiasPublicadas } from '../src/data/guias';
+import { preguntasSellar } from '../src/data/preguntasSellar';
 import { DIRECCION_SCHEMA, HORARIOS_SCHEMA } from '../src/data/estudio';
 
 // La SPA sirve el mismo index.html en todas las rutas, así que Google y las redes
@@ -130,9 +131,22 @@ function guiaRoutes(): Route[] {
   });
 }
 
+// Preguntas frecuentes de «Sellá tu prueba», en /herramientas.
+const faqSellar = () => ({
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: preguntasSellar.map((p) => ({
+    '@type': 'Question',
+    name: p.q,
+    acceptedAnswer: { '@type': 'Answer', text: p.a },
+  })),
+});
+
 // /guias existe solo si hay al menos una guía publicada.
 export const prerenderRoutes = (): Route[] => [
-  ...Object.values(pagesMeta).filter((p) => p.path !== '/guias' || guiasPublicadas().length > 0),
+  ...Object.values(pagesMeta)
+    .filter((p) => p.path !== '/guias' || guiasPublicadas().length > 0)
+    .map((p): Route => (p.path === pagesMeta.herramientas.path ? { ...p, jsonLd: [faqSellar()] } : p)),
   ...areaRoutes(),
   ...guiaRoutes(),
 ];

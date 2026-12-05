@@ -828,8 +828,8 @@ Sellos de avance (mientras se capturaba)
 Alcance
   Las capturas y el video los hizo quien generó el paquete, en su navegador y con su sesión: el estudio no los
   vio ni los verificó. Los sellos acreditan que cada pieza existía a esa hora y que no cambió desde entonces.
-  No acreditan quién publicó el contenido ni que sea verdadero. No reemplaza un acta notarial de
-  constatación ni una pericia informática.
+  No acreditan quién publicó el contenido ni que sea verdadero. Si se discute su autenticidad, se
+  complementa con una pericia informática.
 `;
 
 async function sellar() {

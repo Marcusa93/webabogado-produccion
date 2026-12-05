@@ -4,6 +4,7 @@ import { ArrowRight, BookOpen, Puzzle, QrCode, Stamp } from 'lucide-react';
 import Hasher from './Hasher';
 import { MODOS, type Modo } from '@/lib/modosSellar';
 import { clicExtension, EXTENSION_PUBLICADA, EXTENSION_URL } from '@/lib/extension';
+import { contarUso } from '@/lib/uso';
 import {
     Dialog,
     DialogContent,
@@ -19,7 +20,7 @@ import {
 
 /** Guía con capturas para mandar a clientes y colegas (public/, se rearma desde entregables/guia-informe). */
 // ?v= cambia con cada versión de la guía: el PDF tiene una semana de caché.
-const GUIA_PDF = '/guia-sella-tu-prueba.pdf?v=3';
+const GUIA_PDF = '/guia-sella-tu-prueba.pdf?v=4';
 
 // #sellar-video abre el mismo modo que #sellar-foto («Foto o video»).
 const HASH_SELLAR = /^#sellar(?:-(foto|video|chat|web|archivo|texto))?$/;
@@ -122,6 +123,7 @@ export default function Toolkit() {
     const abrirSellar = useCallback((m: Modo) => {
         setModo(m);
         setAbierto(true);
+        contarUso('sellar_modo', m);
     }, []);
 
     // Links directos: /herramientas#sellar, #sellar-chat, #sellar-video, etc.

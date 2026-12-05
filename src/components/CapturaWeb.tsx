@@ -357,8 +357,8 @@ export default function CapturaWeb() {
           <p className="text-sm font-bold text-foreground">Qué prueba y qué no</p>
           <p className="text-xs text-foreground/55 leading-relaxed">
             Deja constancia de lo que nuestro servidor recibió al abrir esa dirección, a esa hora. El contenido puede variar
-            según quién lo mire o si inicia sesión, y no acredita quién lo publicó. Para un juicio, conviene sumarle un acta
-            notarial de constatación o una pericia informática. Solo nos llega el link, y la captura se borra del servidor a los
+            según quién lo mire o si inicia sesión, y no acredita quién lo publicó. Si la otra parte lo discute, se complementa con una
+            pericia informática. Solo nos llega el link, y la captura se borra del servidor a los
             30 minutos.
           </p>
         </div>

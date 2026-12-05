@@ -96,7 +96,7 @@ async function crear(req: any, res: any) {
 
   console.log(
     `[informe] ${tipo} ${[...sellos.map((s) => s.servicio), ...(ots ? ['Bitcoin'] : [])].join('+') || 'sin sellos'}` +
-      ` ${registrado ? 'registrado' : 'SIN REGISTRO'} ${Date.now() - inicio}ms` +
+      ` ${registrado ? 'registrado' : 'SIN REGISTRO'} desde=${req.body?.origen === 'extension' ? 'extension' : 'web'} ${Date.now() - inicio}ms` +
       (fallas.length ? ` (fallas: ${fallas.join('; ')})` : ''),
   );
   return res.status(200).json({ ok: true, numero, registrado, sellos, ots });

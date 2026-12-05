@@ -87,6 +87,57 @@ async function revisarControlExterno(): Promise<string> {
   return estado === 'active' ? 'activo ✅' : `⚠️ ${estado}: reactivarlo en GitHub → Actions → «Vigía externo» → Enable`;
 }
 
+// --- «Sellá tu prueba» -----------------------------------------------------------------------
+
+const NOMBRE_MODO: Record<string, string> = { foto: 'foto o video', archivo: 'archivo o foto', web: 'página web' };
+const nombreModo = (m: string) => NOMBRE_MODO[m] ?? m;
+
+/** Lo que contó /api/evento para un evento: detalle → veces. */
+function usoDe(s: Semana, evento: string): [string, number][] {
+  return Object.entries(s.uso ?? {})
+    .filter(([k]) => k === evento || k.startsWith(`${evento} `))
+    .map(([k, v]): [string, number] => [k.slice(evento.length + 1) || 'sin dato', v])
+    .sort((x, y) => y[1] - x[1]);
+}
+const total = (pares: [string, number][]) => pares.reduce((x, [, v]) => x + v, 0);
+const enLinea = (pares: [string, number][]) => pares.map(([k, v]) => `${esc(k)} ${num(v)}`).join(', ');
+
+/** Uso de la herramienta: la abrieron → sellaron → preguntaron por su caso. Sin cookies (api/evento.ts). */
+function seccionSellar(s: Semana, a: Semana | undefined): string {
+  const informes = top(s.informes, 6);
+  const nInformes = total(informes);
+  const modos = usoDe(s, 'sellar_modo').map(([k, v]): [string, number] => [nombreModo(k), v]);
+  // «turno-sellar-chat» / «whatsapp-sellar-chat» → por canal.
+  const consultas: Record<string, number> = {};
+  for (const [k, v] of usoDe(s, 'consulta_prueba')) consultas[k.split('-')[0]!] = (consultas[k.split('-')[0]!] ?? 0) + v;
+  const guias = usoDe(s, 'guia_a_sellar');
+  const compu = total(usoDe(s, 'link_compu'));
+  const extension = total(usoDe(s, 'extension'));
+  const preguntas = usoDe(s, 'pregunta').slice(0, 4);
+
+  if (!nInformes && !modos.length && !Object.keys(consultas).length && !guias.length && !compu && !extension) {
+    return '\n<b>Sellá tu prueba:</b> nadie la usó esta semana';
+  }
+  const anteriores = a ? total(top(a.informes, 6)) : undefined;
+  const lineas = [
+    `  · Abrieron la herramienta: ${num(total(modos))}${modos.length ? ` (${enLinea(modos)})` : ''}`,
+    `  · Informes sellados: ${num(nInformes)}${comparar(nInformes, a?.informes ? anteriores : undefined)}` +
+      (informes.length ? `\n      ${enLinea(informes.map(([k, v]) => [nombreModo(k), v]))}` : '') +
+      (s.informesExtension ? ` · ${num(s.informesExtension)} desde la extensión` : '') +
+      (s.informesBitcoin ? ` · ${num(s.informesBitcoin)} con Bitcoin` : ''),
+    `  · «¿Es para un caso?»: ${Object.keys(consultas).length ? enLinea(top(consultas, 4)) : 'nadie tocó'}`,
+  ];
+  if (guias.length) lineas.push(`  · Llegaron desde una guía: ${num(total(guias))} (${enLinea(guias.slice(0, 4))})`);
+  if (compu || extension) {
+    lineas.push(
+      `  · Extensión: ${num(extension)} ${extension === 1 ? 'clic' : 'clics'} al link · ` +
+        `${num(compu)} ${compu === 1 ? 'se mandó' : 'se mandaron'} el link para la compu (desde el celular)`,
+    );
+  }
+  if (preguntas.length) lineas.push(`  · Preguntas que más abrieron: ${enLinea(preguntas)}`);
+  return `\n<b>Sellá tu prueba</b>\n${lineas.join('\n')}`;
+}
+
 // --- Armado del mensaje ----------------------------------------------------------------------
 
 export async function armarResumen(opciones: { semanaActual: boolean; completo: boolean }): Promise<string> {
@@ -118,6 +169,8 @@ export async function armarResumen(opciones: { semanaActual: boolean; completo: 
           (top(s.consultasPorEntrada, 4).length ? `\nPágina por la que entraron:\n${lista(top(s.consultasPorEntrada, 4))}` : '')
         : ''),
   );
+
+  partes.push(seccionSellar(s, a));
 
   partes.push(
     `\n<b>Visitas que entraron al sitio:</b> ${num(s.visitas)}${comparar(s.visitas, a?.visitas)}` +

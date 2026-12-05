@@ -19,6 +19,7 @@ import cronTelegramReminders from '../api/cron-telegram-reminders';
 import cspReport from '../api/csp-report';
 import informes from '../api/informes';
 import estudio from '../api/estudio';
+import evento from '../api/evento';
 import { iniciarConservacion } from './conservacion';
 import { readFileSync } from 'node:fs';
 import { apiNotas, paginaNotas, sitemapNotas } from './notas';
@@ -36,6 +37,7 @@ const RUTAS: Record<string, Ruta> = {
   '/api/csp-report': { handler: cspReport },
   '/api/informes': { handler: informes },
   '/api/estudio': { handler: estudio },
+  '/api/evento': { handler: evento },
 };
 
 // El vigía (vigia/) escribe acá la hora de su última revisión. /api/health la

@@ -137,7 +137,7 @@ Cómo verificarlo
 Alcance
   Muestra lo que el servidor del estudio recibió al abrir esa dirección en ese momento. El contenido
   puede variar según quién lo mire, desde dónde o si inicia sesión. No acredita quién publicó el
-  contenido ni que sea verdadero. No reemplaza un acta notarial de constatación ni una pericia informática.
+  contenido ni que sea verdadero. Si se discute el contenido, se complementa con una pericia informática.
 `;
 
 export async function capturar(pedido: string): Promise<Resultado> {

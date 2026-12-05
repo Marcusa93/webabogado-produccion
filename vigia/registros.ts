@@ -106,6 +106,18 @@ export function procesarJournal(estado: Estado, entradas: Entrada[]): Novedades 
       if (reserva[1] === 'BOOKING_CREATED') contarCanal(semana, mensaje);
       continue;
     }
+    const informe = leerInforme(mensaje);
+    if (informe) {
+      sumar((semana.informes ??= {}), informe.tipo, 1, 20);
+      if (informe.desde === 'extension') semana.informesExtension = (semana.informesExtension ?? 0) + 1;
+      if (/\bBitcoin\b/.test(informe.sellos)) semana.informesBitcoin = (semana.informesBitcoin ?? 0) + 1;
+      continue;
+    }
+    const uso = mensaje.match(/^\[evento\] uso (\S+)(?: (\S+))?$/);
+    if (uso) {
+      sumar((semana.uso ??= {}), uso[2] ? `${uso[1]} ${uso[2]}` : uso[1]!, 1, 200);
+      continue;
+    }
     const csp = mensaje.match(/^\[csp\] (\S+) (\S+) en/);
     if (csp) {
       // Extensiones del visitante y scripts que inyecta el navegador interno de Instagram/Facebook
@@ -135,6 +147,18 @@ export function procesarJournal(estado: Estado, entradas: Entrada[]): Novedades 
     }
   }
   return nov;
+}
+
+/**
+ * Un informe de «Sellá tu prueba»: «[informe] chat Sectigo+DigiCert+Bitcoin registrado desde=web 1234ms» o, del
+ * modo «Página web» del sitio, «[captura] ejemplo.com 12345 bytes Sectigo+DigiCert registrado desde=web 5000ms».
+ * Las líneas anteriores al 05/12/2026 no traen «desde=».
+ */
+export function leerInforme(mensaje: string): { tipo: string; sellos: string; desde?: string } | null {
+  const m = mensaje.match(/^\[informe\] (archivo|texto|chat|web) (\S+)(?:.*?\bdesde=(\w+))?/);
+  if (m) return { tipo: m[1]!, sellos: m[2]!, desde: m[3] };
+  const c = mensaje.match(/^\[captura\] \S+ \d+ bytes (\S+)(?:.*?\bdesde=(\w+))?/);
+  return c ? { tipo: 'web', sellos: c[1]!, desde: c[2] } : null;
 }
 
 /** "[evento] contacto fuente=Google entrada=/areas/penal" → suma por canal y por página de entrada. */

@@ -25,7 +25,7 @@ export default function DeclaracionCampos({
         <ClipboardList size={18} className="text-accent shrink-0 mt-0.5" aria-hidden="true" />
         <span className="text-sm text-foreground/75 leading-relaxed">
           <span className="font-bold text-foreground">Datos de obtención (opcional)</span> Quién, de qué celular y cómo
-          se obtuvo la prueba. Ordena la cadena de custodia para el escribano o el perito.{' '}
+          se obtuvo la prueba. Ordena la cadena de custodia para el juez o el perito.{' '}
           <span className="text-accent font-bold group-open:hidden">Completar</span>
         </span>
       </summary>

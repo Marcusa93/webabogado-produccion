@@ -135,8 +135,8 @@ export default async function handler(req: any, res: any) {
   void limpiar();
 
   console.log(
-    `[captura] ${new URL(url).hostname} ${zip.length} bytes ${sellos.map((s) => s.servicio).join('+') || 'sin sellos'}` +
-      ` ${registrado ? 'registrado' : 'SIN REGISTRO'} ${Date.now() - inicio}ms` +
+    `[captura] ${new URL(url).hostname} ${zip.length} bytes ${[...sellos.map((s) => s.servicio), ...(ots ? ['Bitcoin'] : [])].join('+') || 'sin sellos'}` +
+      ` ${registrado ? 'registrado' : 'SIN REGISTRO'} desde=${req.body?.origen === 'extension' ? 'extension' : 'web'} ${Date.now() - inicio}ms` +
       (fallas.length ? ` (fallas: ${fallas.join('; ')})` : ''),
   );
   return res.status(200).json({

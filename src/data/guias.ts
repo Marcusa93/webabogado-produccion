@@ -8,10 +8,14 @@
 // rutas, ni sitemap, ni links. La sección /guias aparece sola cuando hay al
 // menos una publicada.
 
+export type ModoSellar = 'foto' | 'chat' | 'web' | 'archivo' | 'texto';
+
 export interface SeccionGuia {
   titulo: string;
   parrafos: string[];
   lista?: string[];
+  /** Recuadro que lleva a «Sellá tu prueba» (/herramientas#sellar-<modo>), con un botón por modo. */
+  sellar?: { texto: string; modos: ModoSellar[] };
 }
 
 export interface Guia {
@@ -58,6 +62,11 @@ export const guias: Guia[] = [
           'Nombres y teléfonos de compañeros que sepan cómo trabajabas.',
           'Fotos del lugar, tu uniforme o credenciales.',
         ],
+        sellar: {
+          texto:
+            'Los chats y las fotos se pueden borrar o perder. Sellalos hoy con «Sellá tu prueba»: queda registrada la fecha y después se puede comprobar que no se modificaron. Es gratis y no tenés que registrarte.',
+          modos: ['chat', 'foto'],
+        },
       },
       {
         titulo: 'Fijate cómo te comunicaron el despido',
@@ -165,6 +174,11 @@ export const guias: Guia[] = [
           'Recibos de sueldo del último año.',
           'Fotos del accidente o del lugar, y datos de testigos.',
         ],
+        sellar: {
+          texto:
+            'Sellá hoy las fotos del accidente y los certificados con «Sellá tu prueba»: queda registrada la fecha y después se puede comprobar que no se modificaron. Es gratis y no tenés que registrarte.',
+          modos: ['foto', 'archivo'],
+        },
       },
     ],
     faqs: [

@@ -649,7 +649,7 @@ class Hoja {
     doc.text('¿Necesitás que esta prueba sirva en un juicio?', MARGEN + 6, y + 9);
     doc.setFont('helvetica', 'normal').setFontSize(9.5).setTextColor(214, 226, 240);
     const texto: string[] = doc.splitTextToSize(
-      'Te ayudamos a preservarla con acta notarial o pericia informática. El diagnóstico inicial es sin cargo y dura 20 minutos.',
+      'Te decimos cómo presentarla en tu caso y si conviene sumar una pericia informática. El diagnóstico inicial es sin cargo y dura 20 minutos.',
       UTIL - 12,
     );
     texto.forEach((l, i) => doc.text(l, MARGEN + 6, y + 15.5 + i * interlinea(9.5)));
@@ -825,8 +825,7 @@ export async function generarInforme(d: DatosInforme): Promise<jsPDF> {
         ? 'Corresponde a este archivo exacto: una copia reenviada por WhatsApp, redes o un mail comprimido es otro ' +
           'archivo, con otra huella. '
         : '') +
-      'No reemplaza un acta notarial ni una pericia informática, que son las que dan más fuerza a una prueba digital ' +
-      'en un juicio. Fue generado con una herramienta gratuita y no constituye asesoramiento legal.',
+      'Si se discute la autenticidad del original, se complementa con una pericia informática. Fue generado con una herramienta gratuita y no constituye asesoramiento legal.',
     { tamano: 9.5 },
   );
 
@@ -962,8 +961,7 @@ export async function generarInformeChat(d: DatosInformeChat): Promise<jsPDF> {
       (sellos.length ? 'y de que esas huellas existían a la hora de los sellos de tiempo. ' : 'en el momento indicado. ') +
       'No acredita que el chat sea auténtico ni que esté completo: WhatsApp exporta lo que hay en el celular, y el ' +
       'texto exportado puede editarse antes de cargarlo. Los nombres de los participantes son los que figuran en el ' +
-      'chat. Para que un chat tenga más fuerza en un juicio, lo recomendable es un acta notarial con el celular a la ' +
-      'vista o una pericia informática. Fue generado con una herramienta gratuita y no constituye asesoramiento legal.',
+      'chat. Si se discute su autenticidad, se complementa con una pericia informática sobre el celular. Fue generado con una herramienta gratuita y no constituye asesoramiento legal.',
     { tamano: 9.5 },
   );
 
@@ -1093,8 +1091,8 @@ export async function generarInformeWeb(d: DatosInformeWeb): Promise<jsPDF> {
       (sellos.length ? 'y de que el paquete existía a la hora de los sellos de tiempo. ' : 'en el momento indicado. ') +
       'El contenido de una página puede variar según quién la mire, desde dónde, con qué dispositivo o si inicia sesión. ' +
       'No acredita quién publicó el contenido ni que sea verdadero. El estudio no guarda una copia de la captura (se ' +
-      'borra del servidor a los 30 minutos): la prueba es el paquete .zip. No reemplaza un acta notarial de constatación ni una pericia informática, que son las ' +
-      'que dan más fuerza a una prueba digital en un juicio. Fue generado con una herramienta gratuita y no constituye ' +
+      'borra del servidor a los 30 minutos): la prueba es el paquete .zip. Si se discute el contenido, se complementa con una pericia informática. ' +
+      'Fue generado con una herramienta gratuita y no constituye ' +
       'asesoramiento legal.',
     { tamano: 9.5 },
   );
@@ -1540,8 +1538,8 @@ export async function generarInformeNavegador(d: DatosInformeNavegador): Promise
       (sellos.length ? 'a la hora de los sellos de tiempo ' : 'en el momento indicado ') +
       'y de que no cambió desde entonces. Las capturas y los videos los hizo quien genera el informe, en su navegador y ' +
       'con su sesión: el estudio no los vio ni los verificó (salvo la copia independiente del servidor, si la hay). No acredita quién publicó el contenido, ni que sea verdadero, ni que no se ' +
-      'haya modificado lo que se veía en la pantalla antes de capturarlo. Para que tenga más fuerza en un juicio, lo ' +
-      'recomendable es un acta notarial de constatación o una pericia informática. Fue generado con una herramienta ' +
+      'haya modificado lo que se veía en la pantalla antes de capturarlo. Si se discute su ' +
+      'autenticidad, se complementa con una pericia informática. Fue generado con una herramienta ' +
       'gratuita y no constituye asesoramiento legal.',
     { tamano: 9.5 },
   );

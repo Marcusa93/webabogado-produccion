@@ -268,8 +268,8 @@ export default function InformeChat() {
         <AlertTriangle size={20} className="shrink-0 text-foreground/40 mt-0.5" />
         <p className="text-xs text-foreground/55 leading-relaxed">
           El informe prueba que estos archivos no cambiaron desde que se calcularon sus huellas. No prueba que el chat sea
-          auténtico ni completo: el export se puede editar. Para que un chat tenga más fuerza en un juicio, lo mejor es un
-          acta notarial con el celular a la vista o una pericia informática. Podemos ayudarte con eso.
+          auténtico ni completo: el export se puede editar. Si la otra parte discute que sea auténtico, se prueba con el
+          celular y una pericia informática: por eso no borres nada del teléfono. Podemos ayudarte con eso.
         </p>
       </div>
     </div>

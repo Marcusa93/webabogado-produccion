@@ -498,8 +498,8 @@ export default function Hasher({ modoInicial = 'foto' }: { modoInicial?: Modo })
           <div className="space-y-1">
             <p className="text-sm font-bold text-foreground">Uso en un juicio</p>
             <p className="text-xs text-foreground/60 leading-relaxed">
-              El informe congela la prueba y la hace verificable. Para más fuerza en un juicio, conviene sumarle un acta
-              notarial o una pericia informática.
+              El informe congela la prueba y cualquiera lo puede verificar, incluso el perito de la otra parte. Si se
+              discute la autenticidad del original, se suma una pericia informática.
             </p>
           </div>
         </div>

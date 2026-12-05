@@ -49,6 +49,13 @@ export interface Semana {
   sshFallidos: number;
   csp: Record<string, number>;
   cspExtensiones: number;
+  /** «Sellá tu prueba»: informes sellados por tipo (archivo, texto, chat, web). */
+  informes?: Record<string, number>;
+  /** De esos, los que llegaron desde la extensión y los que pidieron sello en Bitcoin. */
+  informesExtension?: number;
+  informesBitcoin?: number;
+  /** Contador sin cookies (/api/evento): «evento detalle» → veces. */
+  uso?: Record<string, number>;
 }
 
 export interface Estado {
@@ -122,6 +129,10 @@ export function semanaVacia(): Semana {
     sshFallidos: 0,
     csp: {},
     cspExtensiones: 0,
+    informes: {},
+    informesExtension: 0,
+    informesBitcoin: 0,
+    uso: {},
   };
 }
 

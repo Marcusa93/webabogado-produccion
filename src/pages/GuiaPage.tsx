@@ -1,16 +1,17 @@
 import { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ChevronDown, MessageCircle } from 'lucide-react';
+import { ArrowRight, ChevronDown, MessageCircle, Stamp } from 'lucide-react';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
 import BookingButton from '@/components/BookingButton';
 import BarraFija from '@/components/BarraFija';
 import GuiaDinamica from '@/components/GuiaDinamica';
 import { areas, areaPath } from '@/data/areas';
-import { guiaPath, guiasPublicadas, type Guia } from '@/data/guias';
+import { guiaPath, guiasPublicadas, type Guia, type ModoSellar, type SeccionGuia } from '@/data/guias';
 import { useWhatsappHref } from '@/lib/whatsapp';
 import { trackWhatsAppClick } from '@/lib/analytics';
 import { usePageMeta } from '@/hooks/usePageMeta';
+import { contarUso } from '@/lib/uso';
 
 const fechaLarga = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -25,6 +26,40 @@ export default function GuiaPage() {
   const { slug = '' } = useParams();
   const estatica = guiasPublicadas().find((g) => g.slug === slug);
   return estatica ? <GuiaEstatica guia={estatica} /> : <GuiaDinamica slug={slug} />;
+}
+
+const BOTON_MODO: Record<ModoSellar, string> = {
+  foto: 'Sellar fotos o videos',
+  chat: 'Sellar un chat de WhatsApp',
+  web: 'Sellar una página web',
+  archivo: 'Sellar un PDF o documento',
+  texto: 'Sellar un texto',
+};
+
+/** Lleva de la guía a «Sellá tu prueba», abierta en el modo que corresponde. */
+function RecuadroSellar({ sellar, guia }: { sellar: NonNullable<SeccionGuia['sellar']>; guia: string }) {
+  return (
+    <aside className="mt-2 p-5 md:p-6 rounded-[1.5rem] bg-[#0a1929] text-white border border-white/10 flex flex-col gap-4">
+      <div className="flex items-start gap-3">
+        <div className="w-10 h-10 shrink-0 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center">
+          <Stamp size={20} aria-hidden="true" />
+        </div>
+        <p className="text-sm md:text-base text-white/80 leading-relaxed">{sellar.texto}</p>
+      </div>
+      <div className="flex flex-col sm:flex-row flex-wrap gap-2.5">
+        {sellar.modos.map((modo) => (
+          <Link
+            key={modo}
+            to={`/herramientas#sellar-${modo}`}
+            onClick={() => contarUso('guia_a_sellar', `${guia}-${modo}`)}
+            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0a1929] font-black text-xs uppercase tracking-widest transition-colors"
+          >
+            {BOTON_MODO[modo]} <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+        ))}
+      </div>
+    </aside>
+  );
 }
 
 function GuiaEstatica({ guia }: { guia: Guia }) {
@@ -91,6 +126,7 @@ function GuiaEstatica({ guia }: { guia: Guia }) {
                     ))}
                   </ul>
                 )}
+                {s.sellar && <RecuadroSellar sellar={s.sellar} guia={guia.slug} />}
               </section>
             ))}
 

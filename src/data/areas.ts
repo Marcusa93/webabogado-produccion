@@ -273,7 +273,7 @@ export const areas: Area[] = [
     faqs: [
       {
         q: '¿Cómo preservo un chat o una publicación como prueba?',
-        a: 'No borres nada y anotá fecha, hora y URL. Una captura sola puede impugnarse: para darle valor probatorio se puede certificar ante escribano o con una pericia informática. Te indicamos el camino según el caso.',
+        a: 'No borres nada y anotá fecha, hora y URL. Una captura de pantalla sola puede impugnarse: sellala gratis con «Sellá tu prueba», en Herramientas, y queda registrada la fecha y que no cambió. Si la otra parte la discute, se suma una pericia informática. Te indicamos el camino según el caso.',
       },
       {
         q: 'Me hackearon la cuenta, ¿qué hago?',

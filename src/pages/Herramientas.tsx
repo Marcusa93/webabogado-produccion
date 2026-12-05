@@ -4,6 +4,7 @@ import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
 import Toolkit from '@/components/Toolkit';
 import VideoExtension from '@/components/VideoExtension';
+import { GuiasHerramientas, PreguntasSellar } from '@/components/PreguntasSellar';
 import StaggeredTitle from '@/components/StaggeredTitle';
 import { pagesMeta } from '@/data/seo';
 
@@ -11,6 +12,8 @@ const { title: PAGE_TITLE, description: PAGE_DESCRIPTION } = pagesMeta.herramien
 
 export default function Herramientas() {
   useEffect(() => {
+    // Al llegar desde una guía (/herramientas#sellar-chat) la página quedaba a la altura en que se leía la guía.
+    window.scrollTo(0, 0);
     const previousTitle = document.title;
     document.title = PAGE_TITLE;
 
@@ -69,6 +72,8 @@ export default function Herramientas() {
         {/* Reuse the existing Toolkit component which already has the full grid + dialogs */}
         <Toolkit />
         <VideoExtension />
+        <PreguntasSellar />
+        <GuiasHerramientas />
       </main>
 
       <Footer />
