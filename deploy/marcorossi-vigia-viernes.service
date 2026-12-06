@@ -1,0 +1,12 @@
+# Lo que va de la semana (lunes a viernes) por Telegram (lo dispara marcorossi-vigia-viernes.timer).
+# Usa el mismo drop-in que el resumen: marcorossi-vigia-viernes.service.d/vigia.conf.
+
+[Unit]
+Description=Vigía de marcorossi.com.ar — resumen de los viernes
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/node22/bin/node /opt/marcorossi-vigia/vigia.mjs viernes
+TimeoutStartSec=300

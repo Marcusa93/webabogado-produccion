@@ -175,13 +175,17 @@ function seccionSellar(s: Semana, a: Semana | undefined): string {
 
 // --- Armado del mensaje ----------------------------------------------------------------------
 
-export async function armarResumen(opciones: { semanaActual: boolean; completo: boolean }): Promise<string> {
+/**
+ * `viernes`: lo que va de la semana, de lunes a viernes (timer de los viernes). Sin comparar con
+ * la semana anterior, que tiene siete días y daría «▼» engañosos.
+ */
+export async function armarResumen(opciones: { semanaActual: boolean; completo: boolean; viernes?: boolean }): Promise<string> {
   const estado: Estado | null = leerEstado();
   const ahora = Date.now();
   const clave = opciones.semanaActual ? lunesDe(ahora) : lunesDe(ahora - 7 * 86_400_000);
   const anteriorClave = lunesDe(Date.parse(`${clave}T12:00:00Z`) - 7 * 86_400_000);
   const s: Semana = estado?.semanas[clave] ?? semanaVacia();
-  const a: Semana | undefined = estado?.semanas[anteriorClave];
+  const a: Semana | undefined = opciones.viernes ? undefined : estado?.semanas[anteriorClave];
   const desdeInstalacion = estado && estado.iniciado > Date.parse(`${clave}T03:00:00Z`);
 
   const reservas = Object.entries(s.reservas)
@@ -189,7 +193,9 @@ export async function armarResumen(opciones: { semanaActual: boolean; completo: 
     .map(([k, v]) => `${num(v)} ${NOMBRE_RESERVA[k]}`);
   const nuevasAnt = a?.reservas.BOOKING_CREATED;
 
-  const titulo = opciones.semanaActual
+  const titulo = opciones.viernes
+    ? `📊 <b>De lunes a viernes</b> · ${diaMes(clave)} al ${diaMes(clave, 4)}`
+    : opciones.semanaActual
     ? `📊 <b>Esta semana</b> (desde el lunes ${diaMes(clave)})`
     : `📊 <b>Resumen de la semana</b> · ${diaMes(clave)} al ${diaMes(clave, 6)}`;
   const partes: string[] = [titulo];

@@ -1,0 +1,9 @@
+[Unit]
+Description=Vigía de marcorossi.com.ar — viernes 18:00 (hora de Tucumán)
+
+[Timer]
+OnCalendar=Fri *-*-* 18:00:00 America/Argentina/Tucuman
+Persistent=true
+
+[Install]
+WantedBy=timers.target

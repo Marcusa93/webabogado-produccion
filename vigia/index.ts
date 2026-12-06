@@ -2,6 +2,7 @@
 //
 //   node vigia.mjs chequeo   revisa todo y avisa si algo cambió (timer cada 2 min)
 //   node vigia.mjs resumen   manda el resumen de la semana anterior (timer, lunes 9:00)
+//   node vigia.mjs viernes   manda lo que va de la semana, de lunes a viernes (timer, viernes 18:00)
 //   node vigia.mjs bot       escucha /estado, /turnos, /semana (servicio siempre prendido)
 //   node vigia.mjs semana    imprime el resumen de esta semana (para probar, no manda nada)
 //   node vigia.mjs estado    imprime lo mismo que /estado (no manda nada)
@@ -24,6 +25,9 @@ async function main(): Promise<void> {
     case 'resumen':
       await avisar(await armarResumen({ semanaActual: false, completo: true }));
       return;
+    case 'viernes':
+      await avisar(await armarResumen({ semanaActual: true, completo: false, viernes: true }));
+      return;
     case 'semana':
       console.log(await armarResumen({ semanaActual: true, completo: process.argv.includes('--completo') }));
       return;
@@ -37,7 +41,7 @@ async function main(): Promise<void> {
       await bot();
       return;
     default:
-      console.error('Uso: vigia.mjs chequeo | resumen | bot | semana [--completo] | estado | turnos');
+      console.error('Uso: vigia.mjs chequeo | resumen | viernes | bot | semana [--completo] | estado | turnos');
       process.exit(2);
   }
 }
