@@ -217,7 +217,10 @@ export async function pedir(url: string, opciones: RequestInit & { timeoutMs?: n
   const timer = setTimeout(() => ctrl.abort(), opciones.timeoutMs ?? 10_000);
   const inicio = Date.now();
   try {
-    const resp = await fetch(url, { ...opciones, signal: ctrl.signal, redirect: opciones.redirect ?? 'follow' });
+    // Con nombre propio, para que sus chequeos no se cuenten como visitas (el fetch de Node manda «node»).
+    const headers = new Headers(opciones.headers);
+    if (!headers.has('User-Agent')) headers.set('User-Agent', 'marcorossi-vigia');
+    const resp = await fetch(url, { ...opciones, headers, signal: ctrl.signal, redirect: opciones.redirect ?? 'follow' });
     const texto = opciones.method === 'HEAD' ? '' : await resp.text();
     return { ok: resp.ok, status: resp.status, texto, ms: Date.now() - inicio, error: '' };
   } catch (e: any) {

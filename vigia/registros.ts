@@ -58,7 +58,8 @@ const CATEGORIAS: [RegExp, string][] = [
   [/\[server\]|\[cal-webhook\] Failed to read body/, 'errores internos de la API'],
 ];
 
-const IGNORAR = /Invalid signature|Honeypot|\[cal-slots\]/;
+// El aviso de arranque del servidor (cada publicación) no es una falla.
+const IGNORAR = /Invalid signature|Honeypot|\[cal-slots\]|^\[server\] api del sitio en /;
 const INYECTADO_POR_APP = /^https:\/\/connect\.facebook\.net\/[^/]+\/pcm\.js/;
 
 export interface Novedades {
@@ -216,7 +217,7 @@ export function sembrarIngresosConocidos(estado: Estado): void {
 // Log de accesos de Caddy (JSON, sin IPs: ver deploy/marcorossi.caddy)
 // ---------------------------------------------------------------------------
 
-const BOT = /bot|crawl|spider|slurp|preview|curl|wget|python|httpx|go-http|axios|node-fetch|headless|lighthouse|uptime|monitor|scan|facebookexternalhit|whatsapp|telegram|vigia|java\/|okhttp|libwww/i;
+const BOT = /bot|crawl|spider|slurp|preview|curl|wget|python|httpx|go-http|axios|node-fetch|headless|lighthouse|uptime|monitor|scan|facebookexternalhit|whatsapp|telegram|vigia|java\/|okhttp|libwww|^node$/i;
 const BUSCADORES: [RegExp, string][] = [
   [/Googlebot/i, 'Google'],
   [/bingbot/i, 'Bing'],
