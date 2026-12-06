@@ -241,7 +241,6 @@ export default function CasosEnMedios() {
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         className="aspect-square bg-card rounded-xl border border-foreground/10 relative group cursor-pointer overflow-hidden shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-300 block"
-                                        aria-label={`Abrir ${item.shortTitle || item.title}`}
                                     >
                                         <div className="absolute inset-0 bg-[#161622]">
                                             {thumbnailUrl && (

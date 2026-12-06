@@ -6,7 +6,7 @@
 
 import { ipDe, limitador } from '../server/registroInformes';
 
-const EVENTOS = new Set(['sellar_modo', 'consulta_prueba', 'guia_a_sellar', 'link_compu', 'extension', 'pregunta']);
+const EVENTOS = new Set(['sellar_modo', 'consulta_prueba', 'guia_a_sellar', 'link_compu', 'extension', 'pregunta', 'contacto']);
 const DETALLE = /^[a-z0-9-]{0,60}$/;
 
 // Generoso para una persona (abre y cierra la herramienta varias veces), corto para un script.

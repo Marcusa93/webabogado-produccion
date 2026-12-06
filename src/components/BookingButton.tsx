@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dialog';
 import { trackBookingModalOpened, trackBookingCompleted } from '@/lib/analytics';
 import { metadataCal } from '@/lib/atribucion';
+import { contarContacto } from '@/lib/uso';
 
 const CALCOM_USERNAME = import.meta.env.VITE_CALCOM_USERNAME?.trim() || '';
 const CALCOM_INITIAL_EVENT =
@@ -138,6 +139,7 @@ export default function BookingButton({
       return;
     }
     trackBookingModalOpened(source);
+    contarContacto('agendar');
     setOpen(true);
   };
 

@@ -24,12 +24,13 @@ export default function TurnoLibre() {
           </span>
           {/* En el celular, dos renglones (rótulo chico y horario); desde tablet, uno solo. */}
           <span className="flex-1 text-left leading-tight">
-            <span className="block sm:inline text-[11px] sm:text-sm uppercase sm:normal-case tracking-wider sm:tracking-normal text-foreground/55 sm:text-foreground/80 font-bold sm:font-semibold">
+            <span className="block sm:inline text-[11px] sm:text-sm uppercase sm:normal-case tracking-wider sm:tracking-normal text-foreground/70 sm:text-foreground/80 font-bold sm:font-semibold">
               Próximo turno libre<span className="hidden sm:inline">:</span>
             </span>{' '}
             <span className="font-black text-foreground">{cuandoEs(proximo.time)}</span>
           </span>
-          <span className="inline-flex items-center gap-1 text-accent font-black shrink-0">
+          {/* Un tono más oscuro que el acento: a 14 px el acento no llega al contraste mínimo (4,5:1). */}
+          <span className="inline-flex items-center gap-1 text-[hsl(199_25%_38%)] font-black shrink-0">
             Reservalo
             <ArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
           </span>

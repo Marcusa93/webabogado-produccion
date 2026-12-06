@@ -87,6 +87,41 @@ async function revisarControlExterno(): Promise<string> {
   return estado === 'active' ? 'activo ✅' : `⚠️ ${estado}: reactivarlo en GitHub → Actions → «Vigía externo» → Enable`;
 }
 
+// --- Clics de contacto ---------------------------------------------------------------------
+
+/** «contacto whatsapp--laboral-y-art--google» → por medio, por página y por canal (api/evento.ts). */
+function contactosPor(s: Semana | undefined, parte: 0 | 1 | 2, medio?: string): Record<string, number> {
+  const m: Record<string, number> = {};
+  if (!s) return m;
+  for (const [k, v] of usoDe(s, 'contacto')) {
+    const partes = k.split('--');
+    if (medio && partes[0] !== medio) continue;
+    const clave = partes[parte] || 'sin dato';
+    m[clave] = (m[clave] ?? 0) + v;
+  }
+  return m;
+}
+
+/** WhatsApp y turnero: la mayoría de las consultas no pasan por el formulario. */
+function lineasContacto(s: Semana, a: Semana | undefined): string {
+  const medios = contactosPor(s, 0);
+  const antes = a && usoDe(a, 'contacto').length ? contactosPor(a, 0) : undefined;
+  const wa = medios.whatsapp ?? 0;
+  const turnero = medios.agendar ?? 0;
+  const otros = (medios.telefono ?? 0) + (medios.mail ?? 0);
+  const detalle = (medio: string) => {
+    const paginas = top(contactosPor(s, 1, medio), 4);
+    const canales = top(contactosPor(s, 2, medio), 4);
+    return paginas.length ? `
+      desde ${enLinea(paginas)} · llegaron por ${enLinea(canales)}` : '';
+  };
+  return (
+    `\n  · Clics a WhatsApp: ${num(wa)}${comparar(wa, antes ? antes.whatsapp ?? 0 : undefined)}${detalle('whatsapp')}` +
+    `\n  · Abrieron el turnero: ${num(turnero)}${comparar(turnero, antes ? antes.agendar ?? 0 : undefined)}${detalle('agendar')}` +
+    (otros ? `\n  · Teléfono o mail: ${num(otros)}` : '')
+  );
+}
+
 // --- «Sellá tu prueba» -----------------------------------------------------------------------
 
 const NOMBRE_MODO: Record<string, string> = { foto: 'foto o video', archivo: 'archivo o foto', web: 'página web' };
@@ -164,6 +199,7 @@ export async function armarResumen(opciones: { semanaActual: boolean; completo: 
     `\n<b>Consultas</b>\n` +
       `  · Formulario: ${num(s.contactos)}${comparar(s.contactos, a?.contactos)}\n` +
       `  · Reservas Cal.com: ${reservas.length ? reservas.join(', ') : 'ninguna'}${comparar(s.reservas.BOOKING_CREATED ?? 0, nuevasAnt)}` +
+      lineasContacto(s, a) +
       (top(s.consultasPorFuente, 6).length
         ? `\nPor dónde llegaron los que consultaron o reservaron:\n${lista(top(s.consultasPorFuente, 6))}` +
           (top(s.consultasPorEntrada, 4).length ? `\nPágina por la que entraron:\n${lista(top(s.consultasPorEntrada, 4))}` : '')

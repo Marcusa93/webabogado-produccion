@@ -13,6 +13,7 @@ import "./index.css";
 // flicker innecesario en la home.
 import Index from "./pages/Index";
 import { DatosInicialesProvider, leerDatosIniciales } from "./lib/datosIniciales";
+import { medirContactos } from "./lib/uso";
 
 type LazyPageKey = Exclude<PageKey, "index">;
 
@@ -97,5 +98,8 @@ async function start() {
     createRoot(container).render(app(preloaded));
   }
 }
+
+// Clics a WhatsApp, teléfono y mail, sin cookies (resumen semanal del vigía).
+medirContactos();
 
 void start();

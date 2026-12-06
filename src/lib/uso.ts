@@ -4,6 +4,8 @@
 // (api/evento.ts) y el vigía lo suma en el resumen de la semana. Sin cookies ni
 // datos de la persona, así que no depende del aviso de cookies como Analytics.
 
+import { obtenerAtribucion } from '@/lib/atribucion';
+
 /** Los mismos nombres que acepta api/evento.ts. */
 export type EventoUso =
   | 'sellar_modo' // se abrió la herramienta (detalle: modo)
@@ -11,7 +13,8 @@ export type EventoUso =
   | 'guia_a_sellar' // botón de una guía que abre la herramienta (detalle: <guía>-<modo>)
   | 'link_compu' // «Mandarme el link para la compu» en el celular
   | 'extension' // clic al link de la extensión (detalle: lugar)
-  | 'pregunta'; // se abrió una pregunta frecuente de /herramientas (detalle: id)
+  | 'pregunta' // se abrió una pregunta frecuente de /herramientas (detalle: id)
+  | 'contacto'; // clic a WhatsApp, teléfono o mail, o se abrió el turnero (detalle: medio--página--fuente)
 
 const DETALLE = /[^a-z0-9-]/g;
 
@@ -26,5 +29,49 @@ export function contarUso(evento: EventoUso, detalle = ''): void {
   }
   void fetch('/api/evento', { method: 'POST', body: cuerpo, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(
     () => undefined,
+  );
+}
+
+// --- Contactos -------------------------------------------------------------------------------
+// Las consultas por WhatsApp no pasan por el formulario ni por Cal.com, así que sin esto
+// la web no sabe si vende. Se cuenta el clic (no lo que se escribe), con la página y el
+// canal de llegada: «contacto whatsapp--laboral-y-art--google».
+
+type MedioContacto = 'whatsapp' | 'agendar' | 'telefono' | 'mail';
+
+function paginaActual(): string {
+  const ruta = window.location.pathname.replace(/\/+$/, '') || '/';
+  if (ruta === '/') return 'inicio';
+  const area = ruta.match(/^\/areas\/([^/]+)/);
+  if (area) return area[1]!;
+  if (ruta.startsWith('/guias/')) return 'guia';
+  if (ruta.startsWith('/notas/')) return 'nota';
+  return ruta.split('/')[1] || 'otra';
+}
+
+export function contarContacto(medio: MedioContacto): void {
+  if (typeof window === 'undefined') return;
+  const fuente = (obtenerAtribucion()?.fuente ?? 'directo').toLowerCase();
+  const limpio = (v: string) => v.toLowerCase().replace(DETALLE, '-').replace(/-{2,}/g, '-').slice(0, 24);
+  contarUso('contacto', `${medio}--${limpio(paginaActual())}--${limpio(fuente)}`);
+}
+
+const MEDIO_DE_LINK: [RegExp, MedioContacto][] = [
+  [/^https:\/\/(wa\.me|api\.whatsapp\.com|web\.whatsapp\.com)\//i, 'whatsapp'],
+  [/^tel:/i, 'telefono'],
+  [/^mailto:/i, 'mail'],
+];
+
+/** Un solo escuchador para todo el sitio: cuenta los clics a links de WhatsApp, teléfono y mail. */
+export function medirContactos(): void {
+  document.addEventListener(
+    'click',
+    (ev) => {
+      const link = (ev.target as Element | null)?.closest?.('a[href]');
+      const href = link?.getAttribute('href') ?? '';
+      const medio = MEDIO_DE_LINK.find(([re]) => re.test(href))?.[1];
+      if (medio) contarContacto(medio);
+    },
+    { capture: true },
   );
 }

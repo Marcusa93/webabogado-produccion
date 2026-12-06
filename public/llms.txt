@@ -1,0 +1,32 @@
+# Estudio Jurídico Marco Rossi
+
+> Estudio de abogados en San Miguel de Tucumán, Argentina. Laboral y ART, civil y daños, penal, previsional, salud, empresas y sociedades, y derecho digital. Primera reunión: diagnóstico inicial sin cargo, de 20 minutos, por videollamada o en la oficina, con turno previo.
+
+Atención: lunes a viernes de 8 a 14 h y de 17 a 20 h, con turno previo. Oficina: 24 de Septiembre 717, piso 1, oficina D, San Miguel de Tucumán (T4000). WhatsApp: +54 9 381 300-7791.
+
+## Áreas
+
+- [Laboral y ART](https://www.marcorossi.com.ar/areas/laboral-y-art): despidos, trabajo no registrado, acoso laboral y accidentes de trabajo. Representa a trabajadores y defiende empresas.
+- [Civil y daños](https://www.marcorossi.com.ar/areas/civil-y-danos): accidentes de tránsito, daños y perjuicios, incumplimientos de contrato y defensa del consumidor frente a bancos y empresas.
+- [Penal](https://www.marcorossi.com.ar/areas/penal): defensa penal, denuncias y querellas, con foco en estafas, ciberdelitos y evidencia digital.
+- [Previsional](https://www.marcorossi.com.ar/areas/previsional): jubilaciones, pensiones, retiro por invalidez, reajustes de haberes y reclamos ante ANSES.
+- [Salud](https://www.marcorossi.com.ar/areas/salud): amparos contra obras sociales y prepagas por medicamentos, tratamientos, cirugías y discapacidad.
+- [Empresas y sociedades](https://www.marcorossi.com.ar/areas/empresas-y-sociedades): sociedades y fundaciones, conflictos societarios, contratos entre empresas y compliance digital.
+- [Derecho digital](https://www.marcorossi.com.ar/areas/derecho-digital): influencers, recuperación de cuentas, fraudes online y prueba electrónica (preservación de evidencia y pericias).
+
+## Herramienta gratuita
+
+- [Sellá tu prueba](https://www.marcorossi.com.ar/herramientas): para fotos, videos, chats de WhatsApp, páginas web y archivos. Calcula la huella digital (SHA-256) en el propio dispositivo, suma dos sellos de tiempo (RFC 3161) y, si se elige, un sello en Bitcoin (OpenTimestamps), y entrega un informe PDF verificable con QR. No acredita quién publicó el contenido ni que sea verdadero; si se discute su autenticidad, se complementa con una pericia informática. No es asesoramiento legal.
+- [Verificar un informe](https://www.marcorossi.com.ar/verificar): comprueba un informe de «Sellá tu prueba» sin subir el archivo.
+
+## Guías
+
+- [Me despidieron: qué hacer en los primeros días](https://www.marcorossi.com.ar/guias/me-despidieron-que-hacer)
+- [Accidente de trabajo: cómo reclamarle a la ART](https://www.marcorossi.com.ar/guias/accidente-de-trabajo-como-reclamar-a-la-art)
+- [Todas las guías](https://www.marcorossi.com.ar/guias)
+- [Notas](https://www.marcorossi.com.ar/notas)
+
+## Contacto
+
+- [Agendar el diagnóstico inicial sin cargo](https://www.marcorossi.com.ar/agendar)
+- [Sobre Marco Rossi](https://www.marcorossi.com.ar/sobre-mi): trayectoria, libros, entrevistas y presencia en medios.
