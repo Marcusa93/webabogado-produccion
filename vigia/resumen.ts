@@ -147,6 +147,7 @@ function seccionSellar(s: Semana, a: Semana | undefined): string {
   for (const [k, v] of usoDe(s, 'consulta_prueba')) consultas[k.split('-')[0]!] = (consultas[k.split('-')[0]!] ?? 0) + v;
   const guias = usoDe(s, 'guia_a_sellar');
   const compu = total(usoDe(s, 'link_compu'));
+  const mails = total(usoDe(s, 'mail_informe'));
   const extension = total(usoDe(s, 'extension'));
   const preguntas = usoDe(s, 'pregunta').slice(0, 4);
 
@@ -161,6 +162,7 @@ function seccionSellar(s: Semana, a: Semana | undefined): string {
       (s.informesExtension ? ` · ${num(s.informesExtension)} desde la extensión` : '') +
       (s.informesBitcoin ? ` · ${num(s.informesBitcoin)} con Bitcoin` : ''),
     `  · «¿Es para un caso?»: ${Object.keys(consultas).length ? enLinea(top(consultas, 4)) : 'nadie tocó'}`,
+    `  · Pidieron el informe por mail: ${num(mails)}`,
   ];
   if (guias.length) lineas.push(`  · Llegaron desde una guía: ${num(total(guias))} (${enLinea(guias.slice(0, 4))})`);
   if (compu || extension) {

@@ -178,7 +178,8 @@ export default function Privacidad() {
                 </li>
                 <li>
                   <strong>Resend</strong> (Estados Unidos) — entrega de emails: respuestas al
-                  formulario de contacto, confirmaciones y recordatorios de turnos.
+                  formulario de contacto, confirmaciones y recordatorios de turnos, y los informes de «Sellá tu prueba»
+                  que pidas por mail.
                 </li>
                 <li>
                   <strong>Cal.com</strong> (Estados Unidos) — gestión de turnos y calendario.
@@ -335,6 +336,13 @@ export default function Privacidad() {
                 siga siendo verificable con los años,
                 nuestro servidor vuelve a sellar el registro antes de que venzan los certificados de los sellos; para
                 eso usa solo las huellas y los sellos anteriores.
+              </p>
+              <p>
+                Si pedís que te mandemos el informe por mail, usamos tu dirección solo para ese envío (el número del
+                informe, el link para verificarlo y los pasos a seguir; nunca el archivo ni el PDF), por medio de Resend.
+                No la guardamos, salvo que hayas sellado en Bitcoin: en ese caso la conservamos hasta avisarte que el sello
+                quedó confirmado y la borramos al avisarte o, como máximo, a los 30 días. No la usamos para otra cosa
+                ni te sumamos a ninguna lista.
               </p>
               <p>
                 En el modo <strong>Página web</strong>, nuestro servidor abre el link que pegás, sin iniciar sesión, y

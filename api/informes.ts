@@ -21,6 +21,9 @@
 // POST { tipo: 'verificar_ots', sha256, ots }
 //   Lee un comprobante OpenTimestamps (.ots en base64), lo completa con los calendarios si estaba pendiente y
 //   comprueba el bloque de Bitcoin. → { ok, ots (actualizado), pendientes, bitcoin: { bloque, hora, verificado } | null }
+// POST { tipo: 'pedir_mail', numero, email }
+//   «Tu informe y qué hacer ahora» (server/mailInforme.ts): número, link para verificar y pasos. Si el informe tiene
+//   sello en Bitcoin pendiente, MR System guarda el mail hasta confirmarlo (y lo borra al avisar). → { ok, bitcoin }
 // GET ?n=MR-…        → { ok, informe: { numero, sha256, tipo, creado, sellos: [… + verificado],
 //                        bitcoin: { ots, pendientes, bloque?, hora?, verificado } | null,
 //                        resellos: [{ hora, huella, sellos: [… + verificado], bitcoin }] } | null }
@@ -37,6 +40,7 @@ import { HUELLA, revisarSello, sellar, verificarSello, type Sello } from '../ser
 import { NUMERO, ipDe, limitador, registrarInforme, registro, type TipoInforme } from '../server/registroInformes';
 import { esOts, revisarOts } from '../server/ots';
 import { huellaDeResello, leerServicios, sellarCompleto, type Resello } from '../server/conservacion';
+import { EMAIL, avisarBitcoinSiCorresponde, mailInforme, mandarMail, superaTopeMail } from '../server/mailInforme';
 
 // Del navegador llegan huellas de archivos, textos y chats, y de la extensión de
 // Chrome (extension/), la del paquete de capturas («web», como /api/captura).
@@ -85,6 +89,7 @@ async function crear(req: any, res: any) {
   if (tipo === 'avance' && HUELLA.test(sha256)) return avance(req, res, sha256);
   if (tipo === 'verificar_sello' && HUELLA.test(sha256)) return revisar(req, res, sha256);
   if (tipo === 'verificar_ots' && HUELLA.test(sha256)) return revisarBitcoin(req, res, sha256);
+  if (tipo === 'pedir_mail') return pedirMail(req, res);
   if (!HUELLA.test(sha256) || !TIPOS.has(tipo as TipoInforme)) return res.status(400).json({ ok: false, error: 'Datos inválidos' });
   if (superaLimite('sellar', ipDe(req))) {
     return res.status(429).json({ ok: false, error: 'Demasiados informes seguidos. Probá en un rato.' });
@@ -100,6 +105,31 @@ async function crear(req: any, res: any) {
       (fallas.length ? ` (fallas: ${fallas.join('; ')})` : ''),
   );
   return res.status(200).json({ ok: true, numero, registrado, sellos, ots });
+}
+
+async function pedirMail(req: any, res: any) {
+  const numero = String(req.body?.numero ?? '').trim().toUpperCase();
+  const email = String(req.body?.email ?? '').trim().toLowerCase();
+  if (!NUMERO.test(numero) || email.length > 254 || !EMAIL.test(email)) {
+    return res.status(400).json({ ok: false, error: 'Revisá el mail.' });
+  }
+  if (superaTopeMail(ipDe(req))) {
+    return res.status(429).json({ ok: false, error: 'Ya mandamos varios mails. Probá más tarde.' });
+  }
+  const r = await registro({ tipo: 'informe_consultar', numero });
+  if (r.status !== 200 || !r.datos?.ok) return res.status(502).json({ ok: false, error: 'El registro no responde. Probá en un rato.' });
+  const inf = r.datos.informe;
+  if (!inf) return res.status(404).json({ ok: false, error: 'No encontramos ese informe.' });
+  const bitcoinPendiente = !!inf.ots && !inf.ots_bloque;
+  const ok = await mandarMail(email, mailInforme({ numero, tipo: String(inf.tipo ?? ''), creado: String(inf.creado ?? ''), bitcoinPendiente }));
+  if (!ok) return res.status(502).json({ ok: false, error: 'No pudimos mandar el mail. Revisá la dirección.' });
+  let bitcoin = false;
+  if (bitcoinPendiente) {
+    const g = await registro({ tipo: 'informe_aviso_guardar', numero, email });
+    bitcoin = g.status === 200 && g.datos?.guardado === true;
+  }
+  console.log(`[informe] ${numero}: mail «qué hacer ahora» mandado${bitcoin ? ', aviso de Bitcoin pendiente' : ''}`);
+  return res.status(200).json({ ok: true, bitcoin });
 }
 
 async function revisarBitcoin(req: any, res: any, sha256: string) {
@@ -126,7 +156,7 @@ async function bitcoinDe(numero: string | null, sha256: string, ots: unknown, bl
         numero,
         ots: e.ots,
         ...(e.bitcoin?.verificado ? { bloque: e.bitcoin.bloque, hora: e.bitcoin.hora } : {}),
-      });
+      }).then((g) => (e.bitcoin?.verificado ? avisarBitcoinSiCorresponde(g.datos, numero, e.bitcoin.bloque, e.bitcoin.hora) : undefined));
     }
     return { ots: e.ots, pendientes: e.pendientes.length, ...(e.bitcoin ?? { verificado: false }) };
   } catch {

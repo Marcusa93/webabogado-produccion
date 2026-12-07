@@ -17,6 +17,7 @@ import InformeChat from './InformeChat';
 import CapturaWeb from './CapturaWeb';
 import ConsultaPrueba from './ConsultaPrueba';
 import CompartirInforme from './CompartirInforme';
+import MailInforme from './MailInforme';
 
 // «Sellá tu prueba» (/herramientas): la persona elige qué quiere sellar (foto o
 // video, chat de WhatsApp, página web, archivo o texto) y sale un informe PDF de
@@ -463,6 +464,7 @@ export default function Hasher({ modoInicial = 'foto' }: { modoInicial?: Modo })
                 </div>
               )}
               {sellos[bloque] && <EstadoBitcoin registro={sellos[bloque]!.registro} />}
+              {informes[bloque] ? <MailInforme key={informes[bloque]!} numero={informes[bloque]!} origen={origen} /> : null}
               {informes[bloque] !== undefined && <ConsultaPrueba origen={origen} numero={informes[bloque] ?? null} />}
             </Paso>
           )}

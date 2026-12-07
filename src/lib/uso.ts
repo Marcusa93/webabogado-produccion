@@ -12,6 +12,7 @@ export type EventoUso =
   | 'consulta_prueba' // «¿Es para un caso?» (detalle: turno-<origen> o whatsapp-<origen>)
   | 'guia_a_sellar' // botón de una guía que abre la herramienta (detalle: <guía>-<modo>)
   | 'link_compu' // «Mandarme el link para la compu» en el celular
+  | 'mail_informe' // se mandó «Tu informe y qué hacer ahora» (detalle: origen)
   | 'extension' // clic al link de la extensión (detalle: lugar)
   | 'pregunta' // se abrió una pregunta frecuente de /herramientas (detalle: id)
   | 'contacto'; // clic a WhatsApp, teléfono o mail, o se abrió el turnero (detalle: medio--página--fuente)

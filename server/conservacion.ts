@@ -15,6 +15,7 @@ import { createHash } from 'node:crypto';
 import { proximoResello, sellar, type Sello } from './sellos';
 import { revisarOts, sellarBitcoin } from './ots';
 import { registro } from './registroInformes';
+import { avisarBitcoinSiCorresponde } from './mailInforme';
 
 const CADA_MS = 6 * 3_600_000;
 
@@ -64,13 +65,17 @@ async function completarBitcoin() {
     try {
       const e = await revisarOts(inf.ots);
       if (e.ots === inf.ots && !e.bitcoin) continue;
-      await registro({
+      const g = await registro({
         tipo: 'informe_ots_guardar',
         numero: inf.numero,
         ots: e.ots,
         ...(e.bitcoin?.verificado ? { bloque: e.bitcoin.bloque, hora: e.bitcoin.hora } : {}),
       });
-      if (e.bitcoin?.verificado) completos++;
+      if (e.bitcoin?.verificado) {
+        completos++;
+        // Si la persona pidió el mail, MR System devuelve su dirección (y la borra): se le avisa.
+        await avisarBitcoinSiCorresponde(g.datos, inf.numero, e.bitcoin.bloque, e.bitcoin.hora);
+      }
     } catch (err) {
       console.log(`[conservacion] ${inf.numero}: ${err instanceof Error ? err.message : err}`);
     }
