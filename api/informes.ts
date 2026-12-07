@@ -21,9 +21,11 @@
 // POST { tipo: 'verificar_ots', sha256, ots }
 //   Lee un comprobante OpenTimestamps (.ots en base64), lo completa con los calendarios si estaba pendiente y
 //   comprueba el bloque de Bitcoin. → { ok, ots (actualizado), pendientes, bitcoin: { bloque, hora, verificado } | null }
-// POST { tipo: 'pedir_mail', numero, email }
+// POST { tipo: 'pedir_mail', numero, email, novedades? }
 //   «Tu informe y qué hacer ahora» (server/mailInforme.ts): número, link para verificar y pasos. Si el informe tiene
 //   sello en Bitcoin pendiente, MR System guarda el mail hasta confirmarlo (y lo borra al avisar). → { ok, bitcoin }
+//   Cada pedido queda en la base de contactos del estudio (informe_contacto_guardar), con `novedades` si tildó la casilla.
+// GET ?baja=<token> → página corta: «Listo, te dimos de baja» (contacto_baja).
 // GET ?n=MR-…        → { ok, informe: { numero, sha256, tipo, creado, sellos: [… + verificado],
 //                        bitcoin: { ots, pendientes, bloque?, hora?, verificado } | null,
 //                        resellos: [{ hora, huella, sellos: [… + verificado], bitcoin }] } | null }
@@ -121,14 +123,19 @@ async function pedirMail(req: any, res: any) {
   const inf = r.datos.informe;
   if (!inf) return res.status(404).json({ ok: false, error: 'No encontramos ese informe.' });
   const bitcoinPendiente = !!inf.ots && !inf.ots_bloque;
-  const ok = await mandarMail(email, mailInforme({ numero, tipo: String(inf.tipo ?? ''), creado: String(inf.creado ?? ''), bitcoinPendiente }));
+  const novedades = req.body?.novedades === true;
+  const origen = req.body?.origen === 'extension' ? 'extension' : 'web';
+  const c = await registro({ tipo: 'informe_contacto_guardar', numero, email, novedades, origen });
+  const baja = c.status === 200 && typeof c.datos?.baja === 'string' ? c.datos.baja : null;
+  if (!baja) console.error(`[informe] ${numero}: no se pudo guardar el contacto (${c.status})`);
+  const ok = await mandarMail(email, mailInforme({ numero, tipo: String(inf.tipo ?? ''), creado: String(inf.creado ?? ''), bitcoinPendiente, novedades, baja }));
   if (!ok) return res.status(502).json({ ok: false, error: 'No pudimos mandar el mail. Revisá la dirección.' });
   let bitcoin = false;
   if (bitcoinPendiente) {
     const g = await registro({ tipo: 'informe_aviso_guardar', numero, email });
     bitcoin = g.status === 200 && g.datos?.guardado === true;
   }
-  console.log(`[informe] ${numero}: mail «qué hacer ahora» mandado${bitcoin ? ', aviso de Bitcoin pendiente' : ''}`);
+  console.log(`[informe] ${numero}: mail «qué hacer ahora» mandado${novedades ? ', con novedades' : ''}${bitcoin ? ', aviso de Bitcoin pendiente' : ''}`);
   return res.status(200).json({ ok: true, bitcoin });
 }
 
@@ -167,7 +174,30 @@ async function bitcoinDe(numero: string | null, sha256: string, ots: unknown, bl
   }
 }
 
+function paginaBaja(titulo: string, texto: string): string {
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${titulo} · Estudio Marco Rossi</title></head>
+<body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#0a1929;background:#f6f6f6;margin:0;padding:48px 20px;">
+<div style="max-width:480px;margin:0 auto;background:#fff;border-radius:14px;padding:28px;border:1px solid #e5e7eb;">
+<h1 style="margin:0 0 10px;font-size:22px;">${titulo}</h1><p style="margin:0 0 18px;line-height:1.55;color:#374151;">${texto}</p>
+<a href="https://www.marcorossi.com.ar" style="color:#0a1929;font-weight:700;">Ir a marcorossi.com.ar</a></div></body></html>`;
+}
+
+async function darDeBaja(req: any, res: any, token: string) {
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  if (!/^[0-9a-f-]{36}$/i.test(token) || superaLimite('consultar', ipDe(req))) {
+    return res.status(400).send(paginaBaja('No pudimos darte de baja', 'El link no es válido. Escribinos a estudio@marcorossi.com.ar y lo hacemos a mano.'));
+  }
+  const r = await registro({ tipo: 'contacto_baja', token });
+  if (r.status === 200 && r.datos?.ok) {
+    console.log('[informe] baja de novedades');
+    return res.status(200).send(paginaBaja('Listo, te dimos de baja', 'No vas a recibir más mails del estudio. Si querés que además borremos tu dirección, escribinos a estudio@marcorossi.com.ar.'));
+  }
+  return res.status(r.status === 404 ? 404 : 502).send(paginaBaja('No pudimos darte de baja', 'Probá de nuevo en un rato o escribinos a estudio@marcorossi.com.ar y lo hacemos a mano.'));
+}
+
 async function consultar(req: any, res: any) {
+  const baja = String(req.query?.baja ?? '');
+  if (baja) return darDeBaja(req, res, baja);
   if (superaLimite('consultar', ipDe(req))) {
     return res.status(429).json({ ok: false, error: 'Demasiadas consultas seguidas. Probá en un rato.' });
   }

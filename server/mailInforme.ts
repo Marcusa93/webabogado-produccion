@@ -3,6 +3,8 @@
 // 1. Al terminar, la persona puede pedir que le mandemos el número del informe, el link para verificarlo y los
 //    pasos para cuidar la prueba (POST /api/informes { tipo: 'pedir_mail', numero, email }). No se adjunta el PDF
 //    ni nada del contenido: el informe lo descargó ella y el servidor nunca lo ve.
+//    Cada pedido queda en la base del estudio (MR System, herramientas_contactos: informe_contacto_guardar), con la
+//    casilla aparte y sin marcar de novedades; cada mail lleva el link de baja (GET /api/informes?baja=<token>).
 // 2. Si además selló en Bitcoin, MR System guarda el mail (informe_aviso_guardar) solo para avisarle cuando se
 //    confirme el bloque; al confirmarse, informe_ots_guardar lo devuelve en `aviso` y lo borra (o vence a los 30 días).
 //
@@ -59,6 +61,9 @@ interface DatosInforme {
   tipo: string;
   creado: string;
   bitcoinPendiente: boolean;
+  novedades: boolean;
+  /** Token para el link de baja (null si no se pudo registrar el contacto). */
+  baja: string | null;
 }
 
 function pasos(d: DatosInforme): string[] {
@@ -95,10 +100,20 @@ function marco(titulo: string, cuerpo: string, pie: string): string {
 </body></html>`;
 }
 
-function pieDe(bitcoinPendiente: boolean): string {
-  return bitcoinPendiente
-    ? 'Te escribimos porque lo pediste en marcorossi.com.ar/herramientas. Guardamos tu mail solo para avisarte cuando se confirme el sello en Bitcoin y lo borramos al avisarte (o a los 30 días). No te sumamos a ninguna lista. Más información: marcorossi.com.ar/privacidad#herramientas'
-    : 'Te escribimos porque lo pediste en marcorossi.com.ar/herramientas. No guardamos tu mail ni te sumamos a ninguna lista. Más información: marcorossi.com.ar/privacidad#herramientas';
+function pieDe(o: { bitcoinPendiente: boolean; novedades: boolean; baja: string | null }): string {
+  const para = o.novedades
+    ? 'para contactarte por esta prueba y mandarte novedades del estudio, como aceptaste'
+    : 'para contactarte por esta prueba. No te mandamos novedades ni promociones';
+  const baja = o.baja ? ` Para darte de baja: ${SITE_URL}/api/informes?baja=${o.baja}` : '';
+  return `Te escribimos porque lo pediste en marcorossi.com.ar/herramientas. El Estudio Marco Rossi guarda tu mail ${para}.${baja} Podés pedir el acceso, la corrección o la supresión de tus datos a estudio@marcorossi.com.ar (Ley 25.326). Más información: marcorossi.com.ar/privacidad#herramientas`;
+}
+
+/** El pie con el link de baja clickeable. */
+function pieHtml(d: DatosInforme): string {
+  const texto = escapar(pieDe(d));
+  if (!d.baja) return texto;
+  const url = `${SITE_URL}/api/informes?baja=${d.baja}`;
+  return texto.replace(escapar(url), `<a href="${url}" style="color:#9ca3af;">${escapar(url)}</a>`);
 }
 
 export function mailInforme(d: DatosInforme): { subject: string; html: string; text: string } {
@@ -132,14 +147,14 @@ export function mailInforme(d: DatosInforme): { subject: string; html: string; t
     '',
     'Marco Rossi · Abogado',
     '',
-    pieDe(d.bitcoinPendiente),
+    pieDe(d),
   ].join('\n');
-  return { subject: `Tu informe ${d.numero} y qué hacer ahora`, html: marco('Tu informe y qué hacer ahora', cuerpo, escapar(pieDe(d.bitcoinPendiente))), text };
+  return { subject: `Tu informe ${d.numero} y qué hacer ahora`, html: marco('Tu informe y qué hacer ahora', cuerpo, pieHtml(d)), text };
 }
 
 export function mailBitcoin(numero: string, bloque: number, hora: string): { subject: string; html: string; text: string } {
   const verificar = `${SITE_URL}/verificar?n=${numero}`;
-  const pie = 'Este fue el último mail: ya borramos tu dirección. Más información: marcorossi.com.ar/privacidad#herramientas';
+  const pie = 'Este fue el aviso que pediste. Podés pedir el acceso, la corrección o la supresión de tus datos a estudio@marcorossi.com.ar (Ley 25.326). Más información: marcorossi.com.ar/privacidad#herramientas';
   const cuerpo = `
       <p style="margin:0 0 14px;">El sello en Bitcoin de tu informe <strong>${numero}</strong> quedó confirmado en el bloque <strong>${bloque}</strong>${hora ? ` (${escapar(fechaArgentina(hora))})` : ''}.</p>
       <p style="margin:0 0 14px;">Desde ahora, la fecha de tu prueba también queda respaldada por la blockchain de Bitcoin, que nadie puede modificar. Al verificar el informe se ve el bloque.</p>

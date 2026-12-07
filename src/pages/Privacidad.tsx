@@ -338,11 +338,12 @@ export default function Privacidad() {
                 eso usa solo las huellas y los sellos anteriores.
               </p>
               <p>
-                Si pedís que te mandemos el informe por mail, usamos tu dirección solo para ese envío (el número del
-                informe, el link para verificarlo y los pasos a seguir; nunca el archivo ni el PDF), por medio de Resend.
-                No la guardamos, salvo que hayas sellado en Bitcoin: en ese caso la conservamos hasta avisarte que el sello
-                quedó confirmado y la borramos al avisarte o, como máximo, a los 30 días. No la usamos para otra cosa
-                ni te sumamos a ninguna lista.
+                Si pedís que te mandemos el informe por mail, el Estudio Marco Rossi guarda tu dirección junto con el
+                número y el tipo de informe, para enviártelo (el número, el link para verificarlo y los pasos a seguir;
+                nunca el archivo ni el PDF) y para poder contactarte por esa prueba. El envío lo hace Resend. Si además
+                sellaste en Bitcoin, te avisamos cuando el sello quede confirmado. Solo te mandamos novedades del estudio si
+                tildás la casilla aparte, que viene sin marcar, y cada mail trae un link para darte de baja. Podés pedir el
+                acceso, la corrección o la supresión de tus datos escribiendo a estudio@marcorossi.com.ar.
               </p>
               <p>
                 En el modo <strong>Página web</strong>, nuestro servidor abre el link que pegás, sin iniciar sesión, y
