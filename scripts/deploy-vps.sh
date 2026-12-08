@@ -10,7 +10,7 @@
 # Hace: chequeo de tipos, los casos de la calculadora de despido (frena si un total cambió), build del estático, del servidor y del vigía, rsync a
 # /var/www/marcorossi-web y /opt/marcorossi-vigia, reinicia los servicios y prueba
 # /api/health. También sube el servicio de captura de páginas web (/opt/marcorossi-captura/app).
-# Al final avisa por IndexNow (Bing y otros) las páginas que cambiaron hoy; si falla, no frena.
+# Al final avisa por IndexNow (Bing y otros) las páginas que cambiaron; si falla, no frena.
 # No toca claves, Caddy ni las unidades de systemd.
 set -euo pipefail
 
@@ -38,6 +38,11 @@ npm run build:captura
 # Después del build del sitio: el manifiesto lleva la huella de cada archivo publicado.
 npm run build:vigia
 
+# El sitemap que está en línea antes de subir: al final se avisa a los buscadores lo que cambió.
+ANTERIOR=node_modules/.cache/sitemap-publicado.xml
+mkdir -p node_modules/.cache
+curl -fsS https://www.marcorossi.com.ar/sitemap.xml -o "$ANTERIOR" || rm -f "$ANTERIOR"
+
 echo "› subiendo a $HOST"
 rsync -az --delete dist/ "$HOST:$DEST/static/"
 # server.mjs y ssr/ (el React que arma las notas al vuelo)
@@ -60,4 +65,4 @@ ssh "$HOST" "chown -R root:marcorossi-web $DEST && chmod -R u=rwX,g=rX,o=rX $DES
 echo "✓ publicado"
 
 echo "› avisando a los buscadores"
-npm run --silent avisar-buscadores || echo "  (no se pudo avisar por IndexNow; el sitio quedó publicado igual)"
+npm run --silent avisar-buscadores -- --desde "$ANTERIOR" || echo "  (no se pudo avisar por IndexNow; el sitio quedó publicado igual)"
