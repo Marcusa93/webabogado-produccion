@@ -11,6 +11,7 @@ import { guiaPath, guiasDeArea } from '@/data/guias';
 import { useWhatsappHref } from '@/lib/whatsapp';
 import { trackWhatsAppClick } from '@/lib/analytics';
 import { usePageMeta } from '@/hooks/usePageMeta';
+import EnlaceCalculadora from '@/components/despido/EnlaceCalculadora';
 import NotFound from './NotFound';
 
 export default function AreaPage() {
@@ -111,6 +112,8 @@ export default function AreaPage() {
               </div>
             </aside>
           </div>
+
+          {area.slug === 'laboral-y-art' && <EnlaceCalculadora origen="area" className="max-w-3xl mb-16 md:mb-20" />}
 
           <section className="max-w-3xl mb-16 md:mb-20">
             <h2 className="text-2xl md:text-3xl font-black font-montserrat text-foreground mb-6">

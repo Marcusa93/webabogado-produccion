@@ -10,6 +10,8 @@ type BarraFijaProps = {
   whatsappHref: string;
   /** Slug del área (src/data/areas.ts), para que el turno llegue clasificado a MR System. */
   area?: string;
+  /** Para esconderla mientras tapa algo que se está completando (por ejemplo, un formulario). */
+  oculta?: boolean;
 };
 
 /**
@@ -17,7 +19,7 @@ type BarraFijaProps = {
  * Celular y tableta: «Diagnóstico inicial sin cargo» + WhatsApp, a todo el ancho.
  * Computadora (lg): solo WhatsApp, porque el encabezado ya muestra el botón del diagnóstico.
  */
-export default function BarraFija({ source, whatsappHref, area }: BarraFijaProps) {
+export default function BarraFija({ source, whatsappHref, area, oculta = false }: BarraFijaProps) {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -30,7 +32,7 @@ export default function BarraFija({ source, whatsappHref, area }: BarraFijaProps
   return (
     <div
       className={`fixed bottom-3 left-3 right-3 sm:left-auto sm:right-6 sm:bottom-6 z-40 flex items-center gap-2 transition-all duration-300 ${
-        visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10 pointer-events-none'
+        visible && !oculta ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10 pointer-events-none'
       }`}
     >
       <BookingButton

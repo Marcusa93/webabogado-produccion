@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpen, Puzzle, QrCode, Stamp } from 'lucide-react';
+import { ArrowRight, BookOpen, Calculator, Puzzle, QrCode, Stamp } from 'lucide-react';
 import Hasher from './Hasher';
 import { MODOS, type Modo } from '@/lib/modosSellar';
 import { clicExtension, EXTENSION_PUBLICADA, EXTENSION_URL } from '@/lib/extension';
@@ -116,6 +116,29 @@ const SellarCard = ({ onAbrir }: { onAbrir: (modo: Modo) => void }) => (
     </div>
 );
 
+/** Segunda herramienta: la calculadora de indemnización por despido, en su propia página. */
+const CalculadoraCard = () => (
+    <Link
+        to="/herramientas/indemnizacion-por-despido"
+        className="group mt-5 md:mt-6 flex flex-col md:flex-row md:items-center gap-5 md:gap-8 rounded-[1.5rem] md:rounded-[2rem] bg-card border border-foreground/10 hover:border-accent/60 shadow-lg p-5 md:p-8 transition-colors"
+    >
+        <div className="w-11 h-11 md:w-14 md:h-14 shrink-0 rounded-xl md:rounded-2xl bg-accent/15 text-accent flex items-center justify-center">
+            <Calculator size={24} aria-hidden="true" />
+        </div>
+        <div className="flex-1">
+            <h2 className="text-2xl md:text-3xl font-black font-montserrat tracking-tight text-foreground leading-tight mb-1.5">
+                Calculadora de indemnización por despido
+            </h2>
+            <p className="text-sm md:text-base text-foreground/70 leading-relaxed max-w-2xl">
+                Cuánto te corresponde, rubro por rubro, con la reforma laboral de 2026. Y si te ofrecen un acuerdo, cuánto te falta.
+            </p>
+        </div>
+        <span className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-foreground group-hover:text-accent transition-colors">
+            Calcular <ArrowRight size={16} aria-hidden="true" />
+        </span>
+    </Link>
+);
+
 export default function Toolkit() {
     const [abierto, setAbierto] = useState(false);
     const [modo, setModo] = useState<Modo>('foto');
@@ -154,6 +177,7 @@ export default function Toolkit() {
 
             <div className="section-container relative z-10">
                 <SellarCard onAbrir={abrirSellar} />
+                <CalculadoraCard />
 
                 <Dialog open={abierto} onOpenChange={(open) => !open && cerrar()}>
                     {/* En el celular ocupa toda la pantalla; en la computadora, ventana centrada. */}

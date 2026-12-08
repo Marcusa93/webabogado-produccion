@@ -12,6 +12,7 @@ import { useWhatsappHref } from '@/lib/whatsapp';
 import { trackWhatsAppClick } from '@/lib/analytics';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { contarUso } from '@/lib/uso';
+import EnlaceCalculadora from '@/components/despido/EnlaceCalculadora';
 
 const fechaLarga = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -127,6 +128,7 @@ function GuiaEstatica({ guia }: { guia: Guia }) {
                   </ul>
                 )}
                 {s.sellar && <RecuadroSellar sellar={s.sellar} guia={guia.slug} />}
+                {s.calculadora && <EnlaceCalculadora origen="guia" texto={s.calculadora.texto} oscuro className="mt-2" />}
               </section>
             ))}
 

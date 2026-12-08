@@ -25,6 +25,8 @@ export function mensajeDePagina(pathname: string): string {
   switch (ruta) {
     case '/herramientas':
       return 'Hola, usé las herramientas de la web y quiero consultar sobre una prueba digital.';
+    case '/herramientas/indemnizacion-por-despido':
+      return 'Hola, usé la calculadora de indemnización de la web y quiero consultar mi caso.';
     case '/sobre-mi':
       return 'Hola Marco, vi tu perfil en la web y quiero hacer una consulta.';
     case '/agendar':

@@ -16,6 +16,8 @@ export interface SeccionGuia {
   lista?: string[];
   /** Recuadro que lleva a «Sellá tu prueba» (/herramientas#sellar-<modo>), con un botón por modo. */
   sellar?: { texto: string; modos: ModoSellar[] };
+  /** Recuadro que lleva a la calculadora de indemnización por despido. */
+  calculadora?: { texto: string };
 }
 
 export interface Guia {
@@ -89,6 +91,10 @@ export const guias: Guia[] = [
           'Si el despido es sin causa, además corresponde la indemnización por antigüedad, el preaviso si no te avisaron con anticipación y la integración del mes de despido. También te tienen que entregar el certificado de trabajo.',
           'El monto depende de tu antigüedad, tu sueldo, cómo estabas registrado y los cambios recientes en la ley laboral. En el diagnóstico inicial lo calculamos con tus recibos.',
         ],
+        calculadora: {
+          texto:
+            'Para tener una idea ahora, usá la calculadora del estudio: te muestra cuánto te corresponde, rubro por rubro, y si te ofrecen un acuerdo, cuánto te falta. Es gratis y tus datos no salen de tu celular.',
+        },
       },
       {
         titulo: 'Si trabajabas en negro o mal registrado',

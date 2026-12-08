@@ -6,6 +6,7 @@ import Index from "./pages/Index";
 import Agendar from "./pages/Agendar";
 import Herramientas from "./pages/Herramientas";
 import Verificar from "./pages/Verificar";
+import CalculadoraDespido from "./pages/CalculadoraDespido";
 import SobreMi from "./pages/SobreMi";
 import Privacidad from "./pages/Privacidad";
 import AreaPage from "./pages/AreaPage";
@@ -27,6 +28,7 @@ const pages: Pages = {
   agendar: Agendar,
   herramientas: Herramientas,
   verificar: Verificar,
+  despido: CalculadoraDespido,
   sobreMi: SobreMi,
   privacidad: Privacidad,
   area: AreaPage,

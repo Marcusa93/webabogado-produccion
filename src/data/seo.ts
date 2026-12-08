@@ -8,6 +8,11 @@ export interface PageMeta {
   description: string;
   /** Fuera de Google y del sitemap. */
   noindex?: boolean;
+  /**
+   * Imagen propia al compartir el link (1200×630, en public/). Si se cambia, usar otro nombre de
+   * archivo: Caddy la cachea una semana y WhatsApp guarda la vista previa por URL.
+   */
+  imagen?: { archivo: string; alt: string };
 }
 
 /**
@@ -42,6 +47,13 @@ export const pagesMeta = {
     title: 'Herramientas para clientes — Estudio Dr. Marco Rossi',
     description:
       'Sellá tu prueba gratis: fotos, videos, chats de WhatsApp, páginas web y archivos con huella digital (hash SHA-256), dos sellos de tiempo e informe PDF verificable con QR.',
+  },
+  despido: {
+    path: '/herramientas/indemnizacion-por-despido',
+    title: 'Calculadora de indemnización por despido 2026 — Estudio Dr. Marco Rossi',
+    description:
+      'Calculá tu indemnización por despido con la reforma laboral (Ley 27.802): antigüedad, preaviso, integración, vacaciones y aguinaldo, rubro por rubro. Gratis y sin registrarte.',
+    imagen: { archivo: '/og-calculadora-despido.jpg', alt: 'Calculadora de indemnización por despido del Estudio Marco Rossi' },
   },
   sobreMi: {
     path: '/sobre-mi',

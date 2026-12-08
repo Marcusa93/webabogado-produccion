@@ -7,7 +7,7 @@
 #   - acceso SSH a la VPS con clave (alias "mr-vps" en ~/.ssh/config, o DEPLOY_HOST)
 #   - .env.production.local con las VITE_* públicas del build
 #
-# Hace: chequeo de tipos, build del estático, del servidor y del vigía, rsync a
+# Hace: chequeo de tipos, los casos de la calculadora de despido (frena si un total cambió), build del estático, del servidor y del vigía, rsync a
 # /var/www/marcorossi-web y /opt/marcorossi-vigia, reinicia los servicios y prueba
 # /api/health. También sube el servicio de captura de páginas web (/opt/marcorossi-captura/app).
 # No toca claves, Caddy ni las unidades de systemd.
@@ -26,6 +26,9 @@ fi
 
 echo "› tipos"
 npm run typecheck
+
+echo "› casos de la calculadora de despido"
+npm run --silent probar:despido
 
 echo "› build"
 npm run build

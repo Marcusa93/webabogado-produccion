@@ -7,6 +7,7 @@ import { areas, areaPath } from '../src/data/areas';
 import { pagesMeta, SITE_URL } from '../src/data/seo';
 import { guiaPath, guiasPublicadas } from '../src/data/guias';
 import { preguntasSellar } from '../src/data/preguntasSellar';
+import { preguntasDespido } from '../src/data/preguntasDespido';
 import { DIRECCION_SCHEMA, HORARIOS_SCHEMA } from '../src/data/estudio';
 
 // La SPA sirve el mismo index.html en todas las rutas, así que Google y las redes
@@ -24,6 +25,7 @@ interface Route {
   description: string;
   jsonLd?: object[];
   noindex?: boolean;
+  imagen?: { archivo: string; alt: string };
 }
 
 const PROVIDER = {
@@ -142,11 +144,54 @@ const faqSellar = () => ({
   })),
 });
 
+// Calculadora de despido: preguntas frecuentes, ruta y la herramienta en sí.
+const jsonLdDespido = () => {
+  const url = `${SITE_URL}${pagesMeta.despido.path}`;
+  return [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: preguntasDespido.map((p) => ({
+        '@type': 'Question',
+        name: p.q,
+        acceptedAnswer: { '@type': 'Answer', text: p.a },
+      })),
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebApplication',
+      name: 'Calculadora de indemnización por despido',
+      url,
+      applicationCategory: 'FinanceApplication',
+      operatingSystem: 'Web',
+      inLanguage: 'es-AR',
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'ARS' },
+      provider: PROVIDER,
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE_URL}/` },
+        { '@type': 'ListItem', position: 2, name: 'Herramientas', item: `${SITE_URL}/herramientas` },
+        { '@type': 'ListItem', position: 3, name: 'Indemnización por despido', item: url },
+      ],
+    },
+  ];
+};
+
 // /guias existe solo si hay al menos una guía publicada.
 export const prerenderRoutes = (): Route[] => [
   ...Object.values(pagesMeta)
     .filter((p) => p.path !== '/guias' || guiasPublicadas().length > 0)
-    .map((p): Route => (p.path === pagesMeta.herramientas.path ? { ...p, jsonLd: [faqSellar()] } : p)),
+    .map((p): Route =>
+      p.path === pagesMeta.herramientas.path
+        ? { ...p, jsonLd: [faqSellar()] }
+        : p.path === pagesMeta.despido.path
+          ? { ...p, jsonLd: jsonLdDespido() }
+          : p,
+    ),
   ...areaRoutes(),
   ...guiaRoutes(),
 ];
@@ -246,6 +291,15 @@ function renderPage(template: string, route: Route): string {
     /<meta name="twitter:description"[\s\S]*?\/>/,
     `<meta name="twitter:description" content="${description}" />`,
   );
+
+  if (route.imagen) {
+    const src = `${SITE_URL}${route.imagen.archivo}`;
+    const alt = escapeAttr(route.imagen.alt);
+    html = replaceTag(html, /<meta property="og:image" [^>]*\/>/, `<meta property="og:image" content="${src}" />`);
+    html = replaceTag(html, /<meta property="og:image:alt"[^>]*\/>/, `<meta property="og:image:alt" content="${alt}" />`);
+    html = replaceTag(html, /<meta name="twitter:image" [^>]*\/>/, `<meta name="twitter:image" content="${src}" />`);
+    html = replaceTag(html, /<meta name="twitter:image:alt"[^>]*\/>/, `<meta name="twitter:image:alt" content="${alt}" />`);
+  }
 
   if (route.jsonLd?.length) {
     const scripts = route.jsonLd.map(jsonLdScript).join('\n');

@@ -175,6 +175,57 @@ function seccionSellar(s: Semana, a: Semana | undefined): string {
   return `\n<b>Sellá tu prueba</b>\n${lineas.join('\n')}`;
 }
 
+// --- Calculadora de despido ------------------------------------------------------------------
+
+const NOMBRE_CAUSA: Record<string, string> = {
+  'sin-causa': 'sin causa',
+  indirecto: 'indirecto',
+  'con-causa': 'con causa',
+  renuncia: 'renuncia',
+  acuerdo: 'acuerdo',
+};
+
+const NOMBRE_ORIGEN: Record<string, string> = { inicio: 'inicio', area: 'página laboral', guia: 'guía del despido' };
+const NOMBRE_AGRAVANTE: Record<string, string> = {
+  embarazo: 'embarazo',
+  matrimonio: 'casamiento',
+  gremial: 'delegado gremial',
+  discriminacion: 'discriminación',
+};
+
+/**
+ * El recorrido: empezaron → pasaron al paso 2 → llegaron al resultado (por cómo terminó) →
+ * compararon, bajaron el PDF, escribieron o agendaron desde el resultado. Sin montos.
+ */
+function seccionDespido(s: Semana): string | null {
+  const uso = usoDe(s, 'despido');
+  if (!uso.length) return null;
+  const de = (prefijo: string) =>
+    uso.filter(([k]) => k.startsWith(prefijo)).map(([k, v]): [string, number] => [k.slice(prefijo.length), v]);
+  const resultados = de('resultado-').map(([k, v]): [string, number] => [NOMBRE_CAUSA[k] ?? k, v]);
+  const fuera = de('fuera-');
+  const origenes = de('desde-').map(([k, v]): [string, number] => [NOMBRE_ORIGEN[k] ?? k, v]);
+  const agravantes = de('agravante-').map(([k, v]): [string, number] => [NOMBRE_AGRAVANTE[k] ?? k, v]);
+  const veces = (k: string) => uso.find(([x]) => x === k)?.[1] ?? 0;
+  const lineas = [
+    `  · Empezaron: ${num(veces('empezo'))} · pasaron al paso 2: ${num(veces('paso-2'))}`,
+    `  · Llegaron al resultado: ${num(total(resultados))}${resultados.length ? ` (${enLinea(resultados)})` : ''}`,
+    `  · Compararon una oferta: ${num(veces('comparar'))} · lo que ya les pagaron: ${num(veces('comparar-pagado'))}`,
+    `  · Bajaron el informe PDF: ${num(veces('pdf'))}`,
+    `  · Desde el resultado escribieron por WhatsApp: ${num(veces('whatsapp'))} · abrieron el turnero: ${num(veces('agendar'))}`,
+  ];
+  if (veces('compartir')) lineas.push(`  · Compartieron la calculadora: ${num(veces('compartir'))}`);
+  if (agravantes.length) lineas.push(`  · Marcaron una situación especial: ${enLinea(agravantes)}`);
+  if (origenes.length) lineas.push(`  · Llegaron con un clic desde: ${enLinea(origenes)}`);
+  const anteriores = veces('anterior-2024');
+  if (fuera.length || anteriores) {
+    lineas.push(
+      `  · No se pudo calcular: ${[enLinea(fuera), anteriores ? `despido anterior al 9/7/2024 ${num(anteriores)}` : ''].filter(Boolean).join(', ')}`,
+    );
+  }
+  return `\n<b>Calculadora de despido</b>\n${lineas.join('\n')}`;
+}
+
 // --- Armado del mensaje ----------------------------------------------------------------------
 
 /**
@@ -215,6 +266,8 @@ export async function armarResumen(opciones: { semanaActual: boolean; completo: 
   );
 
   partes.push(seccionSellar(s, a));
+  const despido = seccionDespido(s);
+  if (despido) partes.push(despido);
 
   partes.push(
     `\n<b>Visitas que entraron al sitio:</b> ${num(s.visitas)}${comparar(s.visitas, a?.visitas)}` +

@@ -6,6 +6,7 @@ import { areaIcons } from './areaIcons';
 import { areas, areaPath, workSteps } from '@/data/areas';
 import { useWhatsappHref } from '@/lib/whatsapp';
 import { trackWhatsAppClick } from '@/lib/analytics';
+import EnlaceCalculadora from './despido/EnlaceCalculadora';
 
 export default function QueHago() {
   const { ref, isInView } = useInView({ threshold: 0.1 });
@@ -86,6 +87,8 @@ export default function QueHago() {
             </span>
           </a>
         </div>
+
+        <EnlaceCalculadora origen="inicio" className="mt-4 md:mt-6" />
 
         {/* Cómo trabajamos: información, no botones (sin recuadro ni fondo). */}
         <ol className="mt-8 md:mt-12 grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-3 md:gap-6" aria-label="Cómo trabajamos">

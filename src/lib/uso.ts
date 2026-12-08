@@ -15,7 +15,9 @@ export type EventoUso =
   | 'mail_informe' // se mandó «Tu informe y qué hacer ahora» (detalle: origen)
   | 'extension' // clic al link de la extensión (detalle: lugar)
   | 'pregunta' // se abrió una pregunta frecuente de /herramientas (detalle: id)
-  | 'contacto'; // clic a WhatsApp, teléfono o mail, o se abrió el turnero (detalle: medio--página--fuente)
+  | 'contacto' // clic a WhatsApp, teléfono o mail, o se abrió el turnero (detalle: medio--página--fuente)
+  | 'despido'; // calculadora de despido: empezo, paso-2, resultado-<causa>, comparar(-pagado), pdf, whatsapp, agendar,
+// compartir, agravante-<tipo>, desde-<inicio|area|guia>, fuera-<régimen>, anterior-2024 (sin montos ni fechas)
 
 const DETALLE = /[^a-z0-9-]/g;
 
@@ -47,6 +49,7 @@ function paginaActual(): string {
   if (area) return area[1]!;
   if (ruta.startsWith('/guias/')) return 'guia';
   if (ruta.startsWith('/notas/')) return 'nota';
+  if (ruta === '/herramientas/indemnizacion-por-despido') return 'calc-despido';
   return ruta.split('/')[1] || 'otra';
 }
 

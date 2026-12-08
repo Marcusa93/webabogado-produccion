@@ -5,7 +5,7 @@ import { matchRoutes } from 'react-router-dom';
 // build (src/entry-server.tsx): las dos tienen que armar el mismo árbol para que
 // React pueda hidratar el HTML generado sin descartarlo.
 
-export type PageKey = 'index' | 'agendar' | 'herramientas' | 'sobreMi' | 'privacidad' | 'area' | 'guias' | 'guia' | 'notas' | 'nota' | 'verificar' | 'notFound';
+export type PageKey = 'index' | 'agendar' | 'herramientas' | 'sobreMi' | 'privacidad' | 'area' | 'guias' | 'guia' | 'notas' | 'nota' | 'verificar' | 'despido' | 'notFound';
 
 export type Pages = Record<PageKey, ComponentType>;
 
@@ -16,6 +16,7 @@ export const pageRoutes: { path: string; page: PageKey }[] = [
   { path: '/', page: 'index' },
   { path: '/agendar', page: 'agendar' },
   { path: '/herramientas', page: 'herramientas' },
+  { path: '/herramientas/indemnizacion-por-despido', page: 'despido' },
   { path: '/sobre-mi', page: 'sobreMi' },
   { path: '/privacidad', page: 'privacidad' },
   { path: '/areas/:slug', page: 'area' },

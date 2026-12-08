@@ -14,10 +14,11 @@ Atención: lunes a viernes de 8 a 14 h y de 17 a 20 h, con turno previo. Oficina
 - [Empresas y sociedades](https://www.marcorossi.com.ar/areas/empresas-y-sociedades): sociedades y fundaciones, conflictos societarios, contratos entre empresas y compliance digital.
 - [Derecho digital](https://www.marcorossi.com.ar/areas/derecho-digital): influencers, recuperación de cuentas, fraudes online y prueba electrónica (preservación de evidencia y pericias).
 
-## Herramienta gratuita
+## Herramientas gratuitas
 
 - [Sellá tu prueba](https://www.marcorossi.com.ar/herramientas): para fotos, videos, chats de WhatsApp, páginas web y archivos. Calcula la huella digital (SHA-256) en el propio dispositivo, suma dos sellos de tiempo (RFC 3161) y, si se elige, un sello en Bitcoin (OpenTimestamps), y entrega un informe PDF verificable con QR. No acredita quién publicó el contenido ni que sea verdadero; si se discute su autenticidad, se complementa con una pericia informática. No es asesoramiento legal.
 - [Verificar un informe](https://www.marcorossi.com.ar/verificar): comprueba un informe de «Sellá tu prueba» sin subir el archivo.
+- [Calculadora de indemnización por despido](https://www.marcorossi.com.ar/herramientas/indemnizacion-por-despido): cuenta rubro por rubro la indemnización y la liquidación final de un trabajador del sector privado (LCT), con las reglas de la Ley 27.802 de 2026 y el método de cálculo de los juzgados laborales de Tucumán. Compara una oferta de acuerdo y entrega un informe PDF. No guarda los datos. Es una estimación, no asesoramiento legal.
 
 ## Guías
 
