@@ -44,9 +44,9 @@ export const pagesMeta = {
   },
   herramientas: {
     path: '/herramientas',
-    title: 'Herramientas para clientes — Estudio Dr. Marco Rossi',
+    title: 'Herramientas legales gratis — Estudio Dr. Marco Rossi',
     description:
-      'Sellá tu prueba gratis: fotos, videos, chats de WhatsApp, páginas web y archivos con huella digital (hash SHA-256), dos sellos de tiempo e informe PDF verificable con QR.',
+      'Gratis y sin registrarte: calculadora de indemnización por despido y «Sellá tu prueba» para chats, fotos, videos y páginas web, con sellos de tiempo e informe PDF verificable.',
   },
   despido: {
     path: '/herramientas/indemnizacion-por-despido',

@@ -15,7 +15,7 @@ const enRuta = (pathname: string, href: string) => pathname === href || pathname
 const navLinks = [
   { href: '#inicio', label: 'Inicio' },
   { href: '#especialidades', label: 'Áreas' },
-  { href: '/herramientas', label: 'Herramientas' },
+  { href: '/herramientas', label: 'Herramientas', insignia: 'Gratis' },
   { href: '/guias', label: 'Guías' },
   { href: '#quienes-somos', label: 'Nuestro Equipo' },
   { href: '#contacto', label: 'Contacto' },
@@ -182,6 +182,11 @@ export default function Navigation() {
                         }`}
                     >
                       {link.label}
+                      {link.insignia && (
+                        <span className="ml-1.5 align-middle px-1.5 py-0.5 rounded-full bg-accent/15 text-accent text-[9px] font-black uppercase tracking-wider">
+                          {link.insignia}
+                        </span>
+                      )}
                       {isActive && (
                         <span className="absolute -bottom-1 left-0 right-0 h-0.5 bg-accent rounded-full animate-in fade-in slide-in-from-bottom-1" />
                       )}
@@ -260,6 +265,11 @@ export default function Navigation() {
                   }`}
                 >
                   {link.label}
+                  {link.insignia && (
+                    <span className="ml-2 align-middle px-2 py-0.5 rounded-full bg-accent/15 text-accent text-[11px] font-black uppercase tracking-wider">
+                      {link.insignia}
+                    </span>
+                  )}
                 </a>
               </li>
             ))}

@@ -1,19 +1,35 @@
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: Twitterbot
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
+# Todo el sitio está abierto a buscadores y asistentes de IA, para que puedan
+# citar las guías y recomendar las herramientas gratuitas.
 
 User-agent: *
 Allow: /
 
-# Sitemap
+# Buscadores y vistas previas al compartir
+User-agent: Googlebot
+User-agent: Bingbot
+User-agent: Applebot
+User-agent: DuckDuckBot
+User-agent: Twitterbot
+User-agent: facebookexternalhit
+Allow: /
+
+# Asistentes de IA: búsqueda, respuestas con citas y entrenamiento
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: GPTBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: ClaudeBot
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: meta-externalagent
+User-agent: DuckAssistBot
+User-agent: MistralAI-User
+Allow: /
+
+# Sitemaps
 Sitemap: https://www.marcorossi.com.ar/sitemap.xml
 Sitemap: https://www.marcorossi.com.ar/sitemap-notas.xml
 Sitemap: https://www.marcorossi.com.ar/sitemap-guias.xml

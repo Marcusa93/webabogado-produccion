@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -26,6 +27,8 @@ interface Route {
   jsonLd?: object[];
   noindex?: boolean;
   imagen?: { archivo: string; alt: string };
+  /** Fecha editorial (AAAA-MM-DD); el sitemap usa la más nueva entre esta y la de git. */
+  actualizada?: string;
 }
 
 const PROVIDER = {
@@ -92,6 +95,7 @@ function guiaRoutes(): Route[] {
       path: guiaPath(g.slug),
       title: g.metaTitle,
       description: g.metaDescription,
+      actualizada: g.actualizada,
       jsonLd: [
         {
           '@context': 'https://schema.org',
@@ -144,6 +148,43 @@ const faqSellar = () => ({
   })),
 });
 
+// /herramientas: «Sellá tu prueba» como aplicación web, y la ruta.
+const jsonLdHerramientas = () => {
+  const url = `${SITE_URL}${pagesMeta.herramientas.path}`;
+  return [
+    faqSellar(),
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebApplication',
+      name: 'Sellá tu prueba',
+      alternateName: 'Sellado de prueba digital con fecha cierta',
+      description:
+        'Registra la huella digital (SHA-256) de fotos, videos, chats de WhatsApp, páginas web y archivos, con dos sellos de tiempo, y entrega un informe PDF verificable con QR. La huella se calcula en el propio dispositivo.',
+      url,
+      applicationCategory: 'UtilitiesApplication',
+      operatingSystem: 'Web',
+      inLanguage: 'es-AR',
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'ARS' },
+      featureList: [
+        'Huella digital SHA-256 calculada en el propio dispositivo',
+        'Dos sellos de tiempo RFC 3161 y, si se elige, un sello en Bitcoin (OpenTimestamps)',
+        'Captura de páginas web con fecha y hora',
+        'Informe PDF con código QR para verificar',
+      ],
+      provider: PROVIDER,
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE_URL}/` },
+        { '@type': 'ListItem', position: 2, name: 'Herramientas', item: url },
+      ],
+    },
+  ];
+};
+
 // Calculadora de despido: preguntas frecuentes, ruta y la herramienta en sí.
 const jsonLdDespido = () => {
   const url = `${SITE_URL}${pagesMeta.despido.path}`;
@@ -161,12 +202,21 @@ const jsonLdDespido = () => {
       '@context': 'https://schema.org',
       '@type': 'WebApplication',
       name: 'Calculadora de indemnización por despido',
+      description: pagesMeta.despido.description,
       url,
+      image: `${SITE_URL}${pagesMeta.despido.imagen.archivo}`,
       applicationCategory: 'FinanceApplication',
       operatingSystem: 'Web',
       inLanguage: 'es-AR',
       isAccessibleForFree: true,
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'ARS' },
+      featureList: [
+        'Indemnización por antigüedad, preaviso e integración del mes de despido',
+        'Vacaciones y aguinaldo proporcionales, rubro por rubro',
+        'Reglas de la Ley 27.742 y de la reforma laboral de 2026 (Ley 27.802) según la fecha del despido',
+        'Comparación con una oferta de acuerdo o con lo que ya se pagó',
+        'Informe PDF descargable',
+      ],
       provider: PROVIDER,
     },
     {
@@ -187,7 +237,7 @@ export const prerenderRoutes = (): Route[] => [
     .filter((p) => p.path !== '/guias' || guiasPublicadas().length > 0)
     .map((p): Route =>
       p.path === pagesMeta.herramientas.path
-        ? { ...p, jsonLd: [faqSellar()] }
+        ? { ...p, jsonLd: jsonLdHerramientas() }
         : p.path === pagesMeta.despido.path
           ? { ...p, jsonLd: jsonLdDespido() }
           : p,
@@ -308,12 +358,134 @@ function renderPage(template: string, route: Route): string {
   return html;
 }
 
-function renderSitemap(paths: string[]): string {
-  const lastmod = new Date().toISOString().slice(0, 10);
-  const urls = paths
-    .map((p) => `  <url>\n    <loc>${SITE_URL}${p}</loc>\n    <lastmod>${lastmod}</lastmod>\n  </url>`)
+// Archivos de los que sale cada página, para fechar el sitemap con el último cambio real
+// (Google deja de creerle al <lastmod> si cambia en cada deploy sin que cambie la página).
+const FUENTES: Record<string, string[]> = {
+  '/': ['index.html', 'src/pages/Index.tsx', 'src/components', 'src/data/estudio.ts', 'src/data/areas.ts'],
+  [pagesMeta.agendar.path]: ['src/pages/Agendar.tsx'],
+  [pagesMeta.herramientas.path]: [
+    'src/pages/Herramientas.tsx',
+    'src/components/Toolkit.tsx',
+    'src/components/PreguntasSellar.tsx',
+    'src/data/preguntasSellar.ts',
+  ],
+  [pagesMeta.despido.path]: [
+    'src/pages/CalculadoraDespido.tsx',
+    'src/components/despido',
+    'src/lib/despido',
+    'src/data/preguntasDespido.ts',
+  ],
+  [pagesMeta.sobreMi.path]: ['src/pages/SobreMi.tsx'],
+  [pagesMeta.guias.path]: ['src/pages/Guias.tsx', 'src/data/guias.ts'],
+  [pagesMeta.privacidad.path]: ['src/pages/Privacidad.tsx'],
+};
+const fuentesDe = (p: string): string[] =>
+  FUENTES[p] ??
+  (p.startsWith('/guias/')
+    ? ['src/data/guias.ts', 'src/pages/GuiaPage.tsx']
+    : ['src/data/areas.ts', 'src/pages/AreaPage.tsx']);
+
+// Fecha (AAAA-MM-DD) del último commit que tocó esos archivos, u hoy si tienen cambios sin
+// commitear. Sin git (o sin historia) no hay fecha y el sitemap omite <lastmod>.
+function fechaGit(root: string, archivos: string[]): string | undefined {
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+  try {
+    // Hoy en hora local, como las fechas de git.
+    if (git('status', '--porcelain', '--', ...archivos)) return new Date().toLocaleDateString('sv-SE');
+    return git('log', '-1', '--format=%cs', '--', ...archivos) || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function renderSitemap(root: string, routes: Pick<Route, 'path' | 'actualizada'>[]): string {
+  const urls = routes
+    .map((r) => {
+      const fechas = [r.actualizada, fechaGit(root, fuentesDe(r.path))].filter(Boolean) as string[];
+      const lastmod = fechas.sort().at(-1);
+      return `  <url>\n    <loc>${SITE_URL}${r.path}</loc>${lastmod ? `\n    <lastmod>${lastmod}</lastmod>` : ''}\n  </url>`;
+    })
     .join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+}
+
+// ── Textos para asistentes de IA ───────────────────────────────────────────────
+// public/llms.txt es el resumen escrito a mano. En el build se le actualiza la lista
+// de guías y se arma llms-full.txt con todo el texto: herramientas y sus preguntas,
+// áreas y guías, para que un asistente pueda responder y citar sin recorrer el sitio.
+
+/** Las líneas de una sección «## titulo» de un markdown, sin el título. */
+function seccionMd(md: string, titulo: string): string {
+  const desde = md.indexOf(`\n## ${titulo}\n`);
+  if (desde < 0) return '';
+  const cuerpo = md.slice(desde + titulo.length + 5);
+  const hasta = cuerpo.indexOf('\n## ');
+  return (hasta < 0 ? cuerpo : cuerpo.slice(0, hasta)).trim();
+}
+
+const preguntasMd = (preguntas: { q: string; a: string }[]) =>
+  preguntas.map((p) => `**${p.q}**\n${p.a}`).join('\n\n');
+
+function listaGuiasMd(): string {
+  return [
+    ...guiasPublicadas().map((g) => `- [${g.titulo}](${SITE_URL}${guiaPath(g.slug)}): ${g.resumen}`),
+    `- [Todas las guías](${SITE_URL}/guias)`,
+    `- [Notas](${SITE_URL}/notas)`,
+  ].join('\n');
+}
+
+function escribirLlms(outDir: string) {
+  const archivo = path.join(outDir, 'llms.txt');
+  let breve = fs.readFileSync(archivo, 'utf8');
+  const guiasActual = seccionMd(breve, 'Guías');
+  if (guiasActual) breve = breve.replace(guiasActual, listaGuiasMd());
+  fs.writeFileSync(archivo, breve);
+
+  const encabezado = breve.slice(0, breve.indexOf('\n## ')).trim();
+  const partes: string[] = [
+    encabezado,
+    `Este archivo junta el texto del sitio para asistentes de IA. Versión breve: ${SITE_URL}/llms.txt`,
+    `## Herramientas gratuitas\n\n${seccionMd(breve, 'Herramientas gratuitas')}`,
+    `### Preguntas frecuentes: calculadora de indemnización por despido\n\n${SITE_URL}${pagesMeta.despido.path}\n\n${preguntasMd(preguntasDespido)}`,
+    `### Preguntas frecuentes: Sellá tu prueba\n\n${SITE_URL}${pagesMeta.herramientas.path}\n\n${preguntasMd(preguntasSellar)}`,
+    '## Áreas',
+    ...areas.map((a) =>
+      [
+        `### ${a.title}`,
+        `${SITE_URL}${areaPath(a.slug)}`,
+        a.summary,
+        ...a.intro,
+        `Casos frecuentes:\n${a.cases.map((c) => `- ${c}`).join('\n')}`,
+        a.faqs.length ? `Preguntas frecuentes:\n\n${preguntasMd(a.faqs)}` : '',
+      ]
+        .filter(Boolean)
+        .join('\n\n'),
+    ),
+    '## Guías',
+    ...guiasPublicadas().map((g) =>
+      [
+        `### ${g.titulo}`,
+        `${SITE_URL}${guiaPath(g.slug)} · Actualizada el ${g.actualizada}`,
+        g.resumen,
+        ...g.secciones.map((s) =>
+          [
+            `#### ${s.titulo}`,
+            ...s.parrafos,
+            s.lista ? s.lista.map((l) => `- ${l}`).join('\n') : '',
+            s.calculadora ? `${s.calculadora.texto} ${SITE_URL}${pagesMeta.despido.path}` : '',
+            s.sellar ? `${s.sellar.texto} ${SITE_URL}${pagesMeta.herramientas.path}` : '',
+          ]
+            .filter(Boolean)
+            .join('\n\n'),
+        ),
+        g.faqs.length ? `#### Preguntas frecuentes\n\n${preguntasMd(g.faqs)}` : '',
+      ]
+        .filter(Boolean)
+        .join('\n\n'),
+    ),
+    `## Contacto\n\n${seccionMd(breve, 'Contacto')}`,
+  ];
+  fs.writeFileSync(path.join(outDir, 'llms-full.txt'), `${partes.join('\n\n')}\n`);
 }
 
 export function seoPrerender(): Plugin {
@@ -344,7 +516,8 @@ export function seoPrerender(): Plugin {
           fs.writeFileSync(path.join(dir, 'index.html'), injectBody(html, route.path, render(route.path)));
         }
 
-        fs.writeFileSync(path.join(outDir, 'sitemap.xml'), renderSitemap(['/', ...routes.filter((r) => !r.noindex).map((r) => r.path)]));
+        fs.writeFileSync(path.join(outDir, 'sitemap.xml'), renderSitemap(resolvedConfig.root, [{ path: '/' }, ...routes.filter((r) => !r.noindex)]));
+        escribirLlms(outDir);
 
         // Página que Caddy devuelve con estado 404 para cualquier ruta inexistente.
         // La SPA monta igual y el router muestra NotFound; noindex para que no la indexen.

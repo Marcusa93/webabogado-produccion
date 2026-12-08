@@ -10,6 +10,7 @@
 # Hace: chequeo de tipos, los casos de la calculadora de despido (frena si un total cambió), build del estático, del servidor y del vigía, rsync a
 # /var/www/marcorossi-web y /opt/marcorossi-vigia, reinicia los servicios y prueba
 # /api/health. También sube el servicio de captura de páginas web (/opt/marcorossi-captura/app).
+# Al final avisa por IndexNow (Bing y otros) las páginas que cambiaron hoy; si falla, no frena.
 # No toca claves, Caddy ni las unidades de systemd.
 set -euo pipefail
 
@@ -57,3 +58,6 @@ ssh "$HOST" "chown -R root:marcorossi-web $DEST && chmod -R u=rwX,g=rX,o=rX $DES
   && curl -fsS http://127.0.0.1:3160/api/health && echo"
 
 echo "✓ publicado"
+
+echo "› avisando a los buscadores"
+npm run --silent avisar-buscadores || echo "  (no se pudo avisar por IndexNow; el sitio quedó publicado igual)"

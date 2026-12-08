@@ -1,4 +1,5 @@
-import { MessageCircle, MapPin, Scale, Award, Newspaper } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { MessageCircle, MapPin, Scale, Award, Newspaper, Calculator, Stamp } from 'lucide-react';
 import BookingButton from './BookingButton';
 import BarraFija from './BarraFija';
 import TurnoLibre from './TurnoLibre';
@@ -6,6 +7,7 @@ import { useWhatsappHref } from '@/lib/whatsapp';
 import { areas } from '@/data/areas';
 import { trackWhatsAppClick } from '@/lib/analytics';
 import { OFICINA } from '@/data/estudio';
+import { contarUso } from '@/lib/uso';
 
 // Equipo que aparece en la portada (fotos de public/team; mismos datos que QuienesSomos).
 const EQUIPO = [
@@ -21,6 +23,9 @@ const RESPALDO = [
   { icon: Award, texto: 'Especialista en Derecho Procesal Civil · Doctor Honoris Causa (Federación Iberoamericana de Abogados).' },
   { icon: Newspaper, texto: 'Entrevistado en La Gaceta, LV12 y Show Online.' },
 ];
+
+const CHIP_HERRAMIENTA =
+  'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-foreground/15 bg-card/80 font-bold text-foreground/85 hover:border-accent hover:text-accent transition-colors';
 
 export default function Hero() {
   const whatsappHref = useWhatsappHref();
@@ -88,6 +93,23 @@ export default function Hero() {
             <p className="mt-3 text-xs md:text-sm text-foreground/60 font-medium leading-relaxed text-center lg:text-left max-w-md mx-auto lg:mx-0">
               Sin compromiso · Por videollamada o en la oficina
             </p>
+
+            {/* Las herramientas gratis, a la vista apenas se entra (sin ventanas emergentes). */}
+            <div className="mt-6 flex flex-wrap items-center justify-center lg:justify-start gap-2 text-[13px]">
+              <span className="w-full sm:w-auto font-bold text-foreground/60">Herramientas gratis:</span>
+              <Link
+                to="/herramientas/indemnizacion-por-despido"
+                onClick={() => contarUso('despido', 'desde-hero')}
+                className={CHIP_HERRAMIENTA}
+              >
+                <Calculator size={15} className="text-accent" aria-hidden="true" />
+                Calculá tu indemnización
+              </Link>
+              <Link to="/herramientas" onClick={() => contarUso('a_sellar', 'hero')} className={CHIP_HERRAMIENTA}>
+                <Stamp size={15} className="text-accent" aria-hidden="true" />
+                Sellá tu prueba
+              </Link>
+            </div>
 
             {/* Respaldo en mobile: el equipo y la oficina, sin empujar los botones */}
             <div className="lg:hidden mt-8 flex items-center gap-3 text-left">

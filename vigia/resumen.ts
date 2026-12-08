@@ -146,6 +146,7 @@ function seccionSellar(s: Semana, a: Semana | undefined): string {
   const consultas: Record<string, number> = {};
   for (const [k, v] of usoDe(s, 'consulta_prueba')) consultas[k.split('-')[0]!] = (consultas[k.split('-')[0]!] ?? 0) + v;
   const guias = usoDe(s, 'guia_a_sellar');
+  const desdeInicio = usoDe(s, 'a_sellar').map(([k, v]): [string, number] => [k === 'hero' ? 'portada' : 'herramientas del inicio', v]);
   const compu = total(usoDe(s, 'link_compu'));
   const mails = total(usoDe(s, 'mail_informe'));
   const extension = total(usoDe(s, 'extension'));
@@ -165,6 +166,7 @@ function seccionSellar(s: Semana, a: Semana | undefined): string {
     `  · Pidieron el informe por mail: ${num(mails)}`,
   ];
   if (guias.length) lineas.push(`  · Llegaron desde una guía: ${num(total(guias))} (${enLinea(guias.slice(0, 4))})`);
+  if (desdeInicio.length) lineas.push(`  · Llegaron con un clic desde el inicio: ${enLinea(desdeInicio)}`);
   if (compu || extension) {
     lineas.push(
       `  · Extensión: ${num(extension)} ${extension === 1 ? 'clic' : 'clics'} al link · ` +
@@ -185,7 +187,12 @@ const NOMBRE_CAUSA: Record<string, string> = {
   acuerdo: 'acuerdo',
 };
 
-const NOMBRE_ORIGEN: Record<string, string> = { inicio: 'inicio', area: 'página laboral', guia: 'guía del despido' };
+const NOMBRE_ORIGEN: Record<string, string> = {
+  hero: 'portada',
+  inicio: 'herramientas del inicio',
+  area: 'página laboral',
+  guia: 'guía del despido',
+};
 const NOMBRE_AGRAVANTE: Record<string, string> = {
   embarazo: 'embarazo',
   matrimonio: 'casamiento',

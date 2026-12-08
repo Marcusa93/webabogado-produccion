@@ -11,6 +11,7 @@ export type EventoUso =
   | 'sellar_modo' // se abrió la herramienta (detalle: modo)
   | 'consulta_prueba' // «¿Es para un caso?» (detalle: turno-<origen> o whatsapp-<origen>)
   | 'guia_a_sellar' // botón de una guía que abre la herramienta (detalle: <guía>-<modo>)
+  | 'a_sellar' // clic a «Sellá tu prueba» desde el inicio (detalle: hero, inicio)
   | 'link_compu' // «Mandarme el link para la compu» en el celular
   | 'mail_informe' // se mandó «Tu informe y qué hacer ahora» (detalle: origen)
   | 'extension' // clic al link de la extensión (detalle: lugar)

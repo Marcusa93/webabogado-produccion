@@ -13,6 +13,7 @@
     "build:server": "esbuild server/index.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist-server/server.mjs --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
     "start:server": "node dist-server/server.mjs",
     "deploy:vps": "bash scripts/deploy-vps.sh",
+    "avisar-buscadores": "node scripts/avisar-buscadores.mjs",
     "probar:despido": "esbuild scripts/probar-despido.ts --bundle --platform=node --format=esm --log-level=warning --outfile=node_modules/.cache/probar-despido.mjs && node node_modules/.cache/probar-despido.mjs",
     "build:captura": "esbuild captura/index.ts --bundle --platform=node --format=esm --target=node22 --external:playwright-core --outfile=dist-captura/captura.mjs",
     "build:extension": "node scripts/build-extension.mjs",
