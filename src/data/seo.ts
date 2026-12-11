@@ -36,6 +36,12 @@ export const pagesMeta = {
       'Comprobá un informe de «Sellá tu prueba»: huella registrada, sellos de tiempo verificados y comparación del archivo sin subirlo.',
     noindex: true,
   },
+  tv: {
+    path: '/tv',
+    title: 'Estudio Jurídico Marco Rossi',
+    description: 'Pantalla del estudio para el televisor de la oficina.',
+    noindex: true,
+  },
   agendar: {
     path: '/agendar',
     title: 'Agendar consulta — Estudio Dr. Marco Rossi',

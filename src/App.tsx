@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, useLocation } from "react-router-dom";
 import Analytics from "./components/Analytics";
 import CookieBanner from "./components/CookieBanner";
 import { pageRoutes, type Pages } from "./pageRoutes";
@@ -25,11 +25,13 @@ const PageLoader = () => (
 // Las páginas también llegan de afuera: lazy en el navegador, directas en el
 // pre-render, así el HTML del build sale con el contenido de cada página.
 const App = ({ pages }: { pages: Pages }) => {
+  // En /tv (el televisor de la oficina) no hay visitantes: sin analítica ni banner de cookies.
+  const enTv = useLocation().pathname.replace(/\/$/, "") === "/tv";
   return (
     <>
       <Toaster />
       <Sonner />
-      <Analytics />
+      {!enTv && <Analytics />}
       <Suspense fallback={<PageLoader />}>
         <Routes>
           {pageRoutes.map(({ path, page }) => {
@@ -38,7 +40,7 @@ const App = ({ pages }: { pages: Pages }) => {
           })}
         </Routes>
       </Suspense>
-      <CookieBanner />
+      {!enTv && <CookieBanner />}
     </>
   );
 };

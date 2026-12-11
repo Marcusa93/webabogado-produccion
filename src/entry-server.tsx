@@ -6,6 +6,7 @@ import Index from "./pages/Index";
 import Agendar from "./pages/Agendar";
 import Herramientas from "./pages/Herramientas";
 import Verificar from "./pages/Verificar";
+import Tv from "./pages/Tv";
 import CalculadoraDespido from "./pages/CalculadoraDespido";
 import SobreMi from "./pages/SobreMi";
 import Privacidad from "./pages/Privacidad";
@@ -28,6 +29,7 @@ const pages: Pages = {
   agendar: Agendar,
   herramientas: Herramientas,
   verificar: Verificar,
+  tv: Tv,
   despido: CalculadoraDespido,
   sobreMi: SobreMi,
   privacidad: Privacidad,

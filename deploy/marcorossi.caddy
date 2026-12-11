@@ -104,7 +104,7 @@
 		}
 		header @media Cache-Control "public, max-age=604800"
 
-		@html path / *.html /areas/* /agendar /herramientas /herramientas/* /verificar /sobre-mi /privacidad
+		@html path / *.html /areas/* /agendar /herramientas /herramientas/* /verificar /tv /sobre-mi /privacidad
 		header @html Cache-Control "public, max-age=0, must-revalidate"
 
 		# Cada ruta real tiene su index.html prerenderizado (vite-plugins/seoPrerender.ts).
