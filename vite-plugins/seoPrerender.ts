@@ -272,6 +272,7 @@ function sinIndexar(html: string): string {
 }
 
 type Render = (url: string) => string;
+type RenderTv = () => { body: string; css: string };
 
 // Compila src/entry-server.tsx para Node con la misma configuración que el
 // cliente (alias, env, base) para que las URLs de assets y los textos coincidan,
@@ -279,7 +280,7 @@ type Render = (url: string) => string;
 // Una copia va a dist-server/ssr/: el servidor de la VPS la usa para armar al
 // vuelo las páginas que no salen del build (las notas de MR System). Por eso
 // lleva todo adentro (noExternal): en la VPS no hay node_modules.
-async function loadRenderer(config: ResolvedConfig): Promise<{ render: Render; dispose: () => void }> {
+async function loadRenderer(config: ResolvedConfig): Promise<{ render: Render; renderTv: RenderTv; dispose: () => void }> {
   const ssrOutDir = path.join(config.root, 'node_modules', '.seo-prerender');
   await build({
     configFile: false,
@@ -305,9 +306,10 @@ async function loadRenderer(config: ResolvedConfig): Promise<{ render: Render; d
   });
 
   const entry = pathToFileURL(path.join(ssrOutDir, 'entry-server.mjs')).href;
-  const mod = (await import(`${entry}?t=${Date.now()}`)) as { render: Render };
+  const mod = (await import(`${entry}?t=${Date.now()}`)) as { render: Render; renderTv: RenderTv };
   return {
     render: mod.render,
+    renderTv: mod.renderTv,
     dispose: () => {
       const destino = path.join(config.root, 'dist-server', 'ssr');
       fs.rmSync(destino, { recursive: true, force: true });
@@ -488,6 +490,35 @@ function escribirLlms(outDir: string) {
   fs.writeFileSync(path.join(outDir, 'llms-full.txt'), `${partes.join('\n\n')}\n`);
 }
 
+// /tv (el televisor de la oficina): documento propio, sin el JS de la SPA. El navegador del televisor es un
+// Chromium viejo que no corre el bundle moderno y mostraba la pantalla en blanco. Lleva las diapositivas ya
+// armadas, su CSS (inline: la CSP permite estilos inline, no scripts) y public/tv/tv.js en ES5.
+function escribirTv(outDir: string, renderTv: RenderTv) {
+  const { body, css } = renderTv();
+  const fuente = fs.readdirSync(path.join(outDir, 'assets')).find((f) => /^montserrat-latin-wght-normal-.*\.woff2$/.test(f));
+  const fontFace = fuente
+    ? `@font-face { font-family: 'Montserrat Variable'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('/assets/${fuente}') format('woff2'); }\n`
+    : '';
+  const html = `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex, follow" />
+<title>Estudio Jurídico Marco Rossi</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<style>${fontFace}${css}</style>
+</head>
+<body>
+${body}
+<script src="/tv/tv.js"></script>
+</body>
+</html>
+`;
+  fs.mkdirSync(path.join(outDir, 'tv'), { recursive: true });
+  fs.writeFileSync(path.join(outDir, 'tv', 'index.html'), html);
+}
+
 export function seoPrerender(): Plugin {
   let resolvedConfig: ResolvedConfig;
   let outDir = 'dist';
@@ -502,7 +533,7 @@ export function seoPrerender(): Plugin {
     async closeBundle() {
       const template = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8');
       const routes = prerenderRoutes();
-      const { render, dispose } = await loadRenderer(resolvedConfig);
+      const { render, renderTv, dispose } = await loadRenderer(resolvedConfig);
 
       try {
         // La home usa el <head> de index.html tal cual; solo le falta el contenido.
@@ -515,6 +546,8 @@ export function seoPrerender(): Plugin {
           if (route.noindex) html = sinIndexar(html);
           fs.writeFileSync(path.join(dir, 'index.html'), injectBody(html, route.path, render(route.path)));
         }
+
+        escribirTv(outDir, renderTv);
 
         fs.writeFileSync(path.join(outDir, 'sitemap.xml'), renderSitemap(resolvedConfig.root, [{ path: '/' }, ...routes.filter((r) => !r.noindex)]));
         escribirLlms(outDir);

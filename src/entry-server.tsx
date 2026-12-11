@@ -1,4 +1,4 @@
-import { renderToString } from "react-dom/server";
+import { renderToStaticMarkup, renderToString } from "react-dom/server";
 import { StaticRouter } from "react-router-dom";
 import App from "./App";
 import type { Pages } from "./pageRoutes";
@@ -6,7 +6,7 @@ import Index from "./pages/Index";
 import Agendar from "./pages/Agendar";
 import Herramientas from "./pages/Herramientas";
 import Verificar from "./pages/Verificar";
-import Tv from "./pages/Tv";
+import Tv, { TvPantalla, TV_CSS } from "./pages/Tv";
 import CalculadoraDespido from "./pages/CalculadoraDespido";
 import SobreMi from "./pages/SobreMi";
 import Privacidad from "./pages/Privacidad";
@@ -51,4 +51,9 @@ export function render(url: string, datos: DatosIniciales = {}): string {
       </DatosInicialesProvider>
     </StaticRouter>,
   );
+}
+
+// /tv: página aparte para el televisor de la oficina, sin React en el navegador (ver src/pages/Tv.tsx).
+export function renderTv(): { body: string; css: string } {
+  return { body: renderToStaticMarkup(<TvPantalla />), css: TV_CSS };
 }
