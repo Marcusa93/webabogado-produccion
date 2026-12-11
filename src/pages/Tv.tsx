@@ -280,8 +280,13 @@ html, body { margin: 0; padding: 0; height: 100%; background: #01101e; }
 .tv-pausa { display: none; margin-right: 1.4vw; border-radius: 999px; background: rgba(255,255,255,0.1); padding: 0.3vh 1vw; font-size: 1vw; text-transform: uppercase; letter-spacing: 0.1em; }
 .tv-pausada .tv-pausa { display: inline-block; }
 
-.tv-diapo { position: absolute; top: 0; left: 0; right: 0; bottom: 0; padding: 11vh 6vw 10vh; opacity: 0; visibility: hidden; -webkit-transition: opacity 0.7s, visibility 0.7s; transition: opacity 0.7s, visibility 0.7s; }
-.tv-diapo.tv-activa { opacity: 1; visibility: visible; }
+/* Solo display: con opacity, visibility o animaciones de entrada, el navegador del televisor dejaba la diapositiva
+   nueva en blanco (todo azul) desde la segunda. Lo único animado es un fundido del contenido, que si no corre
+   igual deja todo visible. */
+.tv-diapo { position: absolute; top: 0; left: 0; right: 0; bottom: 0; padding: 11vh 6vw 10vh; display: none; }
+.tv-diapo.tv-activa { display: block; -webkit-animation: tv-funde 0.6s ease-out; animation: tv-funde 0.6s ease-out; }
+@-webkit-keyframes tv-funde { from { opacity: 0.2; } to { opacity: 1; } }
+@keyframes tv-funde { from { opacity: 0.2; } to { opacity: 1; } }
 .tv-col { height: 100%; display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column; -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center; }
 .tv-centrado { text-align: center; display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column; -webkit-box-align: center; -webkit-align-items: center; align-items: center; }
 .tv-fila { display: -webkit-box; display: -webkit-flex; display: flex; width: 100%; }
@@ -294,9 +299,6 @@ html, body { margin: 0; padding: 0; height: 100%; background: #01101e; }
 .tv-c4 { width: 23%; margin: 0 1% 2vh; }
 .tv-mt5 { margin-top: 5vh; } .tv-mt6 { margin-top: 6vh; }
 
-.tv-activa .tv-entra { -webkit-animation: tv-entra 0.8s cubic-bezier(.2,.8,.2,1) both; animation: tv-entra 0.8s cubic-bezier(.2,.8,.2,1) both; }
-@-webkit-keyframes tv-entra { from { opacity: 0; -webkit-transform: translateY(3vh); } to { opacity: 1; -webkit-transform: translateY(0); } }
-@keyframes tv-entra { from { opacity: 0; transform: translateY(3vh); } to { opacity: 1; transform: translateY(0); } }
 
 .tv-logo-grande { width: 34vw; max-width: 640px; height: auto; }
 .tv-lema { margin-top: 4vh !important; font-size: 2.2vw; font-weight: 600; color: rgba(255,255,255,0.8); }
