@@ -12,8 +12,9 @@ import { trackEvento } from '@/lib/analytics';
 // la oficina, el link que se manda después de una consulta y el aviso de las herramientas gratis. La opinión va a
 // MR System (api/opiniones.ts) y Marco decide si se publica en la web. Al terminar se ofrece, a todos por igual,
 // publicarla también en Google (no se filtra por estrellas: las reglas de Google lo prohíben).
-// Desde el 17/12/2026, al enviar se copia el texto y la página lleva sola a «Escribir una reseña» de Google (a los 3 s,
-// con «Quedarme acá» para cortarlo). Google no deja publicar reseñas desde otro sitio: la persona pega y publica ahí.
+// Desde el 17/12/2026 (pedido de Marco: que opinen una sola vez) la página es Google primero: un botón grande que abre
+// «Escribir una reseña» de la ficha. Google no deja publicar ni precargar reseñas desde otro sitio, ni mostrarse dentro de
+// otra página (X-Frame-Options), así que se escribe directo ahí. Nuestro formulario queda para quien no quiere usar Google.
 
 const ORIGENES = ['presencial', 'herramienta', 'consulta', 'curso'] as const;
 const ETIQUETAS = ['', 'Mala', 'Regular', 'Buena', 'Muy buena', 'Excelente'];
@@ -38,19 +39,7 @@ export default function Opinar() {
   const [website, setWebsite] = useState('');
   const [estado, setEstado] = useState<Estado>({ tipo: 'form' });
   const [copiado, setCopiado] = useState(false);
-  const [aGoogle, setAGoogle] = useState<number | null>(null);
-
-  // Cuenta regresiva hasta Google; en 0 se va a «Escribir una reseña» en la misma pestaña (no la frena el bloqueo de ventanas).
-  useEffect(() => {
-    if (aGoogle === null) return;
-    if (aGoogle <= 0) {
-      trackEvento('opinion_google_auto', origen);
-      window.location.assign(GOOGLE_OPINIONES.escribirUrl);
-      return;
-    }
-    const t = window.setTimeout(() => setAGoogle(aGoogle - 1), 1000);
-    return () => window.clearTimeout(t);
-  }, [aGoogle, origen]);
+  const [conFormulario, setConFormulario] = useState(false);
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
@@ -69,7 +58,6 @@ export default function Opinar() {
       if (!r.ok || !j?.ok) throw new Error(j?.error || 'No se pudo enviar. Probá de nuevo en un rato.');
       trackEvento('opinion_enviada', `${origen}-${estrellas}`);
       setEstado({ tipo: 'listo', texto: texto.trim() });
-      setAGoogle(3);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       setEstado({ tipo: 'error', mensaje: err instanceof Error ? err.message : 'No se pudo enviar.' });
@@ -96,7 +84,7 @@ export default function Opinar() {
               </div>
               <div className="p-5 rounded-2xl bg-foreground/[0.04] border border-foreground/10">
                 <p className="font-black text-foreground">
-                  {aGoogle !== null ? `Te llevamos a Google en ${aGoogle}…` : 'Publicala también en Google'}
+                  ¿La publicás también en Google?
                 </p>
                 <p className="mt-1 text-sm text-foreground/70 font-medium leading-relaxed">
                   Es lo primero que ve quien nos busca. Te lleva un minuto, con tu cuenta de Google.
@@ -127,23 +115,39 @@ export default function Opinar() {
                       <Copy size={16} aria-hidden="true" /> {copiado ? 'Copiado' : 'Copiar mi texto'}
                     </button>
                   )}
-                  {aGoogle !== null && (
-                    <button
-                      type="button"
-                      onClick={() => setAGoogle(null)}
-                      className="inline-flex items-center px-3 py-3 text-sm font-bold text-foreground/60 underline underline-offset-4 hover:text-foreground"
-                    >
-                      Quedarme acá
-                    </button>
-                  )}
                 </div>
               </div>
             </div>
-          ) : (
-            <>
+          ) : !conFormulario ? (
+            <div className="text-center">
               <h1 className="text-[clamp(2rem,5vw,3rem)] font-black text-foreground leading-[1.1]">¿Cómo te fue con nosotros?</h1>
               <p className="mt-4 text-lg text-foreground/75 font-medium leading-relaxed">
-                Una consulta, una herramienta de la web o un caso: tu opinión nos ayuda a mejorar y a que otros nos conozcan.
+                Contalo en Google: es lo primero que ve quien nos busca y te lleva un minuto.
+              </p>
+              <a
+                href={GOOGLE_OPINIONES.escribirUrl}
+                onClick={() => trackEvento('opinion_google_directo', origen)}
+                className="mt-8 w-full inline-flex flex-col items-center justify-center gap-2 py-6 px-6 rounded-[2rem] bg-foreground text-background hover:bg-accent hover:text-white transition-colors shadow-strong"
+              >
+                <span className="flex gap-1" aria-hidden="true">
+                  {[1, 2, 3, 4, 5].map((n) => <Star key={n} size={26} className="fill-current" />)}
+                </span>
+                <span className="font-black uppercase tracking-[0.15em] text-sm">Dejar mi reseña en Google</span>
+              </a>
+              <p className="mt-3 text-sm text-foreground/60 font-medium">Se abre la ficha del estudio con las estrellas listas para elegir.</p>
+              <button
+                type="button"
+                onClick={() => { setConFormulario(true); trackEvento('opinion_sin_google', origen); }}
+                className="mt-10 text-sm font-bold text-foreground/70 underline underline-offset-4 decoration-foreground/30 hover:decoration-accent"
+              >
+                Prefiero no usar Google: dejar mi opinión acá
+              </button>
+            </div>
+          ) : (
+            <>
+              <h1 className="text-[clamp(2rem,5vw,3rem)] font-black text-foreground leading-[1.1]">Tu opinión</h1>
+              <p className="mt-4 text-lg text-foreground/75 font-medium leading-relaxed">
+                Una consulta, una herramienta de la web o un caso: nos ayuda a mejorar.
               </p>
 
               <form onSubmit={enviar} noValidate className="mt-8 p-6 sm:p-10 bg-card rounded-[2rem] border border-foreground/10 shadow-strong flex flex-col gap-7">
@@ -240,22 +244,10 @@ export default function Opinar() {
                   disabled={estado.tipo === 'enviando'}
                   className="w-full flex items-center justify-center gap-3 py-5 rounded-2xl bg-foreground text-background font-black uppercase tracking-[0.2em] text-sm hover:bg-accent hover:text-white transition-colors disabled:opacity-60"
                 >
-                  {estado.tipo === 'enviando' ? <><Loader2 className="animate-spin" size={18} /> Enviando…</> : 'Enviar y seguir en Google'}
+                  {estado.tipo === 'enviando' ? <><Loader2 className="animate-spin" size={18} /> Enviando…</> : 'Enviar mi opinión'}
                 </button>
               </form>
 
-              <p className="mt-6 text-sm text-foreground/60 font-medium">
-                ¿Preferís dejarla directo en Google?{' '}
-                <a
-                  href={GOOGLE_OPINIONES.escribirUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => trackEvento('opinion_google_directo', origen)}
-                  className="font-bold text-foreground underline underline-offset-4 decoration-foreground/30 hover:decoration-accent"
-                >
-                  Opinar en Google
-                </a>
-              </p>
             </>
           )}
         </div>
