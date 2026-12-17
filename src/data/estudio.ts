@@ -4,6 +4,11 @@
 // actualizar también "address" y "openingHoursSpecification" ahí.
 
 const DIRECCION_MAPS = '24 de Septiembre 717, San Miguel de Tucumán, Tucumán, Argentina';
+// Ficha del estudio en Google Maps (perfil de empresa «Marco Rossi Estudio Jurídico»). El cid y el id del lugar
+// salen de la ficha (17/12/2026); si la ficha se recrea, cambian.
+const GOOGLE_CID = '3907262096779999400';
+const GOOGLE_LUGAR = '0x94225d4000c0dbd9:0x3639622ceaeb78a8';
+const NOMBRE_EN_GOOGLE = 'Marco Rossi Estudio Jurídico';
 
 export const OFICINA = {
   calle: '24 de Septiembre 717',
@@ -13,7 +18,20 @@ export const OFICINA = {
   codigoPostal: 'T4000',
   horario: 'Lunes a viernes de 8 a 14 h y de 17 a 20 h',
   condicion: 'Atención con turno previo',
-  mapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(DIRECCION_MAPS)}`,
+  edificio: 'Edificio Diplomatic',
+  /** Coordenadas de la ficha de Google (para el plano de public/plano-oficina.png). */
+  lat: -26.8301581,
+  lng: -65.208007,
+  /** La ficha del estudio en Google Maps (fotos, horario, opiniones). */
+  mapsUrl: `https://maps.google.com/?cid=${GOOGLE_CID}`,
+  /** Abre el recorrido hasta la oficina (en el celular, la app de Maps con «Iniciar»). */
+  comoLlegarUrl: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${NOMBRE_EN_GOOGLE}, ${DIRECCION_MAPS}`)}`,
+} as const;
+
+/** Opiniones del estudio en Google: verlas y escribir una (abre el cuadro «Escribir una opinión»). */
+export const GOOGLE_OPINIONES = {
+  verUrl: `https://www.google.com/search?q=${encodeURIComponent(NOMBRE_EN_GOOGLE)}#lrd=${GOOGLE_LUGAR},1`,
+  escribirUrl: `https://www.google.com/search?q=${encodeURIComponent(NOMBRE_EN_GOOGLE)}#lrd=${GOOGLE_LUGAR},3`,
 } as const;
 
 /** WhatsApp del estudio, con código de país y sin signos (formato de wa.me). */

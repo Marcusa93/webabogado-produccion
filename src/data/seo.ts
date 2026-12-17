@@ -42,6 +42,12 @@ export const pagesMeta = {
     description: 'Pantalla del estudio para el televisor de la oficina.',
     noindex: true,
   },
+  opinar: {
+    path: '/opinar',
+    title: 'Dejanos tu opinión — Estudio Jurídico Marco Rossi',
+    description: 'Contanos cómo te fue con el estudio: tu opinión nos ayuda a mejorar y a que otros nos conozcan.',
+    noindex: true,
+  },
   agendar: {
     path: '/agendar',
     title: 'Agendar consulta — Estudio Dr. Marco Rossi',

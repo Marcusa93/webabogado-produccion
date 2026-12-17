@@ -7,6 +7,7 @@ import VideoExtension from '@/components/VideoExtension';
 import { GuiasHerramientas, PreguntasSellar } from '@/components/PreguntasSellar';
 import StaggeredTitle from '@/components/StaggeredTitle';
 import { pagesMeta } from '@/data/seo';
+import { PedirOpinion } from '@/components/Opiniones';
 
 const { title: PAGE_TITLE, description: PAGE_DESCRIPTION } = pagesMeta.herramientas;
 
@@ -75,6 +76,7 @@ export default function Herramientas() {
         <VideoExtension />
         <PreguntasSellar />
         <GuiasHerramientas />
+        <PedirOpinion desde="herramientas" />
       </main>
 
       <Footer />

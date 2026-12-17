@@ -7,7 +7,7 @@ import { OFICINA } from '@/data/estudio';
 import { obtenerAtribucion } from '@/lib/atribucion';
 import { useInView } from '@/hooks/useInView';
 import { useToast } from '@/hooks/use-toast';
-import { trackContactFormSubmit, trackWhatsAppClick, trackConsultationRequest } from '@/lib/analytics';
+import { trackContactFormSubmit, trackWhatsAppClick, trackConsultationRequest, trackEvento } from '@/lib/analytics';
 import { contactSchema, type ContactInput } from '@/lib/contactSchema';
 import { conCanal, whatsappUrl } from '@/lib/whatsapp';
 import BookingButton from './BookingButton';
@@ -209,25 +209,63 @@ export default function Contacto() {
             </button>
             </div>
 
-            {/* Oficina: dirección y horarios (fuente: src/data/estudio.ts). En el celular va después del formulario. */}
-            <address className="order-4 lg:order-none not-italic lg:mt-8 flex items-start gap-4 p-5 rounded-2xl border border-foreground/10 bg-card/60">
-              <span className="flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-xl bg-foreground/5 border border-foreground/10 text-accent">
-                <MapPin size={20} aria-hidden="true" />
-              </span>
-              <span className="flex flex-col gap-1 text-sm">
-                <span className="font-black text-foreground text-base">
-                  {OFICINA.calle}, {OFICINA.unidad}
-                </span>
-                <span className="text-foreground/70 font-medium">{OFICINA.ciudad}, {OFICINA.provincia}</span>
-                <span className="text-foreground/70 font-medium">{OFICINA.horario}. {OFICINA.condicion}.</span>
-                <a
-                  href={OFICINA.mapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-1 self-start font-bold text-foreground underline decoration-foreground/30 hover:decoration-accent hover:text-accent underline-offset-4 transition-colors"
-                >
+            {/* Oficina: dirección, horarios y cómo llegar (fuente: src/data/estudio.ts). En el celular va después del formulario.
+                El plano es una imagen fija (public/plano-oficina.webp, de OpenStreetMap): no carga nada de Google hasta que se toca. */}
+            <address className="order-4 lg:order-none not-italic lg:mt-8 rounded-2xl border border-foreground/10 bg-card/60 overflow-hidden">
+              <a
+                href={OFICINA.comoLlegarUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => trackEvento('como_llegar', 'plano')}
+                className="block relative group"
+                aria-label="Abrir en Google Maps el recorrido hasta la oficina"
+              >
+                <img
+                  src="/plano-oficina.webp"
+                  alt={`Plano: la oficina está en ${OFICINA.calle}, a una cuadra y media de Plaza Independencia`}
+                  width={1000}
+                  height={560}
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full h-auto aspect-[1000/560] object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                />
+                <span className="absolute bottom-2 left-2 px-3 py-1.5 rounded-full bg-foreground text-background text-xs font-bold shadow-md">
                   Cómo llegar →
-                </a>
+                </span>
+                <span className="absolute bottom-1 right-2 text-[9px] text-black/60 bg-white/70 px-1 rounded">© OpenStreetMap</span>
+              </a>
+              <span className="flex items-start gap-4 p-5">
+                <span className="flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-xl bg-foreground/5 border border-foreground/10 text-accent">
+                  <MapPin size={20} aria-hidden="true" />
+                </span>
+                <span className="flex flex-col gap-1 text-sm">
+                  <span className="font-black text-foreground text-base">
+                    {OFICINA.calle}, {OFICINA.unidad}
+                  </span>
+                  <span className="text-foreground/70 font-medium">
+                    {OFICINA.edificio} · {OFICINA.ciudad}, {OFICINA.provincia}. A una cuadra y media de Plaza Independencia.
+                  </span>
+                  <span className="text-foreground/70 font-medium">{OFICINA.horario}. {OFICINA.condicion}.</span>
+                  <span className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
+                    <a
+                      href={OFICINA.comoLlegarUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => trackEvento('como_llegar', 'contacto')}
+                      className="font-bold text-foreground underline decoration-foreground/30 hover:decoration-accent hover:text-accent underline-offset-4 transition-colors"
+                    >
+                      Cómo llegar →
+                    </a>
+                    <a
+                      href={OFICINA.mapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-bold text-foreground/70 underline decoration-foreground/20 hover:decoration-accent hover:text-accent underline-offset-4 transition-colors"
+                    >
+                      Ver en Google Maps
+                    </a>
+                  </span>
+                </span>
               </span>
             </address>
           </div>

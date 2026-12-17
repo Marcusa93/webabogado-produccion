@@ -20,6 +20,7 @@ import cspReport from '../api/csp-report';
 import informes from '../api/informes';
 import estudio from '../api/estudio';
 import evento from '../api/evento';
+import opiniones from '../api/opiniones';
 import { iniciarConservacion } from './conservacion';
 import { readFileSync } from 'node:fs';
 import { apiNotas, paginaNotas, sitemapNotas } from './notas';
@@ -38,6 +39,7 @@ const RUTAS: Record<string, Ruta> = {
   '/api/informes': { handler: informes },
   '/api/estudio': { handler: estudio },
   '/api/evento': { handler: evento },
+  '/api/opiniones': { handler: opiniones },
 };
 
 // El vigía (vigia/) escribe acá la hora de su última revisión. /api/health la

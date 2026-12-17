@@ -14,6 +14,7 @@ import { REVISADA } from '@/lib/despido/calculo';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { useWhatsappHref } from '@/lib/whatsapp';
 import { trackWhatsAppClick } from '@/lib/analytics';
+import { PedirOpinion } from '@/components/Opiniones';
 
 const fechaLarga = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -183,6 +184,7 @@ export default function CalculadoraDespido() {
             </section>
           </div>
         </div>
+        <PedirOpinion desde="despido" />
       </main>
 
       <BarraFija

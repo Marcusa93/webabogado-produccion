@@ -8,6 +8,7 @@ import Contacto from '@/components/Contacto';
 import Footer from '@/components/Footer';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { inicioMeta } from '@/data/seo';
+import Opiniones from '@/components/Opiniones';
 
 export default function Index() {
   usePageMeta(inicioMeta);
@@ -20,6 +21,7 @@ export default function Index() {
         <QueHago />
         <QuienesSomos />
         <CasosEnMedios />
+        <Opiniones />
         <Contacto />
       </main>
       <Footer />

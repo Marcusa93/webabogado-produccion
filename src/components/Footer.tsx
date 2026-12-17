@@ -96,7 +96,7 @@ export default function Footer() {
               <p className="text-white/70 text-sm">{OFICINA.horario}</p>
               <p className="text-white/70 text-sm mb-3">{OFICINA.condicion} · también atendemos online</p>
               <a
-                href={OFICINA.mapsUrl}
+                href={OFICINA.comoLlegarUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 text-sm font-bold text-white/85 hover:text-white underline decoration-white/30 hover:decoration-white underline-offset-4 transition-colors"

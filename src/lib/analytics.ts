@@ -192,3 +192,8 @@ export const trackScrollDepth = (percentage: number) => {
     category: 'engagement',
   });
 };
+
+/** Eventos sueltos de la web («Cómo llegar», opiniones): acción y desde dónde. */
+export const trackEvento = (accion: string, desde: string) => {
+  trackEvent(accion, { event_category: 'engagement', event_label: desde });
+};
