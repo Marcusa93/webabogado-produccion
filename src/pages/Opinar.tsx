@@ -12,6 +12,8 @@ import { trackEvento } from '@/lib/analytics';
 // la oficina, el link que se manda después de una consulta y el aviso de las herramientas gratis. La opinión va a
 // MR System (api/opiniones.ts) y Marco decide si se publica en la web. Al terminar se ofrece, a todos por igual,
 // publicarla también en Google (no se filtra por estrellas: las reglas de Google lo prohíben).
+// Desde el 17/12/2026, al enviar se copia el texto y la página lleva sola a «Escribir una reseña» de Google (a los 3 s,
+// con «Quedarme acá» para cortarlo). Google no deja publicar reseñas desde otro sitio: la persona pega y publica ahí.
 
 const ORIGENES = ['presencial', 'herramienta', 'consulta', 'curso'] as const;
 const ETIQUETAS = ['', 'Mala', 'Regular', 'Buena', 'Muy buena', 'Excelente'];
@@ -36,12 +38,27 @@ export default function Opinar() {
   const [website, setWebsite] = useState('');
   const [estado, setEstado] = useState<Estado>({ tipo: 'form' });
   const [copiado, setCopiado] = useState(false);
+  const [aGoogle, setAGoogle] = useState<number | null>(null);
+
+  // Cuenta regresiva hasta Google; en 0 se va a «Escribir una reseña» en la misma pestaña (no la frena el bloqueo de ventanas).
+  useEffect(() => {
+    if (aGoogle === null) return;
+    if (aGoogle <= 0) {
+      trackEvento('opinion_google_auto', origen);
+      window.location.assign(GOOGLE_OPINIONES.escribirUrl);
+      return;
+    }
+    const t = window.setTimeout(() => setAGoogle(aGoogle - 1), 1000);
+    return () => window.clearTimeout(t);
+  }, [aGoogle, origen]);
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
     if (!estrellas) return setEstado({ tipo: 'error', mensaje: 'Elegí de 1 a 5 estrellas.' });
     if (nombre.trim().length < 2) return setEstado({ tipo: 'error', mensaje: 'Falta tu nombre.' });
     setEstado({ tipo: 'enviando' });
+    // Se copia ya (en el toque del botón: después de esperar, el celular no deja) para pegarlo en Google.
+    if (texto.trim()) navigator.clipboard?.writeText(texto.trim()).then(() => setCopiado(true)).catch(() => {});
     try {
       const r = await fetch('/api/opiniones', {
         method: 'POST',
@@ -52,6 +69,7 @@ export default function Opinar() {
       if (!r.ok || !j?.ok) throw new Error(j?.error || 'No se pudo enviar. Probá de nuevo en un rato.');
       trackEvento('opinion_enviada', `${origen}-${estrellas}`);
       setEstado({ tipo: 'listo', texto: texto.trim() });
+      setAGoogle(3);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       setEstado({ tipo: 'error', mensaje: err instanceof Error ? err.message : 'No se pudo enviar.' });
@@ -77,10 +95,14 @@ export default function Opinar() {
                 </div>
               </div>
               <div className="p-5 rounded-2xl bg-foreground/[0.04] border border-foreground/10">
-                <p className="font-black text-foreground">¿Nos ayudás también en Google?</p>
+                <p className="font-black text-foreground">
+                  {aGoogle !== null ? `Te llevamos a Google en ${aGoogle}…` : 'Publicala también en Google'}
+                </p>
                 <p className="mt-1 text-sm text-foreground/70 font-medium leading-relaxed">
                   Es lo primero que ve quien nos busca. Te lleva un minuto, con tu cuenta de Google.
-                  {estado.texto ? ' Al tocar el botón copiamos lo que escribiste: en Google, mantené apretado y elegí «Pegar».' : ''}
+                  {estado.texto ? (copiado
+                    ? ' Ya copiamos lo que escribiste: en Google elegí las estrellas, mantené apretado el cuadro y tocá «Pegar».'
+                    : ' Si querés, copiá lo que escribiste y pegalo ahí.') : ''}
                 </p>
                 <div className="mt-4 flex flex-wrap gap-3">
                   <a
@@ -103,6 +125,15 @@ export default function Opinar() {
                       className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border-2 border-foreground/15 font-bold text-foreground hover:border-accent transition-colors"
                     >
                       <Copy size={16} aria-hidden="true" /> {copiado ? 'Copiado' : 'Copiar mi texto'}
+                    </button>
+                  )}
+                  {aGoogle !== null && (
+                    <button
+                      type="button"
+                      onClick={() => setAGoogle(null)}
+                      className="inline-flex items-center px-3 py-3 text-sm font-bold text-foreground/60 underline underline-offset-4 hover:text-foreground"
+                    >
+                      Quedarme acá
                     </button>
                   )}
                 </div>
@@ -209,7 +240,7 @@ export default function Opinar() {
                   disabled={estado.tipo === 'enviando'}
                   className="w-full flex items-center justify-center gap-3 py-5 rounded-2xl bg-foreground text-background font-black uppercase tracking-[0.2em] text-sm hover:bg-accent hover:text-white transition-colors disabled:opacity-60"
                 >
-                  {estado.tipo === 'enviando' ? <><Loader2 className="animate-spin" size={18} /> Enviando…</> : 'Enviar mi opinión'}
+                  {estado.tipo === 'enviando' ? <><Loader2 className="animate-spin" size={18} /> Enviando…</> : 'Enviar y seguir en Google'}
                 </button>
               </form>
 
