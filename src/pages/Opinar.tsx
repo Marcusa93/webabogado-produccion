@@ -80,14 +80,18 @@ export default function Opinar() {
                 <p className="font-black text-foreground">¿Nos ayudás también en Google?</p>
                 <p className="mt-1 text-sm text-foreground/70 font-medium leading-relaxed">
                   Es lo primero que ve quien nos busca. Te lleva un minuto, con tu cuenta de Google.
-                  {estado.texto ? ' Si querés, copiá lo que escribiste y pegalo ahí.' : ''}
+                  {estado.texto ? ' Al tocar el botón copiamos lo que escribiste: en Google, mantené apretado y elegí «Pegar».' : ''}
                 </p>
                 <div className="mt-4 flex flex-wrap gap-3">
                   <a
                     href={GOOGLE_OPINIONES.escribirUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    onClick={() => trackEvento('opinion_google', origen)}
+                    onClick={() => {
+                      trackEvento('opinion_google', origen);
+                      // Se copia solo lo que escribió, para pegarlo en Google sin volver a escribir.
+                      if (estado.texto) navigator.clipboard?.writeText(estado.texto).then(() => setCopiado(true)).catch(() => {});
+                    }}
                     className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-foreground text-background font-bold hover:bg-accent hover:text-white transition-colors"
                   >
                     Opinar en Google <ExternalLink size={16} aria-hidden="true" />

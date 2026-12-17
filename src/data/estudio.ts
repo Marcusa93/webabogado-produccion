@@ -8,6 +8,8 @@ const DIRECCION_MAPS = '24 de Septiembre 717, San Miguel de Tucumán, Tucumán, 
 // salen de la ficha (17/12/2026); si la ficha se recrea, cambian.
 const GOOGLE_CID = '3907262096779999400';
 const GOOGLE_LUGAR = '0x94225d4000c0dbd9:0x3639622ceaeb78a8';
+/** Place ID de la ficha (codifica el mismo GOOGLE_LUGAR). Lo usan los enlaces oficiales de reseñas. */
+const GOOGLE_PLACE_ID = 'ChIJ2dvAAEBdIpQRqHjr6ixiOTY';
 const NOMBRE_EN_GOOGLE = 'Marco Rossi Estudio Jurídico';
 
 export const OFICINA = {
@@ -30,8 +32,9 @@ export const OFICINA = {
 
 /** Opiniones del estudio en Google: verlas y escribir una (abre el cuadro «Escribir una opinión»). */
 export const GOOGLE_OPINIONES = {
-  verUrl: `https://www.google.com/search?q=${encodeURIComponent(NOMBRE_EN_GOOGLE)}#lrd=${GOOGLE_LUGAR},1`,
-  escribirUrl: `https://www.google.com/search?q=${encodeURIComponent(NOMBRE_EN_GOOGLE)}#lrd=${GOOGLE_LUGAR},3`,
+  verUrl: `https://search.google.com/local/reviews?placeid=${GOOGLE_PLACE_ID}`,
+  // El #lrd=… de la búsqueda no abría el cuadro en el celular (17/12/2026): este es el enlace oficial de Google.
+  escribirUrl: `https://search.google.com/local/writereview?placeid=${GOOGLE_PLACE_ID}`,
 } as const;
 
 /** WhatsApp del estudio, con código de país y sin signos (formato de wa.me). */
