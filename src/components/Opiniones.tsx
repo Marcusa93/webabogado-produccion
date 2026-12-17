@@ -95,16 +95,18 @@ export default function Opiniones() {
 }
 
 /** Aviso corto para el final de las herramientas gratis: lleva a /opinar?desde=herramienta. */
-export function PedirOpinion({ desde }: { desde: string }) {
+export function PedirOpinion({ desde, origen = 'herramienta', titulo = '¿Te sirvió?', texto = 'Es gratis y lo seguimos mejorando. Contanos qué te pareció.' }: {
+  desde: string; origen?: 'herramienta' | 'web' | 'consulta' | 'curso'; titulo?: string; texto?: string;
+}) {
   return (
     <aside className="section-container my-10 md:my-14">
       <div className="max-w-3xl mx-auto p-6 md:p-8 rounded-[2rem] border-2 border-foreground/10 bg-card flex flex-col sm:flex-row sm:items-center gap-5 justify-between">
         <div>
-          <p className="font-black text-foreground text-lg">¿Te sirvió?</p>
-          <p className="text-foreground/70 font-medium leading-relaxed">Es gratis y lo seguimos mejorando. Contanos qué te pareció.</p>
+          <p className="font-black text-foreground text-lg">{titulo}</p>
+          <p className="text-foreground/70 font-medium leading-relaxed">{texto}</p>
         </div>
         <Link
-          to="/opinar?desde=herramienta"
+          to={`/opinar?desde=${origen}`}
           onClick={() => trackEvento('opinion_abrir', desde)}
           className="shrink-0 inline-flex items-center justify-center px-5 py-3 rounded-xl bg-foreground text-background font-bold hover:bg-accent hover:text-white transition-colors"
         >

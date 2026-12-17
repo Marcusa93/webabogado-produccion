@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ChevronDown, MessageCircle } from 'lucide-react';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
+import { PedirOpinion } from '@/components/Opiniones';
 import BookingButton from '@/components/BookingButton';
 import { areas, areaPath } from '@/data/areas';
 import { MarkdownSimple } from '@/lib/markdownSimple';
@@ -166,6 +167,7 @@ export default function NotaPage() {
             </>
           )}
         </article>
+        <PedirOpinion desde="nota" origen="web" titulo="¿Te sirvió esta nota?" texto="Contanos en un minuto qué te pareció el estudio. Nos ayuda a seguir escribiendo." />
       </main>
 
       <Footer />

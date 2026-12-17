@@ -216,6 +216,23 @@ export function TvPantalla() {
         <p className="tv-nota tv-negrita tv-entra" style={demora(900)}>marcorossi.com.ar/herramientas</p>
       </Diapo>
 
+      <Diapo id="opinar">
+        <div className="tv-fila tv-medio">
+          <div className="tv-flex1">
+            <Rotulo>Tu opinión nos importa</Rotulo>
+            <Titulo>¿Cómo te atendimos?</Titulo>
+            <p className="tv-parrafo tv-entra" style={demora(280)}>
+              Escaneá el código y contanos en un minuto cómo te fue en la consulta. Nos ayuda a mejorar y a que otras personas nos encuentren.
+            </p>
+            <p className="tv-web tv-entra" style={demora(440)}>marcorossi.com.ar/opinar</p>
+          </div>
+          <div className="tv-qr-col tv-entra" style={demora(280)}>
+            <div className="tv-qr-marco"><Qr texto="https://www.marcorossi.com.ar/opinar?desde=presencial" /></div>
+            <p className="tv-qr-texto">Escaneá y opiná</p>
+          </div>
+        </div>
+      </Diapo>
+
       <Diapo id="contacto">
         <div className="tv-fila tv-medio">
           <div className="tv-flex1">

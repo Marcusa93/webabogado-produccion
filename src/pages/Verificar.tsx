@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { CheckCircle2, FileDown, Loader2, Search, ShieldCheck, Upload, XCircle } from 'lucide-react';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
+import { PedirOpinion } from '@/components/Opiniones';
 import BookingButton from '@/components/BookingButton';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { pagesMeta } from '@/data/seo';
@@ -522,6 +523,7 @@ export default function Verificar() {
             />
           </div>
         </div>
+        <PedirOpinion desde="verificar" texto="La herramienta es gratis. Contanos en un minuto qué te pareció." />
       </main>
       <Footer />
     </div>

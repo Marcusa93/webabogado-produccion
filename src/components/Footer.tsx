@@ -1,4 +1,4 @@
-import { Linkedin, Instagram, Mail, MessageCircle, ArrowUp, MapPin } from 'lucide-react';
+import { Linkedin, Instagram, Mail, MessageCircle, ArrowUp, MapPin, Star } from 'lucide-react';
 import { OFICINA } from '@/data/estudio';
 import { Link } from 'react-router-dom';
 import logo from '@/assets/logo-white.svg';
@@ -104,6 +104,13 @@ export default function Footer() {
                 <MapPin size={14} aria-hidden="true" />
                 Cómo llegar
               </a>
+              <Link
+                to="/opinar?desde=web"
+                className="mt-2 flex items-center justify-center md:justify-start gap-1.5 text-sm font-bold text-white/85 hover:text-white underline decoration-white/30 hover:decoration-white underline-offset-4 transition-colors"
+              >
+                <Star size={14} aria-hidden="true" />
+                ¿Te atendimos? Dejanos tu opinión
+              </Link>
             </address>
 
             <a href="mailto:estudio@marcorossi.com.ar" className="text-accent hover:text-white transition-colors font-bold text-lg underline decoration-accent/30 hover:decoration-white/50 underline-offset-4">
