@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { MessageCircle, MapPin, Scale, Award, Newspaper, Calculator, Stamp } from 'lucide-react';
+import { MessageCircle, MapPin, Scale, Award, Newspaper, Calculator, Stamp, MessagesSquare } from 'lucide-react';
 import BookingButton from './BookingButton';
 import BarraFija from './BarraFija';
 import TurnoLibre from './TurnoLibre';
@@ -108,6 +108,10 @@ export default function Hero() {
               <Link to="/herramientas" onClick={() => contarUso('a_sellar', 'hero')} className={CHIP_HERRAMIENTA}>
                 <Stamp size={15} className="text-accent" aria-hidden="true" />
                 Sellá tu prueba
+              </Link>
+              <Link to="/contanos-tu-caso" onClick={() => contarUso('recepcion', 'desde-hero')} className={CHIP_HERRAMIENTA}>
+                <MessagesSquare size={15} className="text-accent" aria-hidden="true" />
+                Contanos tu caso
               </Link>
             </div>
 

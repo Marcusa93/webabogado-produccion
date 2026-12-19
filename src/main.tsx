@@ -26,6 +26,7 @@ const loaders: Record<LazyPageKey, () => Promise<{ default: ComponentType }>> = 
   verificar: () => import("./pages/Verificar"),
   tv: () => import("./pages/Tv"),
   opinar: () => import("./pages/Opinar"),
+  contanos: () => import("./pages/ContanosTuCaso"),
   despido: () => import("./pages/CalculadoraDespido"),
   sobreMi: () => import("./pages/SobreMi"),
   privacidad: () => import("./pages/Privacidad"),

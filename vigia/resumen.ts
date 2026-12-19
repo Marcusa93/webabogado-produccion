@@ -209,6 +209,16 @@ function seccionOpiniones(s: Semana): string | null {
   return lineas.length ? `\n<b>Opiniones</b>\n${lineas.join('\n')}\n  <i>Las reseñas que se publicaron las ves en la ficha de Google.</i>` : null;
 }
 
+// --- Recepción conversacional (/contanos-tu-caso) ------------------------------------------
+
+function seccionRecepcion(s: Semana): string | null {
+  const uso = usoDe(s, 'recepcion');
+  if (!uso.length) return null;
+  const n = (pref: string) => uso.filter(([k]) => k.startsWith(pref)).reduce((a, [, v]) => a + v, 0);
+  const urg = n('completa-urgente');
+  return `\n<b>Recepción de la web</b>\n  · Abrieron /contanos-tu-caso: ${num(n('visita'))}\n  · Empezaron a contar su caso: ${num(n('inicio'))}\n  · Dejaron la consulta completa: ${num(n('completa'))}${urg ? ` (${num(urg)} urgentes)` : ''}`;
+}
+
 // --- Calculadora de despido ------------------------------------------------------------------
 
 const NOMBRE_CAUSA: Record<string, string> = {
@@ -309,6 +319,8 @@ export async function armarResumen(opciones: { semanaActual: boolean; completo: 
   if (despido) partes.push(despido);
   const opiniones = seccionOpiniones(s);
   if (opiniones) partes.push(opiniones);
+  const recepcionWeb = seccionRecepcion(s);
+  if (recepcionWeb) partes.push(recepcionWeb);
 
   partes.push(
     `\n<b>Visitas que entraron al sitio:</b> ${num(s.visitas)}${comparar(s.visitas, a?.visitas)}` +
