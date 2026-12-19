@@ -187,7 +187,7 @@ function seccionOpiniones(s: Semana): string | null {
   if (!uso.length) return null;
   const porPaso: Record<string, Record<string, number>> = {};
   for (const [k, v] of uso) {
-    const m = k.match(/^(visita|google-despues|google|directo|sin-google|enviada)-([a-z]+)/);
+    const m = k.match(/^(visita|google-despues|google-ideas|google|directo|sin-google|enviada|ideas)-([a-z]+)/);
     if (!m) continue;
     const origen = ORIGEN_OPINION[m[2]!] ?? m[2]!;
     (porPaso[m[1]!] ??= {})[origen] = (porPaso[m[1]!]![origen] ?? 0) + v;
@@ -199,6 +199,8 @@ function seccionOpiniones(s: Semana): string | null {
   const lineas = [
     linea('visita', 'Abrieron /opinar'),
     linea('google', 'Tocaron «Dejar mi reseña en Google»'),
+    linea('ideas', 'Abrieron «¿No sabés qué escribir?»'),
+    linea('google-ideas', 'Copiaron el texto armado y fueron a Google'),
     linea('directo', 'Abrieron el link del WhatsApp (va directo a Google)'),
     linea('sin-google', 'Eligieron no usar Google'),
     linea('enviada', 'Dejaron su opinión en el formulario'),

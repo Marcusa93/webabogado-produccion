@@ -8,6 +8,7 @@ import { pagesMeta } from '@/data/seo';
 import { GOOGLE_OPINIONES } from '@/data/estudio';
 import { trackEvento } from '@/lib/analytics';
 import { contarUso } from '@/lib/uso';
+import IdeasResena from '@/components/IdeasResena';
 
 // /opinar?desde=presencial|herramienta|consulta|curso — para dejar una opinión sobre el estudio. Llega por el QR de
 // la oficina, el link que se manda después de una consulta y el aviso de las herramientas gratis. La opinión va a
@@ -160,6 +161,7 @@ export default function Opinar() {
                 <span className="font-black uppercase tracking-[0.15em] text-sm">Dejar mi reseña en Google</span>
               </a>
               <p className="mt-3 text-sm text-foreground/60 font-medium">Se abre la ficha del estudio con las estrellas listas para elegir.</p>
+              <IdeasResena origen={origen} />
               <button
                 type="button"
                 onClick={() => { setConFormulario(true); trackEvento('opinion_sin_google', origen); contarUso('opinion', `sin-google-${origen}`); }}
