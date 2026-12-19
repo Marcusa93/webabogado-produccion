@@ -19,6 +19,7 @@ import IdeasResena from '@/components/IdeasResena';
 // otra página (X-Frame-Options), así que se escribe directo ahí. Nuestro formulario queda para quien no quiere usar Google.
 // Cada paso se cuenta sin cookies (contarUso → api/evento.ts → resumen semanal del vigía), porque Analytics solo anda
 // si la persona acepta las cookies y desde el QR casi nadie las acepta.
+// ?ideas (19/12/2026): abre «¿No sabés qué escribir?» desplegado (link directo para mandar).
 // ?ir=google (19/12/2026): el link del WhatsApp de MR System pasa por acá para contarse y abre Google en el acto.
 
 const ORIGENES = ['presencial', 'herramienta', 'consulta', 'curso'] as const;
@@ -31,11 +32,13 @@ export default function Opinar() {
   const { search } = useLocation();
   const [origen, setOrigen] = useState('web');
   const [yendo, setYendo] = useState(false);
+  const [conIdeas, setConIdeas] = useState(false);
   useEffect(() => {
     const p = new URLSearchParams(search);
     const d = p.get('desde') ?? '';
     const o = (ORIGENES as readonly string[]).includes(d) ? d : 'web';
     setOrigen(o);
+    setConIdeas(p.has('ideas') || window.location.hash === '#ideas');
     if (p.get('ir') === 'google') {
       setYendo(true);
       contarUso('opinion', `directo-${o}`);
@@ -161,7 +164,7 @@ export default function Opinar() {
                 <span className="font-black uppercase tracking-[0.15em] text-sm">Dejar mi reseña en Google</span>
               </a>
               <p className="mt-3 text-sm text-foreground/60 font-medium">Se abre la ficha del estudio con las estrellas listas para elegir.</p>
-              <IdeasResena origen={origen} />
+              <IdeasResena origen={origen} abierto={conIdeas} />
               <button
                 type="button"
                 onClick={() => { setConFormulario(true); trackEvento('opinion_sin_google', origen); contarUso('opinion', `sin-google-${origen}`); }}

@@ -26,7 +26,9 @@ export function armarTexto(elegidos: string[]): string {
   return ['Muy buena experiencia con el Estudio Jurídico Marco Rossi.', ...frases, 'Lo recomiendo.'].join(' ');
 }
 
-export default function IdeasResena({ origen }: { origen: string }) {
+// Link directo (19/12/2026): marcorossi.com.ar/opinar?ideas (con ?desde=… si se quiere) abre la página con este bloque
+// ya desplegado y a la vista, para mandarlo a quien quiere ayuda con el texto.
+export default function IdeasResena({ origen, abierto = false }: { origen: string; abierto?: boolean }) {
   const [elegidos, setElegidos] = useState<string[]>(POR_DEFECTO);
   const [texto, setTexto] = useState(() => armarTexto(POR_DEFECTO));
   const [copiado, setCopiado] = useState(false);
@@ -50,7 +52,10 @@ export default function IdeasResena({ origen }: { origen: string }) {
 
   return (
     <details
-      className="mt-8 text-left rounded-[2rem] border-2 border-foreground/10 bg-card open:shadow-strong"
+      id="ideas"
+      open={abierto || undefined}
+      ref={(el) => { if (el && abierto) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }}
+      className="mt-8 scroll-mt-28 text-left rounded-[2rem] border-2 border-foreground/10 bg-card open:shadow-strong"
       onToggle={(e) => { if ((e.target as HTMLDetailsElement).open) contarUso('opinion', `ideas-${origen}`); }}
     >
       <summary className="cursor-pointer list-none px-6 py-5 font-black text-foreground flex items-center justify-between gap-3">
