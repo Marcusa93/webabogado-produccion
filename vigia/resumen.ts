@@ -177,6 +177,36 @@ function seccionSellar(s: Semana, a: Semana | undefined): string {
   return `\n<b>Sellá tu prueba</b>\n${lineas.join('\n')}`;
 }
 
+// --- Opiniones (/opinar) ---------------------------------------------------------------------
+
+const ORIGEN_OPINION: Record<string, string> = { presencial: 'QR de la oficina', consulta: 'WhatsApp después de la consulta', herramienta: 'herramientas', curso: 'cursos', web: 'web' };
+
+/** Quién llegó a /opinar y cuántos fueron a Google. Sin cookies (api/evento.ts, detalle «<paso>-<origen>»). */
+function seccionOpiniones(s: Semana): string | null {
+  const uso = usoDe(s, 'opinion');
+  if (!uso.length) return null;
+  const porPaso: Record<string, Record<string, number>> = {};
+  for (const [k, v] of uso) {
+    const m = k.match(/^(visita|google-despues|google|directo|sin-google|enviada)-([a-z]+)/);
+    if (!m) continue;
+    const origen = ORIGEN_OPINION[m[2]!] ?? m[2]!;
+    (porPaso[m[1]!] ??= {})[origen] = (porPaso[m[1]!]![origen] ?? 0) + v;
+  }
+  const linea = (paso: string, texto: string) => {
+    const t = top(porPaso[paso] ?? {}, 5);
+    return t.length ? `  · ${texto}: ${num(total(t))} (${enLinea(t)})` : '';
+  };
+  const lineas = [
+    linea('visita', 'Abrieron /opinar'),
+    linea('google', 'Tocaron «Dejar mi reseña en Google»'),
+    linea('directo', 'Abrieron el link del WhatsApp (va directo a Google)'),
+    linea('sin-google', 'Eligieron no usar Google'),
+    linea('enviada', 'Dejaron su opinión en el formulario'),
+    linea('google-despues', 'Después del formulario fueron a Google'),
+  ].filter(Boolean);
+  return lineas.length ? `\n<b>Opiniones</b>\n${lineas.join('\n')}\n  <i>Las reseñas que se publicaron las ves en la ficha de Google.</i>` : null;
+}
+
 // --- Calculadora de despido ------------------------------------------------------------------
 
 const NOMBRE_CAUSA: Record<string, string> = {
@@ -275,6 +305,8 @@ export async function armarResumen(opciones: { semanaActual: boolean; completo: 
   partes.push(seccionSellar(s, a));
   const despido = seccionDespido(s);
   if (despido) partes.push(despido);
+  const opiniones = seccionOpiniones(s);
+  if (opiniones) partes.push(opiniones);
 
   partes.push(
     `\n<b>Visitas que entraron al sitio:</b> ${num(s.visitas)}${comparar(s.visitas, a?.visitas)}` +

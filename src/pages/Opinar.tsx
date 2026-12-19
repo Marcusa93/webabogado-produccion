@@ -7,6 +7,7 @@ import { usePageMeta } from '@/hooks/usePageMeta';
 import { pagesMeta } from '@/data/seo';
 import { GOOGLE_OPINIONES } from '@/data/estudio';
 import { trackEvento } from '@/lib/analytics';
+import { contarUso } from '@/lib/uso';
 
 // /opinar?desde=presencial|herramienta|consulta|curso — para dejar una opinión sobre el estudio. Llega por el QR de
 // la oficina, el link que se manda después de una consulta y el aviso de las herramientas gratis. La opinión va a
@@ -15,6 +16,9 @@ import { trackEvento } from '@/lib/analytics';
 // Desde el 17/12/2026 (pedido de Marco: que opinen una sola vez) la página es Google primero: un botón grande que abre
 // «Escribir una reseña» de la ficha. Google no deja publicar ni precargar reseñas desde otro sitio, ni mostrarse dentro de
 // otra página (X-Frame-Options), así que se escribe directo ahí. Nuestro formulario queda para quien no quiere usar Google.
+// Cada paso se cuenta sin cookies (contarUso → api/evento.ts → resumen semanal del vigía), porque Analytics solo anda
+// si la persona acepta las cookies y desde el QR casi nadie las acepta.
+// ?ir=google (19/12/2026): el link del WhatsApp de MR System pasa por acá para contarse y abre Google en el acto.
 
 const ORIGENES = ['presencial', 'herramienta', 'consulta', 'curso'] as const;
 const ETIQUETAS = ['', 'Mala', 'Regular', 'Buena', 'Muy buena', 'Excelente'];
@@ -25,9 +29,20 @@ export default function Opinar() {
   usePageMeta(pagesMeta.opinar);
   const { search } = useLocation();
   const [origen, setOrigen] = useState('web');
+  const [yendo, setYendo] = useState(false);
   useEffect(() => {
-    const d = new URLSearchParams(search).get('desde') ?? '';
-    if ((ORIGENES as readonly string[]).includes(d)) setOrigen(d);
+    const p = new URLSearchParams(search);
+    const d = p.get('desde') ?? '';
+    const o = (ORIGENES as readonly string[]).includes(d) ? d : 'web';
+    setOrigen(o);
+    if (p.get('ir') === 'google') {
+      setYendo(true);
+      contarUso('opinion', `directo-${o}`);
+      // Un instante para que salga el aviso del contador (sendBeacon) antes de dejar la página.
+      const t = setTimeout(() => window.location.replace(GOOGLE_OPINIONES.escribirUrl), 150);
+      return () => clearTimeout(t);
+    }
+    contarUso('opinion', `visita-${o}`);
   }, [search]);
 
   const [estrellas, setEstrellas] = useState(0);
@@ -57,6 +72,7 @@ export default function Opinar() {
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j?.ok) throw new Error(j?.error || 'No se pudo enviar. Probá de nuevo en un rato.');
       trackEvento('opinion_enviada', `${origen}-${estrellas}`);
+      contarUso('opinion', `enviada-${origen}-${estrellas}`);
       setEstado({ tipo: 'listo', texto: texto.trim() });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
@@ -71,7 +87,15 @@ export default function Opinar() {
       <Navigation />
       <main className="pt-28 md:pt-36 pb-20 bg-background">
         <div className="section-container max-w-2xl">
-          {estado.tipo === 'listo' ? (
+          {yendo ? (
+            <div className="text-center">
+              <h1 className="text-[clamp(1.8rem,5vw,2.6rem)] font-black text-foreground leading-[1.1]">Abriendo Google…</h1>
+              <p className="mt-4 text-foreground/70 font-medium">Si no se abre solo, tocá el botón.</p>
+              <a href={GOOGLE_OPINIONES.escribirUrl} className="mt-6 inline-flex items-center gap-2 px-6 py-4 rounded-2xl bg-foreground text-background font-black uppercase tracking-[0.15em] text-sm">
+                Dejar mi reseña en Google <ExternalLink size={16} aria-hidden="true" />
+              </a>
+            </div>
+          ) : estado.tipo === 'listo' ? (
             <div className="p-8 md:p-10 rounded-[2rem] bg-card border-2 border-accent/30 shadow-strong flex flex-col gap-6">
               <div className="flex items-start gap-4">
                 <CheckCircle2 className="text-accent shrink-0 mt-1" size={30} aria-hidden="true" />
@@ -99,6 +123,7 @@ export default function Opinar() {
                     rel="noopener noreferrer"
                     onClick={() => {
                       trackEvento('opinion_google', origen);
+                      contarUso('opinion', `google-despues-${origen}`);
                       // Se copia solo lo que escribió, para pegarlo en Google sin volver a escribir.
                       if (estado.texto) navigator.clipboard?.writeText(estado.texto).then(() => setCopiado(true)).catch(() => {});
                     }}
@@ -126,7 +151,7 @@ export default function Opinar() {
               </p>
               <a
                 href={GOOGLE_OPINIONES.escribirUrl}
-                onClick={() => trackEvento('opinion_google_directo', origen)}
+                onClick={() => { trackEvento('opinion_google_directo', origen); contarUso('opinion', `google-${origen}`); }}
                 className="mt-8 w-full inline-flex flex-col items-center justify-center gap-2 py-6 px-6 rounded-[2rem] bg-foreground text-background hover:bg-accent hover:text-white transition-colors shadow-strong"
               >
                 <span className="flex gap-1" aria-hidden="true">
@@ -137,7 +162,7 @@ export default function Opinar() {
               <p className="mt-3 text-sm text-foreground/60 font-medium">Se abre la ficha del estudio con las estrellas listas para elegir.</p>
               <button
                 type="button"
-                onClick={() => { setConFormulario(true); trackEvento('opinion_sin_google', origen); }}
+                onClick={() => { setConFormulario(true); trackEvento('opinion_sin_google', origen); contarUso('opinion', `sin-google-${origen}`); }}
                 className="mt-10 text-sm font-bold text-foreground/70 underline underline-offset-4 decoration-foreground/30 hover:decoration-accent"
               >
                 Prefiero no usar Google: dejar mi opinión acá
