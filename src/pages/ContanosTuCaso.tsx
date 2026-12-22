@@ -6,6 +6,7 @@ import { usePageMeta } from '@/hooks/usePageMeta';
 import { pagesMeta } from '@/data/seo';
 import { contarUso } from '@/lib/uso';
 import { trackEvento } from '@/lib/analytics';
+import { obtenerAtribucion } from '@/lib/atribucion';
 
 // /contanos-tu-caso (19/12/2026): recepción conversacional. La IA del estudio (api/recepcion.ts → MR System, function
 // agentes) escucha el caso, pregunta de a una cosa y pide nombre y WhatsApp; al completar, la consulta queda cargada
@@ -62,7 +63,7 @@ export default function ContanosTuCaso() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         // El saludo inicial no viaja: lo pone la página.
-        body: JSON.stringify({ mensajes: nuevos.slice(1) }),
+        body: JSON.stringify({ mensajes: nuevos.slice(1), atribucion: obtenerAtribucion() }),
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j?.ok) throw new Error(j?.error || 'No pudimos responder. Probá de nuevo.');
