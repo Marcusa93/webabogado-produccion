@@ -8,7 +8,21 @@
 // rutas, ni sitemap, ni links. La sección /guias aparece sola cuando hay al
 // menos una publicada.
 
+import { guiasIA } from './guiasIA';
+
 export type ModoSellar = 'foto' | 'chat' | 'web' | 'archivo' | 'texto';
+
+/** Las tres IA de las guías para colegas (src/data/guiasIA.ts). */
+export type IA = 'claude' | 'chatgpt' | 'gemini';
+
+/** Cómo se hace un paso en una IA: plan que hace falta, pasos y botón que abre la pantalla. */
+export interface PasoIA {
+  ia: IA;
+  /** «Gratis», «Gratis (hasta 5 proyectos)», «Plan pago (Pro)»… */
+  plan: string;
+  pasos: string[];
+  abrir?: { texto: string; url: string };
+}
 
 export interface SeccionGuia {
   titulo: string;
@@ -18,6 +32,14 @@ export interface SeccionGuia {
   sellar?: { texto: string; modos: ModoSellar[] };
   /** Recuadro que lleva a la calculadora de indemnización por despido. */
   calculadora?: { texto: string };
+  /** Tabla corta (por ejemplo, qué es gratis y qué es pago en cada IA). */
+  tabla?: { columnas: string[]; filas: string[][]; nota?: string };
+  /** El mismo paso en Claude, ChatGPT y Gemini, con un botón que abre cada uno. */
+  ias?: PasoIA[];
+  /** Pedido de ejemplo para copiar y pegar en la IA. */
+  pedido?: { titulo: string; texto: string };
+  /** Recuadro de cuidado: secreto profesional, verificación, datos de clientes. */
+  cuidado?: string;
 }
 
 export interface Guia {
@@ -29,11 +51,15 @@ export interface Guia {
   resumen: string; // bajada y tarjeta del listado
   actualizada: string; // AAAA-MM-DD
   publicada: boolean;
+  /** Para colegas: cierra con el curso de IA en vez del diagnóstico inicial. Sin el campo, es para clientes. */
+  publico?: 'clientes' | 'colegas';
+  /** Guías para colegas: qué se logra, qué hace falta tener y cuánto lleva, antes de empezar. */
+  preparacion?: { logras: string; necesitas: string[]; minutos: number };
   secciones: SeccionGuia[];
   faqs: { q: string; a: string }[];
 }
 
-export const guias: Guia[] = [
+const guiasPropias: Guia[] = [
   {
     slug: 'me-despidieron-que-hacer',
     titulo: 'Me despidieron: qué hacer en los primeros días',
@@ -203,6 +229,8 @@ export const guias: Guia[] = [
     ],
   },
 ];
+
+export const guias: Guia[] = [...guiasPropias, ...guiasIA];
 
 export const guiasPublicadas = (): Guia[] => guias.filter((g) => g.publicada);
 export const guiaPath = (slug: string) => `/guias/${slug}`;

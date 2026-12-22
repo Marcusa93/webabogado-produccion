@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowRight, ChevronDown, MessageCircle, Stamp } from 'lucide-react';
+import { ArrowRight, ChevronDown, GraduationCap, MessageCircle, Stamp } from 'lucide-react';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
 import BookingButton from '@/components/BookingButton';
@@ -13,6 +13,10 @@ import { trackWhatsAppClick } from '@/lib/analytics';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { contarUso } from '@/lib/uso';
 import EnlaceCalculadora from '@/components/despido/EnlaceCalculadora';
+import { NavegacionSerie, PasosPorIA, PedidoParaCopiar, Preparacion, RecuadroCuidado, TablaGuia } from '@/components/BloquesGuiaIA';
+
+/** Cursos de IA para abogados (plataforma de cursos del estudio). */
+const CURSOS_URL = 'https://cursos.marcorossi.com.ar/';
 
 const fechaLarga = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -65,6 +69,9 @@ function RecuadroSellar({ sellar, guia }: { sellar: NonNullable<SeccionGuia['sel
 
 function GuiaEstatica({ guia }: { guia: Guia }) {
   const area = areas.find((a) => a.slug === guia.area);
+  // Serie «IA en el estudio jurídico»: las guías para colegas, en el orden en que se publican.
+  const serie = guia.publico === 'colegas' ? guiasPublicadas().filter((g) => g.publico === 'colegas') : [];
+  const enSerie = serie.findIndex((g) => g.slug === guia.slug);
 
   usePageMeta({ title: guia.metaTitle, description: guia.metaDescription, path: guiaPath(guia.slug) });
 
@@ -93,6 +100,11 @@ function GuiaEstatica({ guia }: { guia: Guia }) {
           </nav>
 
           <header className="max-w-3xl mb-10 md:mb-14">
+            {enSerie >= 0 && (
+              <p className="text-xs font-bold uppercase tracking-widest text-accent mb-3">
+                <Link to="/guias" className="hover:underline underline-offset-4">IA en el estudio jurídico</Link> · Guía {enSerie + 1} de {serie.length}
+              </p>
+            )}
             <h1 className="text-3xl md:text-5xl font-black text-foreground font-montserrat leading-tight mb-5">{guia.titulo}</h1>
             <p className="text-base md:text-xl text-foreground/70 leading-relaxed font-medium mb-4">{guia.resumen}</p>
             <p className="text-xs font-bold uppercase tracking-widest text-foreground/60">
@@ -108,9 +120,11 @@ function GuiaEstatica({ guia }: { guia: Guia }) {
             </p>
           </header>
 
+          <Preparacion guia={guia} />
+
           <div className="max-w-3xl flex flex-col gap-10">
             {guia.secciones.map((s, i) => (
-              <section key={s.titulo} className="flex flex-col gap-3">
+              <section key={s.titulo} id={`seccion-${i + 1}`} className="flex flex-col gap-3 scroll-mt-28">
                 <h2 className="text-xl md:text-2xl font-black text-foreground font-montserrat">
                   <span className="text-accent mr-2 tabular-nums">{i + 1}.</span>
                   {s.titulo}
@@ -129,9 +143,34 @@ function GuiaEstatica({ guia }: { guia: Guia }) {
                 )}
                 {s.sellar && <RecuadroSellar sellar={s.sellar} guia={guia.slug} />}
                 {s.calculadora && <EnlaceCalculadora origen="guia" texto={s.calculadora.texto} oscuro className="mt-2" />}
+                {s.tabla && <TablaGuia tabla={s.tabla} />}
+                {s.ias && <PasosPorIA ias={s.ias} guia={guia.slug} seccion={i + 1} />}
+                {s.pedido && <PedidoParaCopiar pedido={s.pedido} guia={guia.slug} />}
+                {s.cuidado && <RecuadroCuidado texto={s.cuidado} />}
               </section>
             ))}
 
+            {enSerie >= 0 && <NavegacionSerie serie={serie} actual={enSerie} />}
+
+            {guia.publico === 'colegas' ? (
+              <section className="p-6 md:p-8 rounded-[2rem] bg-card border-2 border-accent/30 flex flex-col gap-4">
+                <h2 className="text-xl md:text-2xl font-black text-foreground font-montserrat">Aprendelo en vivo, con casos reales</h2>
+                <p className="text-foreground/70 leading-relaxed">
+                  En los cursos del estudio lo hacemos paso a paso con tu propia cuenta: proyectos, skills, conectores y
+                  agentes, con ejemplos del ejercicio profesional en Argentina y cuidando el secreto profesional.
+                </p>
+                <a
+                  href={CURSOS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => contarUso('guia_a_curso', guia.slug)}
+                  className="btn-interactive self-start min-h-[52px] inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-4 rounded-xl bg-[#0a1929] hover:bg-[#13304d] text-white font-bold text-base transition-colors"
+                >
+                  <GraduationCap size={20} aria-hidden="true" />
+                  Ver los cursos de IA para abogados
+                </a>
+              </section>
+            ) : (
             <section className="p-6 md:p-8 rounded-[2rem] bg-card border-2 border-accent/30 flex flex-col gap-4">
               <h2 className="text-xl md:text-2xl font-black text-foreground font-montserrat">¿Te pasó algo parecido?</h2>
               <p className="text-foreground/70 leading-relaxed">
@@ -152,6 +191,7 @@ function GuiaEstatica({ guia }: { guia: Guia }) {
                 </a>
               </div>
             </section>
+            )}
 
             {guia.faqs.length > 0 && (
               <section>
@@ -176,7 +216,7 @@ function GuiaEstatica({ guia }: { guia: Guia }) {
         </article>
       </main>
 
-      <BarraFija source={`guia-${guia.slug}-sticky`} area={guia.area} whatsappHref={whatsappHref} />
+      {guia.publico !== 'colegas' && <BarraFija source={`guia-${guia.slug}-sticky`} area={guia.area} whatsappHref={whatsappHref} />}
       <Footer />
     </div>
   );

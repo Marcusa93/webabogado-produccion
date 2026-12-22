@@ -7,6 +7,7 @@ import react from '@vitejs/plugin-react-swc';
 import { areas, areaPath } from '../src/data/areas';
 import { pagesMeta, SITE_URL } from '../src/data/seo';
 import { guiaPath, guiasPublicadas } from '../src/data/guias';
+import { guiasIA } from '../src/data/guiasIA';
 import { preguntasSellar } from '../src/data/preguntasSellar';
 import { preguntasDespido } from '../src/data/preguntasDespido';
 import { DIRECCION_SCHEMA, HORARIOS_SCHEMA } from '../src/data/estudio';
@@ -378,14 +379,18 @@ const FUENTES: Record<string, string[]> = {
     'src/data/preguntasDespido.ts',
   ],
   [pagesMeta.sobreMi.path]: ['src/pages/SobreMi.tsx'],
-  [pagesMeta.guias.path]: ['src/pages/Guias.tsx', 'src/data/guias.ts'],
+  [pagesMeta.guias.path]: ['src/pages/Guias.tsx', 'src/data/guias.ts', 'src/data/guiasIA.ts'],
   [pagesMeta.privacidad.path]: ['src/pages/Privacidad.tsx'],
 };
+// Las guías para colegas (IA en el estudio) viven en su propio archivo y usan bloques propios.
+const GUIAS_IA = new Set(guiasIA.map((g) => guiaPath(g.slug)));
 const fuentesDe = (p: string): string[] =>
   FUENTES[p] ??
-  (p.startsWith('/guias/')
-    ? ['src/data/guias.ts', 'src/pages/GuiaPage.tsx']
-    : ['src/data/areas.ts', 'src/pages/AreaPage.tsx']);
+  (GUIAS_IA.has(p)
+    ? ['src/data/guiasIA.ts', 'src/pages/GuiaPage.tsx', 'src/components/BloquesGuiaIA.tsx']
+    : p.startsWith('/guias/')
+      ? ['src/data/guias.ts', 'src/pages/GuiaPage.tsx']
+      : ['src/data/areas.ts', 'src/pages/AreaPage.tsx']);
 
 // Fecha (AAAA-MM-DD) del último commit que tocó esos archivos, u hoy si tienen cambios sin
 // commitear. Sin git (o sin historia) no hay fecha y el sitemap omite <lastmod>.

@@ -11,6 +11,9 @@ export type EventoUso =
   | 'sellar_modo' // se abrió la herramienta (detalle: modo)
   | 'consulta_prueba' // «¿Es para un caso?» (detalle: turno-<origen> o whatsapp-<origen>)
   | 'guia_a_sellar' // botón de una guía que abre la herramienta (detalle: <guía>-<modo>)
+  | 'guia_ia_abrir' // guía para colegas: botón que abre Claude, ChatGPT o Gemini (detalle: <guía>-<ia>)
+  | 'guia_ia_copiar' // guía para colegas: se copió el pedido de ejemplo (detalle: guía)
+  | 'guia_a_curso' // guía para colegas: clic al curso de IA (detalle: guía)
   | 'a_sellar' // clic a «Sellá tu prueba» desde el inicio (detalle: hero, inicio)
   | 'link_compu' // «Mandarme el link para la compu» en el celular
   | 'mail_informe' // se mandó «Tu informe y qué hacer ahora» (detalle: origen)
