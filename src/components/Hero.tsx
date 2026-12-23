@@ -3,6 +3,7 @@ import { MessageCircle, MapPin, Scale, Award, Newspaper, Calculator, Stamp, Mess
 import BookingButton from './BookingButton';
 import BarraFija from './BarraFija';
 import TurnoLibre from './TurnoLibre';
+import LoopOpiniones from './LoopOpiniones';
 import { useWhatsappHref } from '@/lib/whatsapp';
 import { areas } from '@/data/areas';
 import { trackWhatsAppClick } from '@/lib/analytics';
@@ -41,8 +42,11 @@ export default function Hero() {
       <div className="absolute inset-0 bg-gradient-to-b from-background/40 via-transparent to-background z-[1]" />
       <div className="absolute top-0 right-0 w-3/4 h-3/4 bg-gradient-to-bl from-accent/10 via-transparent to-transparent blur-[120px] z-[1]" />
 
-      {/* Content */}
-      <div className="relative z-10 section-container pt-28 pb-20 md:py-40 lg:py-48">
+      {/* Lo que dicen en Google, a la vista apenas se entra */}
+      <LoopOpiniones />
+
+      {/* Content. En el celular, el espacio de arriba incluye el loop de opiniones. */}
+      <div className="relative z-10 section-container pt-[196px] pb-20 md:pt-48 md:pb-40 lg:py-48">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
           {/* Left: Text Content */}
           <div className="text-center lg:text-left flex flex-col items-center lg:items-start sm:px-6 lg:px-0">

@@ -2,14 +2,19 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ExternalLink, Star } from 'lucide-react';
 import { GOOGLE_OPINIONES } from '@/data/estudio';
+import { OPINIONES_GOOGLE, RESUMEN_GOOGLE } from '@/data/opinionesGoogle';
 import { trackEvento } from '@/lib/analytics';
 
-// Opiniones sobre el estudio en la portada. Salen de /api/opiniones: solo las que Marco publicó en MR System y la
-// persona autorizó, con nombre de pila e inicial. Sin opiniones publicadas queda la invitación a opinar.
-// Se cargan en el navegador (no en el pre-render): así una opinión nueva aparece sin publicar la web.
+// Opiniones sobre el estudio en la portada: hasta seis tarjetas, con nombre de pila e inicial.
+// - Las de /api/opiniones van primero: solo las que Marco publicó en MR System y la persona autorizó. Se cargan en el
+//   navegador, así una opinión nueva aparece sin publicar la web.
+// - El resto sale de la ficha de Google (src/data/opinionesGoogle.ts), igual que el promedio y la cantidad.
 
-interface Opinion { nombre: string; estrellas: number; texto: string | null; fecha: string; origen: string }
-interface Datos { total: number; promedio: number | null; opiniones: Opinion[] }
+const MAXIMO = 6;
+
+interface Opinion { nombre: string; estrellas: number; texto: string | null; fecha: string; google?: boolean }
+
+const DE_GOOGLE: Opinion[] = OPINIONES_GOOGLE.map((o) => ({ ...o, google: true }));
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const mesAnio = (f: string) => `${MESES[Number(f.slice(5, 7)) - 1] ?? ''} de ${f.slice(0, 4)}`;
@@ -25,16 +30,15 @@ function Estrellas({ n, className = 'w-4 h-4' }: { n: number; className?: string
 }
 
 export default function Opiniones() {
-  const [datos, setDatos] = useState<Datos | null>(null);
+  const [propias, setPropias] = useState<Opinion[]>([]);
   useEffect(() => {
     fetch('/api/opiniones')
       .then((r) => (r.ok ? r.json() : null))
-      .then((j) => j?.ok && setDatos({ total: j.total ?? 0, promedio: j.promedio ?? null, opiniones: j.opiniones ?? [] }))
+      .then((j) => j?.ok && setPropias(j.opiniones ?? []))
       .catch(() => {});
   }, []);
 
-  const conTexto = (datos?.opiniones ?? []).filter((o) => o.texto).slice(0, 6);
-  const hay = !!datos && datos.total > 0;
+  const tarjetas = [...propias.filter((o) => o.texto), ...DE_GOOGLE].slice(0, MAXIMO);
 
   return (
     <section id="opiniones" className="relative py-14 md:py-24 bg-background">
@@ -45,19 +49,12 @@ export default function Opiniones() {
               <span className="text-[10px] font-bold tracking-[0.2em] text-accent uppercase">Opiniones</span>
             </div>
             <h2 className="text-[clamp(1.8rem,4vw,3rem)] font-black text-foreground leading-[1.1]">
-              {hay ? 'Lo que dicen quienes nos consultaron.' : '¿Ya nos consultaste?'}
+              Lo que dicen de nosotros.
             </h2>
-            {hay && datos.promedio != null && (
-              <p className="mt-3 flex items-center gap-3 text-foreground/70 font-medium">
-                <Estrellas n={datos.promedio} className="w-5 h-5" />
-                <span><b className="text-foreground">{datos.promedio.toFixed(1).replace('.', ',')}</b> de 5 · {datos.total} {datos.total === 1 ? 'opinión' : 'opiniones'}</span>
-              </p>
-            )}
-            {!hay && (
-              <p className="mt-3 max-w-xl text-foreground/70 font-medium leading-relaxed">
-                Contanos cómo te fue: tu opinión nos ayuda a mejorar y a que otros nos conozcan.
-              </p>
-            )}
+            <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-foreground/70 font-medium">
+              <Estrellas n={RESUMEN_GOOGLE.promedio} className="w-5 h-5" />
+              <span><b className="text-foreground">{RESUMEN_GOOGLE.promedio.toFixed(1).replace('.', ',')}</b> de 5 · {RESUMEN_GOOGLE.total} opiniones en Google</span>
+            </p>
           </div>
           <div className="flex flex-wrap gap-3">
             <Link
@@ -78,17 +75,15 @@ export default function Opiniones() {
           </div>
         </div>
 
-        {conTexto.length > 0 && (
-          <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {conTexto.map((o, i) => (
-              <li key={`${o.fecha}-${i}`} className="p-6 rounded-2xl bg-card border border-foreground/10 flex flex-col gap-3">
-                <Estrellas n={o.estrellas} />
-                <blockquote className="text-foreground/85 font-medium leading-relaxed">«{o.texto}»</blockquote>
-                <p className="mt-auto text-sm text-foreground/55 font-semibold">{o.nombre} · {mesAnio(o.fecha)}</p>
-              </li>
-            ))}
-          </ul>
-        )}
+        <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {tarjetas.map((o) => (
+            <li key={`${o.nombre}-${o.texto}`} className="p-6 rounded-2xl bg-card border border-foreground/10 flex flex-col gap-3">
+              <Estrellas n={o.estrellas} />
+              <blockquote className="text-foreground/85 font-medium leading-relaxed">«{o.texto}»</blockquote>
+              <p className="mt-auto text-sm text-foreground/65 font-semibold">{o.nombre} · {mesAnio(o.fecha)}{o.google && ' · en Google'}</p>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

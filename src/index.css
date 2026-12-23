@@ -428,6 +428,47 @@
     }
   }
 
+  /* Loop de opiniones de Google (LoopOpiniones.tsx): la lista está dos veces y se corre la mitad. */
+  .loop-opiniones {
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 40px), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 40px), transparent);
+  }
+
+  .loop-opiniones-pista {
+    display: flex;
+    width: max-content;
+    padding-block: 2px;
+    animation: loop-opiniones 117s linear infinite;
+  }
+
+  @media (hover: hover) {
+    .loop-opiniones:hover .loop-opiniones-pista {
+      animation-play-state: paused !important;
+    }
+  }
+
+  @keyframes loop-opiniones {
+    to {
+      transform: translate3d(-50%, 0, 0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .loop-opiniones {
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .loop-opiniones-pista {
+      animation: none;
+    }
+
+    .loop-opiniones-pista > [aria-hidden='true'] {
+      display: none;
+    }
+  }
+
   /* Enhanced Tap Target for Mobile */
   .tap-target-enhanced {
     @apply relative;
