@@ -63,6 +63,12 @@ export default function OptimizedImage({
     };
   }, [priority]);
 
+  // En las páginas pre-renderizadas la imagen puede terminar de bajar antes de que React se active, y ahí `onLoad` no
+  // llega nunca: sin esto quedaba transparente para siempre.
+  useEffect(() => {
+    if (imgRef.current?.complete && imgRef.current.naturalWidth > 0) setIsLoaded(true);
+  }, [isInView]);
+
   const handleLoad = () => {
     setIsLoaded(true);
   };

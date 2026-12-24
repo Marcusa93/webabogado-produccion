@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Scale, Linkedin, ArrowRight, ExternalLink } from 'lucide-react';
-import OptimizedImage from './OptimizedImage';
 import { useInView } from '@/hooks/useInView';
 import StaggeredTitle from './StaggeredTitle';
 import { credentials, HOME_CREDENTIALS } from '@/data/credentials';
@@ -192,14 +191,15 @@ export default function QuienesSomos() {
                   }}
                   className="w-full h-full relative"
                 >
-                  <OptimizedImage
+                  {/* <img> común a propósito: visible desde el HTML, sin esperar a que React avise que cargó. */}
+                  <img
                     src="/team/marco.webp"
                     alt="Marco Rossi"
-                    className="w-full h-full object-cover object-[75%_center]"
-                    blurPlaceholder={true}
-                    priority={true}
-                    width={400}
-                    height={500}
+                    width={1024}
+                    height={683}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full h-full object-cover object-[92%_center]"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-background/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                 </div>
