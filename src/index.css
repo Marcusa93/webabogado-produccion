@@ -428,44 +428,101 @@
     }
   }
 
-  /* Loop de opiniones de Google (LoopOpiniones.tsx): la lista está dos veces y se corre la mitad. */
-  .loop-opiniones {
-    overflow: hidden;
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 40px), transparent);
-    mask-image: linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 40px), transparent);
+  /* Opiniones de Google en la portada (LoopOpiniones.tsx). El avance marca el tiempo: al terminar, pasa a la que sigue. */
+  .opiniones-panel {
+    background:
+      radial-gradient(120% 220% at 78% -60%, rgb(87 124 142 / 0.55), transparent 60%),
+      #0a1929;
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.1),
+      0 18px 40px -18px rgb(1 16 30 / 0.55);
   }
 
-  .loop-opiniones-pista {
-    display: flex;
-    width: max-content;
-    padding-block: 2px;
-    animation: loop-opiniones 117s linear infinite;
+  .opinion-palabra {
+    display: inline-block;
+    animation: opinion-palabra 0.55s ease-out both;
+    animation-delay: calc(120ms + var(--i) * 85ms);
+  }
+
+  .opinion-estrella {
+    animation: opinion-estrella 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    animation-delay: calc(var(--i) * 80ms);
+  }
+
+  .opinion-avance {
+    animation-duration: 5.5s;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+  }
+
+  .opinion-avance-tramo {
+    animation-name: opinion-tramo;
+    transform-origin: left;
+  }
+
+  .opinion-avance-aro {
+    stroke-dasharray: 100;
+    animation-name: opinion-aro;
+  }
+
+  .opiniones-panel[data-pausa] .opinion-avance,
+  .opiniones-panel:has(:focus-visible) .opinion-avance {
+    animation-play-state: paused;
   }
 
   @media (hover: hover) {
-    .loop-opiniones:hover .loop-opiniones-pista {
-      animation-play-state: paused !important;
+    .opiniones-panel:hover .opinion-avance {
+      animation-play-state: paused;
     }
   }
 
-  @keyframes loop-opiniones {
+  @keyframes opinion-palabra {
+    from {
+      opacity: 0.12;
+      color: #8fd0f0;
+      transform: translateY(5px);
+    }
+
+    50% {
+      opacity: 1;
+      color: #8fd0f0;
+      transform: none;
+    }
+
     to {
-      transform: translate3d(-50%, 0, 0);
+      opacity: 1;
+      color: #fff;
+    }
+  }
+
+  @keyframes opinion-estrella {
+    from {
+      opacity: 0;
+      transform: scale(0.3);
+    }
+  }
+
+  @keyframes opinion-tramo {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
+  @keyframes opinion-aro {
+    from {
+      stroke-dashoffset: 100;
+    }
+
+    to {
+      stroke-dashoffset: 0;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .loop-opiniones {
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-
-    .loop-opiniones-pista {
+    .opinion-palabra,
+    .opinion-estrella,
+    .opinion-avance {
       animation: none;
-    }
-
-    .loop-opiniones-pista > [aria-hidden='true'] {
-      display: none;
     }
   }
 
