@@ -45,13 +45,14 @@ export default function Hero() {
       {/* Lo que dicen en Google, a la vista apenas se entra */}
       <LoopOpiniones />
 
-      {/* Content. En el celular, el espacio de arriba incluye el panel de opiniones. */}
-      <div className="relative z-10 section-container pt-[234px] pb-20 md:pt-[242px] md:pb-40 lg:pt-[216px] lg:pb-48">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
+      {/* El espacio de arriba incluye el panel de opiniones. Medidas pensadas para que los dos botones se vean sin bajar
+          en una notebook común (1366 × 657) y en el celular (390 × 664), aun con el aviso de cookies abierto. */}
+      <div className="relative z-10 section-container max-sm:px-0 pt-[234px] pb-20 md:pt-[242px] md:pb-40 lg:pt-[208px] lg:pb-40">
+        <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] gap-12 lg:gap-14 items-center lg:items-start">
           {/* Left: Text Content */}
           <div className="text-center lg:text-left flex flex-col items-center lg:items-start sm:px-6 lg:px-0">
             {/* Tagline / Microcopy */}
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/10 border border-accent/20 mb-4 md:mb-8">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/10 border border-accent/20 mb-4 md:mb-8 lg:mb-5">
               <span className="flex h-2 w-2 rounded-full bg-accent animate-pulse" />
               <span className="text-[11px] md:text-xs font-bold tracking-[0.15em] text-accent uppercase">
                 Estudio jurídico en Tucumán
@@ -59,7 +60,7 @@ export default function Hero() {
             </div>
 
             {/* Visible desde el primer frame: es el elemento LCP del home. */}
-            <h1 className="text-[clamp(2.25rem,8vw,4.5rem)] lg:text-7xl font-black text-foreground leading-[1.1] mb-4 md:mb-10 max-w-4xl">
+            <h1 className="text-[clamp(1.5rem,7.9vw,4.5rem)] lg:text-5xl xl:text-[3.5rem] 2xl:text-[3.75rem] font-black text-foreground leading-[1.1] xl:leading-[1.1] 2xl:leading-[1.1] mb-4 md:mb-10 lg:mb-6 max-w-4xl">
               Defendemos tu caso con{' '}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-accent to-blue-400">
                 estrategia y prueba sólida.
@@ -67,12 +68,12 @@ export default function Hero() {
             </h1>
 
             {/* Subheadline */}
-            <p className="text-base md:text-lg lg:text-xl text-foreground/70 font-semibold max-w-2xl mb-6 md:mb-12 leading-relaxed">
+            <p className="text-[13px] min-[390px]:text-sm md:text-lg text-foreground/70 font-semibold max-w-2xl mb-5 md:mb-12 lg:mb-7 leading-snug md:leading-relaxed">
               {areas.map((area) => area.short).join(' · ')}
             </p>
 
             {/* CTA Buttons */}
-            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-center lg:justify-start gap-3 sm:gap-4 w-full sm:w-auto [&>*]:shrink-0 sm:[&>*]:whitespace-nowrap">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-center lg:justify-start gap-3 sm:gap-4 w-full sm:w-auto [&>*]:shrink-0 sm:[&>*]:whitespace-nowrap lg:[&>*]:px-5">
               {/* Primary Button — opens Cal.com booking modal */}
               <BookingButton
                 source="hero"
