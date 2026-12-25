@@ -20,7 +20,7 @@ export type EventoUso =
   | 'extension' // clic al link de la extensión (detalle: lugar)
   | 'pregunta' // se abrió una pregunta frecuente de /herramientas (detalle: id)
   | 'contacto' // clic a WhatsApp, teléfono o mail, o se abrió el turnero (detalle: medio--página--fuente)
-  | 'recepcion' // /contanos-tu-caso: visita, inicio (primer mensaje); completa-<normal|urgente> lo anota api/recepcion.ts
+  | 'recepcion' // /contanos-tu-caso: visita, datos (dejó nombre y WhatsApp), inicio (primer mensaje), audio, confirmar (tocó «Confirmar por WhatsApp»), desde-hero; completa-<normal|urgente> lo anota api/recepcion.ts
   | 'opinion' // /opinar: visita-<origen>, google-<origen>, directo-<origen> (link que abre Google solo), ideas-<origen> y google-ideas-<origen> (texto armado para copiar), sin-google-<origen>, enviada-<origen>-<estrellas>
   | 'despido'; // calculadora de despido: empezo, paso-2, resultado-<causa>, comparar(-pagado), pdf, whatsapp, agendar,
 // compartir, agravante-<tipo>, desde-<inicio|area|guia>, fuera-<régimen>, anterior-2024 (sin montos ni fechas)

@@ -9,7 +9,7 @@ import { openConsentPreferences } from '@/lib/consent';
 
 const { title: PAGE_TITLE, description: PAGE_DESCRIPTION } = pagesMeta.privacidad;
 
-const LAST_UPDATED = '3 de diciembre de 2026';
+const LAST_UPDATED = '25 de diciembre de 2026';
 
 export default function Privacidad() {
   useEffect(() => {
@@ -112,6 +112,11 @@ export default function Privacidad() {
                   teléfono (opcional) y el contenido de tu mensaje.
                 </li>
                 <li>
+                  <strong>«Contanos tu caso»</strong>: nombre, WhatsApp, lo que nos cuentes por escrito y, si elegís
+                  grabarlo, el audio y su transcripción. Tu mensaje se guarda a medida que lo enviás, aunque no
+                  termines la conversación.
+                </li>
+                <li>
                   <strong>Reservas de turnos</strong> (vía Cal.com): nombre, email, motivo de
                   consulta, urgencia y eventualmente links a documentos que vos decidas
                   compartir voluntariamente.
@@ -196,6 +201,11 @@ export default function Privacidad() {
                   respuestas de la reserva). Solo accede el equipo del Estudio.
                 </li>
                 <li>
+                  <strong>Servicios de inteligencia artificial</strong> (Estados Unidos) — en «Contanos tu caso», Groq
+                  (u OpenAI, como respaldo) pasa el audio a texto, y OpenRouter, con el modelo que elige el Estudio,
+                  redacta las preguntas y ordena lo que contaste. No les mandamos el número que dejás.
+                </li>
+                <li>
                   <strong>Google Tag Manager</strong> (Estados Unidos) — carga las herramientas
                   de analítica. Solo se activa si aceptás las cookies de analítica.
                 </li>
@@ -239,6 +249,10 @@ export default function Privacidad() {
                   mientras sean necesarias para atender tu consulta y, si nos contratás, durante
                   la relación profesional y los plazos legales de conservación aplicables. Podés
                   pedir su supresión ejerciendo los derechos de la sección 7.
+                </li>
+                <li>
+                  <strong>Audios de «Contanos tu caso»</strong>: 30 días si no pasás a ser cliente del Estudio; los que
+                  grabás y no enviás, hasta 24 horas. La transcripción sigue la regla de las consultas.
                 </li>
                 <li>
                   <strong>Datos de Google Analytics</strong>: 26 meses (configuración por

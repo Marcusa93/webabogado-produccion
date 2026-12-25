@@ -216,7 +216,7 @@ function seccionRecepcion(s: Semana): string | null {
   if (!uso.length) return null;
   const n = (pref: string) => uso.filter(([k]) => k.startsWith(pref)).reduce((a, [, v]) => a + v, 0);
   const urg = n('completa-urgente');
-  return `\n<b>Recepción de la web</b>\n  · Abrieron /contanos-tu-caso: ${num(n('visita'))}\n  · Empezaron a contar su caso: ${num(n('inicio'))}\n  · Dejaron la consulta completa: ${num(n('completa'))}${urg ? ` (${num(urg)} urgentes)` : ''}`;
+  return `\n<b>Recepción de la web</b>\n  · Abrieron /contanos-tu-caso: ${num(n('visita'))}\n  · Dejaron nombre y WhatsApp: ${num(n('datos'))}\n  · Empezaron a contar su caso: ${num(n('inicio'))} (audios: ${num(n('audio'))})\n  · Dejaron la consulta completa: ${num(n('completa'))}${urg ? ` (${num(urg)} urgentes)` : ''}\n  · Tocaron «Confirmar por WhatsApp»: ${num(n('confirmar'))}`;
 }
 
 // --- Calculadora de despido ------------------------------------------------------------------

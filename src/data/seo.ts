@@ -51,7 +51,7 @@ export const pagesMeta = {
   contanos: {
     path: '/contanos-tu-caso',
     title: 'Contanos tu caso — Estudio Jurídico Marco Rossi, Tucumán',
-    description: 'Contá tu problema con tus palabras: te hacemos un par de preguntas y un abogado del estudio te escribe por WhatsApp. Primera orientación sin cargo.',
+    description: 'Contá tu problema por escrito o con un audio: te hacemos un par de preguntas y un abogado del estudio te escribe por WhatsApp. Primera orientación sin cargo.',
   },
   agendar: {
     path: '/agendar',

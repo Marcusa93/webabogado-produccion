@@ -66,7 +66,7 @@
 		# Obsoleto y con fallas propias: lo correcto hoy es apagarlo (la CSP lo reemplaza)
 		X-XSS-Protection 0
 		Referrer-Policy strict-origin-when-cross-origin
-		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()"
+		Permissions-Policy "camera=(), microphone=(self), geolocation=(), payment=(), usb=(), browsing-topics=()"
 		Cross-Origin-Opener-Policy same-origin-allow-popups
 		-Server
 	}
@@ -77,6 +77,18 @@
 	@mrsystem path /notas /notas/* /sitemap-notas.xml /guias /guias/* /sitemap-guias.xml
 	handle @mrsystem {
 		reverse_proxy 127.0.0.1:3160
+	}
+
+	# Audio de la recepción (/contanos-tu-caso): hasta 3 minutos, por eso pasa el MB del resto.
+	handle /api/recepcion/audio {
+		request_body {
+			max_size 6MB
+		}
+		reverse_proxy 127.0.0.1:3160 {
+			header_up X-Real-IP {remote_host}
+			header_up X-Forwarded-For {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+		}
 	}
 
 	handle /api/* {

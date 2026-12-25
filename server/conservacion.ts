@@ -127,4 +127,10 @@ export function iniciarConservacion() {
   if (process.env.CONSERVACION === 'no' || !process.env.MR_SYSTEM_INGEST_URL) return;
   setTimeout(() => void vuelta(), 120_000).unref();
   setInterval(() => void vuelta(), CADA_MS).unref();
+  // Recepción de la web: avisa las que quedaron a medias y borra los audios vencidos (ingesta-web/recepcion.ts).
+  setInterval(() => {
+    void registro({ tipo: 'recepcion_mantenimiento' }).then((r) => {
+      if (r.status !== 200) console.log(`[recepcion] mantenimiento: HTTP ${r.status}`);
+    });
+  }, 15 * 60_000).unref();
 }

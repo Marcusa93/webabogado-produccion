@@ -22,13 +22,15 @@ import estudio from '../api/estudio';
 import evento from '../api/evento';
 import opiniones from '../api/opiniones';
 import recepcion from '../api/recepcion';
+import recepcionAudio from '../api/recepcion-audio';
 import { iniciarConservacion } from './conservacion';
 import { readFileSync } from 'node:fs';
 import { apiNotas, paginaNotas, sitemapNotas } from './notas';
 import { apiGuias, paginaGuias, sitemapGuias } from './guias';
 
 type Handler = (req: any, res: any) => unknown;
-interface Ruta { handler: Handler; bodyCrudo?: boolean }
+/** `binario`: el cuerpo llega como Buffer, con ese tope de bytes. */
+interface Ruta { handler: Handler; bodyCrudo?: boolean; binario?: number }
 
 const RUTAS: Record<string, Ruta> = {
   '/api/cal-slots': { handler: calSlots },
@@ -42,6 +44,7 @@ const RUTAS: Record<string, Ruta> = {
   '/api/evento': { handler: evento },
   '/api/opiniones': { handler: opiniones },
   '/api/recepcion': { handler: recepcion },
+  '/api/recepcion/audio': { handler: recepcionAudio, binario: 6 * 1024 * 1024 }, // mismo tope en deploy/marcorossi.caddy
 };
 
 // El vigía (vigia/) escribe acá la hora de su última revisión. /api/health la
@@ -61,16 +64,16 @@ const PUERTO = Number(process.env.PORT) || 3160;
 const HOST = process.env.HOST || '127.0.0.1';
 const MAX_BODY = 1024 * 1024; // 1 MB, como el límite chico de un formulario o webhook
 
-function leerBody(req: IncomingMessage): Promise<string> {
+function leerBody(req: IncomingMessage, tope = MAX_BODY): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const partes: Buffer[] = [];
     let total = 0;
     req.on('data', (c: Buffer) => {
       total += c.length;
-      if (total > MAX_BODY) { reject(new Error('Body demasiado grande')); req.destroy(); return; }
+      if (total > tope) { reject(new Error('Body demasiado grande')); req.destroy(); return; }
       partes.push(c);
     });
-    req.on('end', () => resolve(Buffer.concat(partes).toString('utf8')));
+    req.on('end', () => resolve(Buffer.concat(partes)));
     req.on('error', reject);
   });
 }
@@ -144,7 +147,8 @@ const servidor = createServer(async (req, res) => {
 
   if (!destino.bodyCrudo && req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS') {
     try {
-      r.body = parsearBody(await leerBody(req), req.headers['content-type']);
+      const crudo = await leerBody(req, destino.binario);
+      r.body = destino.binario ? crudo : parsearBody(crudo.toString('utf8'), req.headers['content-type']);
     } catch (e) {
       const grande = e instanceof Error && e.message.includes('grande');
       return responderJson(res, grande ? 413 : 400, { ok: false, error: grande ? 'Payload Too Large' : 'Invalid body' });
