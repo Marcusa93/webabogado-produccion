@@ -16,6 +16,7 @@ import { proximoResello, sellar, type Sello } from './sellos';
 import { revisarOts, sellarBitcoin } from './ots';
 import { registro } from './registroInformes';
 import { avisarBitcoinSiCorresponde } from './mailInforme';
+import { mantenerRecepcion } from './recepcionMantenimiento';
 
 const CADA_MS = 6 * 3_600_000;
 
@@ -127,10 +128,8 @@ export function iniciarConservacion() {
   if (process.env.CONSERVACION === 'no' || !process.env.MR_SYSTEM_INGEST_URL) return;
   setTimeout(() => void vuelta(), 120_000).unref();
   setInterval(() => void vuelta(), CADA_MS).unref();
-  // Recepción de la web: avisa las que quedaron a medias y borra los audios vencidos (ingesta-web/recepcion.ts).
+  // Recepción de la web: avisa las que quedaron a medias y borra los audios vencidos (server/recepcionMantenimiento.ts).
   setInterval(() => {
-    void registro({ tipo: 'recepcion_mantenimiento' }).then((r) => {
-      if (r.status !== 200) console.log(`[recepcion] mantenimiento: HTTP ${r.status}`);
-    });
+    void mantenerRecepcion().catch((e) => console.log(`[recepcion] mantenimiento: ${e instanceof Error ? e.message : e}`));
   }, 15 * 60_000).unref();
 }

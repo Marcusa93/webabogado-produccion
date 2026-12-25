@@ -49,12 +49,12 @@ function nuevoNumero(): string {
 }
 
 /** Llama al registro de MR System (ingesta-web). */
-export async function registro(cuerpo: Record<string, unknown>): Promise<{ status: number; datos: any }> {
+export async function registro(cuerpo: Record<string, unknown>, esperaMs = 10_000): Promise<{ status: number; datos: any }> {
   const url = process.env.MR_SYSTEM_INGEST_URL?.trim();
   const secreto = process.env.MR_SYSTEM_INGEST_SECRET?.trim();
   if (!url || !secreto) return { status: 503, datos: null };
   const ctrl = new AbortController();
-  const reloj = setTimeout(() => ctrl.abort(), 10_000);
+  const reloj = setTimeout(() => ctrl.abort(), esperaMs);
   try {
     const r = await fetch(url, {
       method: 'POST',
